@@ -840,8 +840,17 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
           data-design-name="Flight Table"
           data-design-type="Table"
           data-design-path="DXB OPS → Arrivals Module → Arrivals Live Feed → Flight Table"
-          className={`w-full text-left border-collapse ${isAoccOverview ? 'min-w-[580px]' : 'min-w-[620px]'}`}
+          className={`w-full text-left border-collapse ${isAoccOverview ? 'min-w-[580px] md:table-fixed' : 'min-w-[620px]'}`}
         >
+          {isAoccOverview && (
+            <colgroup>
+              <col className="md:w-[18.5%]" />
+              <col className="md:w-[20.5%]" />
+              <col className="md:w-[26%]" />
+              <col className="md:w-[15.5%]" />
+              <col className="md:w-[19.5%]" />
+            </colgroup>
+          )}
           <thead className="[&>tr>th]:sticky [&>tr>th]:top-0 [&>tr>th]:z-10 [&>tr>th]:bg-[var(--theme-toolbar)]">
             <tr className="border-b text-[11px] uppercase tracking-wider font-semibold font-mono border-[var(--theme-border)] bg-[var(--theme-toolbar)] text-[var(--theme-text-secondary)]">
               <th
@@ -1201,7 +1210,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                           </div>
                         )}
                         {/* Stand Number BELOW */}
-                        <div className="text-[11px] font-semibold text-amber-500 flex items-baseline justify-between gap-1.5">
+                        <div className="text-[11px] font-semibold text-amber-500 flex items-baseline gap-2">
                           <span>
                             {(() => {
                               const standVal = cleanGateOrStand(flight.aircraftParkingPosition || mapping.stand);
