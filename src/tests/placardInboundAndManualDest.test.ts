@@ -198,7 +198,8 @@ export function runPlacardInboundAndManualDestTests() {
     `Active DXB today non-cancelled arrival B28 wins over yesterday/cancelled (got: "${infoMultiDate.line2}")`
   );
 
-  // 8b. An already-arrived flight today must not hide the next upcoming arrival's gate (EK236 regression)
+  // 8b. Live Shift (Auto) selects the EK236 arrival inside the current operational
+  // shift window (today's arrived flight), not a later-date flight outside it.
   const arrivedToday = makeFlight({
     aodbUniqueField: 'ARR-TODAY-EK236',
     flightNumber: 'EK 236',
@@ -221,18 +222,18 @@ export function runPlacardInboundAndManualDestTests() {
     scheduledOnblockTime: '2026-12-28T19:10:00Z',
     estimatedOnBlockTime: '2026-12-28T19:10:00Z',
   });
-  const infoUpcoming = resolvePlacardInboundHeaderInfo(
+  const infoCurrentShift = resolvePlacardInboundHeaderInfo(
     '236',
     [arrivedToday, upcomingTomorrow],
     Date.parse('2026-12-27T15:40:00Z')
   );
   assert(
-    infoUpcoming.matchedFlight?.aodbUniqueField === 'ARR-TOMORROW-EK236',
-    `Upcoming EK236 arrival is preferred over today's already-arrived EK236 (got: "${infoUpcoming.matchedFlight?.aodbUniqueField}")`
+    infoCurrentShift.matchedFlight?.aodbUniqueField === 'ARR-TODAY-EK236',
+    `Live Shift (Auto) selects the EK236 arrival inside the current operational shift window (got: "${infoCurrentShift.matchedFlight?.aodbUniqueField}")`
   );
   assert(
-    infoUpcoming.line1 === 'I/B EK236/ORD' && infoUpcoming.line2 === 'ARR A21',
-    `Upcoming EK236 shows the new gate A21 from its stand A09, not the old arrived gate A11 (got: "${infoUpcoming.line1}" / "${infoUpcoming.line2}")`
+    infoCurrentShift.line1 === 'I/B EK236/ORD' && infoCurrentShift.line2 === 'ARR A11',
+    `Current-shift EK236 shows its live-feed gate A11, not the later-date gate A21 (got: "${infoCurrentShift.line1}" / "${infoCurrentShift.line2}")`
   );
 
   // 8c. When every match has arrived, today's arrived flight still wins

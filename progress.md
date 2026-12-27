@@ -18,6 +18,13 @@
 - Live UI check: Paging Placard inbound 236 preview shows `I/B EK236/ORD` / `ARR A21` (screenshot `aocc-placard-ek236-after.png`).
 - Checks: `tsc`, `placardInboundAndManualDest`, `test:compliance`, `placardTests`, `placardGuide`, `flightGateChangeHistory`, `gateAndCountdownConsistency`, `ek624PagingPlacardRegression`, `flightLookupValidation`, `remoteArrivalStandsSync`, `build` — all pass.
 
+## Session 3 (2026-12-27) — Paging Placard uses Live Shift (Auto)
+- User correction: inbound resolution must use operational shift windows (Live Shift Auto / filterByShift) to find the current flight arrival from the live feed, not the Gate Change Monitor old arrival gate.
+- Fix: `src/utils/placardInboundResolver.ts` now applies `filterByShift(activePool, 'CURRENT', nowMs)` first; falls back to upcoming/arrived pool only when nothing is in the current shift window.
+- Test 8b updated to assert the current-shift EK236 (today arrived, gate A11) is selected, not the later-date EK236 (gate A21).
+- Live UI check: Paging Placard inbound 236 preview shows `I/B EK236/ORD` / `ARR A11` (current live shift).
+- Checks: `tsc`, `placardInboundAndManualDest`, `build` pass; live preview verified.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass

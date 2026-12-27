@@ -6,6 +6,7 @@
 import { DxbRawFlight } from '../types/flight';
 import {
   cleanGateOrStand,
+  filterByShift,
   getDxbDateKey,
   isExactCanonicalFlightMatch,
   parseCanonicalFlightQuery,
@@ -83,15 +84,23 @@ export function resolvePlacardInboundHeaderInfo(
     );
     const activePool = nonCancelled.length > 0 ? nonCancelled : arrivalMatches;
 
-    // A flight that has already arrived/landed must not hide the next upcoming
-    // arrival of the same flight number on a later date. Prefer upcoming arrivals
-    // when any exist, then fall back to the arrived pool.
-    const isCompletedArrival = (f: DxbRawFlight) => {
-      const status = (f.flightStatus || '').toLowerCase();
-      return status.includes('arrived') || status.includes('landed') || status.includes('departed');
-    };
-    const upcomingPool = activePool.filter((f) => !isCompletedArrival(f));
-    const candidatePool = upcomingPool.length > 0 ? upcomingPool : activePool;
+    // Use the same Live Shift (Auto) window logic as the Arrivals feed
+    // (Operational Shift: LIVE SHIFT AUTO / getShiftWindow + filterByShift).
+    // This finds the current live-flight arrival, not an old arrival from an
+    // earlier date or a later-date flight outside the active shift.
+    const shiftScopedPool = filterByShift(activePool, 'CURRENT', nowMs);
+    let candidatePool = shiftScopedPool.length > 0 ? shiftScopedPool : activePool;
+
+    // Fallback when no match sits inside the current shift window: prefer the
+    // next upcoming arrival over an already-arrived one, then today's date.
+    if (shiftScopedPool.length === 0) {
+      const isCompletedArrival = (f: DxbRawFlight) => {
+        const status = (f.flightStatus || '').toLowerCase();
+        return status.includes('arrived') || status.includes('landed') || status.includes('departed');
+      };
+      const upcomingPool = candidatePool.filter((f) => !isCompletedArrival(f));
+      if (upcomingPool.length > 0) candidatePool = upcomingPool;
+    }
 
     const dxbToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(
       new Date(nowMs)
