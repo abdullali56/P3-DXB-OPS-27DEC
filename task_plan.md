@@ -1,4 +1,10 @@
-# Task Plan — AOCC Overview Schedule column layout
+# Task Plan — AOCC Overview Schedule column layout + Paging Placard inbound gate
+
+## Task 2 — Paging Placard inbound arrival gate (2026-12-27)
+- **Problem:** Inbound flight `236` showed `I/B EK236/ORD / ARR A11` in the live preview. The Gate Change Monitor shows the upcoming EK236 arrival changed to gate A21 (stand A02 → A09).
+- **Root cause:** `resolvePlacardInboundHeaderInfo` preferred today's already-arrived EK236 (stand D04 → gate A11) over the next upcoming EK236 arrival on 2026-12-28 (stand A09 → gate A21).
+- **Fix:** When several arrivals match a flight number, prefer upcoming (not arrived/landed/departed) arrivals first. Fall back to the arrived pool only when every match has arrived. Within the chosen pool, keep today's DXB date preference, then nearest time, then gate present.
+- **Status:** complete. Live preview shows `ARR A21`; unit test added in `placardInboundAndManualDest.test.ts` (8b, 8c).
 
 ## Goal
 Fix the Schedule cell in the AOCC Overview Arrivals table so STA / ETA / ATA read clearly and the layout looks clean in light and dark themes. Keep tests passing and recheck with Playwright screenshots.

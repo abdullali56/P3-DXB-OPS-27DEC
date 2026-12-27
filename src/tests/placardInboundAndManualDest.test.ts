@@ -198,6 +198,64 @@ export function runPlacardInboundAndManualDestTests() {
     `Active DXB today non-cancelled arrival B28 wins over yesterday/cancelled (got: "${infoMultiDate.line2}")`
   );
 
+  // 8b. An already-arrived flight today must not hide the next upcoming arrival's gate (EK236 regression)
+  const arrivedToday = makeFlight({
+    aodbUniqueField: 'ARR-TODAY-EK236',
+    flightNumber: 'EK 236',
+    origin_iata: 'ORD',
+    flightStatus: 'Arrived',
+    gateNumber: '',
+    aircraftParkingPosition: 'D04',
+    aircraftTerminal: '3',
+    scheduledOnblockTime: '2026-12-27T19:10:00Z',
+    estimatedOnBlockTime: '2026-12-27T18:29:00Z',
+  });
+  const upcomingTomorrow = makeFlight({
+    aodbUniqueField: 'ARR-TOMORROW-EK236',
+    flightNumber: 'EK 236',
+    origin_iata: 'ORD',
+    flightStatus: 'Estimated',
+    gateNumber: '',
+    aircraftParkingPosition: 'A09',
+    aircraftTerminal: '3',
+    scheduledOnblockTime: '2026-12-28T19:10:00Z',
+    estimatedOnBlockTime: '2026-12-28T19:10:00Z',
+  });
+  const infoUpcoming = resolvePlacardInboundHeaderInfo(
+    '236',
+    [arrivedToday, upcomingTomorrow],
+    Date.parse('2026-12-27T15:40:00Z')
+  );
+  assert(
+    infoUpcoming.matchedFlight?.aodbUniqueField === 'ARR-TOMORROW-EK236',
+    `Upcoming EK236 arrival is preferred over today's already-arrived EK236 (got: "${infoUpcoming.matchedFlight?.aodbUniqueField}")`
+  );
+  assert(
+    infoUpcoming.line1 === 'I/B EK236/ORD' && infoUpcoming.line2 === 'ARR A21',
+    `Upcoming EK236 shows the new gate A21 from its stand A09, not the old arrived gate A11 (got: "${infoUpcoming.line1}" / "${infoUpcoming.line2}")`
+  );
+
+  // 8c. When every match has arrived, today's arrived flight still wins
+  const arrivedYesterday = makeFlight({
+    aodbUniqueField: 'ARR-YESTERDAY-EK236',
+    flightNumber: 'EK 236',
+    origin_iata: 'ORD',
+    flightStatus: 'Arrived',
+    gateNumber: '',
+    aircraftParkingPosition: 'D10',
+    aircraftTerminal: '3',
+    scheduledOnblockTime: '2026-12-26T19:10:00Z',
+  });
+  const infoAllArrived = resolvePlacardInboundHeaderInfo(
+    '236',
+    [arrivedYesterday, arrivedToday],
+    Date.parse('2026-12-27T15:40:00Z')
+  );
+  assert(
+    infoAllArrived.matchedFlight?.aodbUniqueField === 'ARR-TODAY-EK236',
+    `With only arrived matches, today's arrived flight still wins (got: "${infoAllArrived.matchedFlight?.aodbUniqueField}")`
+  );
+
   // 9. Markup rendering checks for Screen Preview & Print (left-aligned, two-line, nowrap, uppercase)
   const basePlacardState: PlacardFormState = {
     inboundFlight: 'EK582',

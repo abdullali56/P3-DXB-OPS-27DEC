@@ -83,13 +83,23 @@ export function resolvePlacardInboundHeaderInfo(
     );
     const activePool = nonCancelled.length > 0 ? nonCancelled : arrivalMatches;
 
+    // A flight that has already arrived/landed must not hide the next upcoming
+    // arrival of the same flight number on a later date. Prefer upcoming arrivals
+    // when any exist, then fall back to the arrived pool.
+    const isCompletedArrival = (f: DxbRawFlight) => {
+      const status = (f.flightStatus || '').toLowerCase();
+      return status.includes('arrived') || status.includes('landed') || status.includes('departed');
+    };
+    const upcomingPool = activePool.filter((f) => !isCompletedArrival(f));
+    const candidatePool = upcomingPool.length > 0 ? upcomingPool : activePool;
+
     const dxbToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(
       new Date(nowMs)
     );
-    const todayMatches = activePool.filter(
+    const todayMatches = candidatePool.filter(
       (f) => getDxbDateKey(getArrivalOperationalIso(f)) === dxbToday
     );
-    const datePool = todayMatches.length > 0 ? todayMatches : activePool;
+    const datePool = todayMatches.length > 0 ? todayMatches : candidatePool;
 
     if (datePool.length === 1) {
       matchedFlight = datePool[0];

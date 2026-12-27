@@ -10,6 +10,14 @@
 - Phase 4: all checks passed; captured crops in light and dark at 1440 and 960; verified row height 61 px, no overflow.
 - Noted: no landed row with ATA in the live feed during the check.
 
+## Session 2 (2026-12-27) — Paging Placard inbound gate
+- Repro: inbound `236` gave `I/B EK236/ORD / ARR A11`; GCM shows EK236 arrival on 2026-12-28 gate A4 → A21 (stand A02 → A09); GCM 2026-12-27 arrived flight gate A3 → A11.
+- Cause: resolver picked today's arrived flight (stand D04 → A11) over the upcoming 2026-12-28 flight (stand A09 → A21).
+- Fix: `src/utils/placardInboundResolver.ts` prefers upcoming arrivals over arrived ones when a flight has multiple date matches.
+- Test: added 8b (EK236 upcoming preferred, ARR A21) and 8c (arrived-only pool still prefers today) to `placardInboundAndManualDest.test.ts`.
+- Live UI check: Paging Placard inbound 236 preview shows `I/B EK236/ORD` / `ARR A21` (screenshot `aocc-placard-ek236-after.png`).
+- Checks: `tsc`, `placardInboundAndManualDest`, `test:compliance`, `placardTests`, `placardGuide`, `flightGateChangeHistory`, `gateAndCountdownConsistency`, `ek624PagingPlacardRegression`, `flightLookupValidation`, `remoteArrivalStandsSync`, `build` — all pass.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass
