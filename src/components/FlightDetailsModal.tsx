@@ -861,9 +861,11 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
                     sta={arrivalClock.sta}
                     eta={arrivalClock.eta}
                     ata={arrivalClock.ata}
+                    onBlock={arrivalClock.ataOnBlock}
                     staDate={arrivalClock.staDate}
                     etaDate={arrivalClock.etaDate}
                     ataDate={arrivalClock.ataDate}
+                    onBlockDate={arrivalClock.ataOnBlockDate}
                     variant="panel"
                   />
                 );

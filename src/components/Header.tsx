@@ -87,14 +87,12 @@ function computeSecondsUntilSync(
 }
 
 const HeaderSyncCountdown: React.FC<{
-  isFetching: boolean;
   syncIntervalSeconds: number;
   secondsUntilSyncOverride?: number;
   aodbSyncedAt?: number;
   lastFetchedAt?: string;
   compact?: boolean;
 }> = React.memo(({
-  isFetching,
   syncIntervalSeconds,
   secondsUntilSyncOverride,
   aodbSyncedAt,
@@ -117,9 +115,9 @@ const HeaderSyncCountdown: React.FC<{
   }, [syncIntervalSeconds, secondsUntilSyncOverride, aodbSyncedAt, lastFetchedAt]);
 
   if (compact) {
-    return <>{isFetching ? 'Sync' : `${secondsUntilSync}s`}</>;
+    return <>{`${secondsUntilSync}s`}</>;
   }
-  return <>{isFetching ? 'Syncing...' : `Next Sync ${secondsUntilSync}s`}</>;
+  return <>Next Sync {secondsUntilSync}s</>;
 });
 
 const HeaderLiveClockAndShift: React.FC<{ showShift?: boolean }> = React.memo(({ showShift = false }) => {
@@ -143,12 +141,12 @@ const HeaderLiveClockAndShift: React.FC<{ showShift?: boolean }> = React.memo(({
         {currentShift === 'NIGHT' ? (
           <span className="flex items-center gap-1.5 font-bold text-sky-500">
             <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-sm shadow-sky-400/60" />
-            • Night
+            Night
           </span>
         ) : (
           <span className="flex items-center gap-1.5 font-bold text-emerald-500">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-400/60" />
-            • Morning
+            Morning
           </span>
         )}
       </div>
@@ -387,17 +385,18 @@ const HeaderComponent: React.FC<HeaderProps> = ({
               <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${statusConfig.pingClass}`}></span>
               <span className={`relative inline-flex rounded-full h-2 w-2 ${statusConfig.dotClass}`}></span>
             </span>
-            <span className="font-bold hidden sm:inline">● {statusConfig.label}</span>
-            <span className="font-semibold opacity-90 hidden sm:inline text-[var(--theme-text-secondary)] border-l border-[var(--theme-border)] pl-1.5">
-              <HeaderSyncCountdown
-                isFetching={isFetching}
-                syncIntervalSeconds={syncIntervalSeconds}
-                secondsUntilSyncOverride={secondsUntilSyncOverride}
-                aodbSyncedAt={aodbSyncedAt}
-                lastFetchedAt={lastFetchedAt}
-                compact
-              />
-            </span>
+            <span className="font-bold hidden sm:inline">{statusConfig.label}</span>
+            {!isFetching && (
+              <span className="font-semibold opacity-90 hidden sm:inline text-[var(--theme-text-secondary)] border-l border-[var(--theme-border)] pl-1.5">
+                <HeaderSyncCountdown
+                  syncIntervalSeconds={syncIntervalSeconds}
+                  secondsUntilSyncOverride={secondsUntilSyncOverride}
+                  aodbSyncedAt={aodbSyncedAt}
+                  lastFetchedAt={lastFetchedAt}
+                  compact
+                />
+              </span>
+            )}
           </div>
 
           {/* Desktop/Tablet Connection Status & AODB Stream Sync Box */}
@@ -412,17 +411,18 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                 <span className={`relative inline-flex rounded-full h-2 w-2 ${statusConfig.dotClass}`}></span>
               </span>
               <span className="font-black tracking-wide">
-                ● {statusConfig.label}
+                {statusConfig.label}
               </span>
-              <span className="text-[11px] border-l border-[var(--theme-border)] text-[var(--theme-text-secondary)] pl-2">
-                <HeaderSyncCountdown
-                  isFetching={isFetching}
-                  syncIntervalSeconds={syncIntervalSeconds}
-                  secondsUntilSyncOverride={secondsUntilSyncOverride}
-                  aodbSyncedAt={aodbSyncedAt}
-                  lastFetchedAt={lastFetchedAt}
-                />
-              </span>
+              {!isFetching && (
+                <span className="text-[11px] border-l border-[var(--theme-border)] text-[var(--theme-text-secondary)] pl-2">
+                  <HeaderSyncCountdown
+                    syncIntervalSeconds={syncIntervalSeconds}
+                    secondsUntilSyncOverride={secondsUntilSyncOverride}
+                    aodbSyncedAt={aodbSyncedAt}
+                    lastFetchedAt={lastFetchedAt}
+                  />
+                </span>
+              )}
               {syncCycle ? (
                 <span className="text-[10px] font-semibold border-l border-[var(--theme-border)] text-[var(--theme-text-secondary)] pl-2">
                   #{syncCycle}

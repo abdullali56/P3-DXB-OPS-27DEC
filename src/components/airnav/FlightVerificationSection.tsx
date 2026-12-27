@@ -124,7 +124,7 @@ export const FlightVerificationSection: React.FC<FlightVerificationSectionProps>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] font-mono">
+      <div className="grid grid-cols-1 md:grid-cols-[1.35fr_1fr_1fr] gap-2.5 text-[11px] font-mono">
         {/* DXB OPS STATUS */}
         <div className="p-2.5 rounded-lg bg-[var(--theme-card)] border border-[var(--theme-border)] space-y-1">
           <div className="text-[10px] font-bold uppercase text-emerald-500">DXB OPS Status</div>
@@ -142,11 +142,11 @@ export const FlightVerificationSection: React.FC<FlightVerificationSectionProps>
             </>
           ) : (
             <>
-              <div className="text-[10px] text-[var(--theme-text-secondary)]">
+              <div className="text-[10px] text-[var(--theme-text-secondary)] whitespace-nowrap">
                 STA <span className="text-[var(--theme-text)] font-semibold">{verification.staDisplay}</span> · ETA{' '}
                 <span className="text-sky-400 font-semibold">{verification.etaDisplay}</span>
               </div>
-              <div className="text-[10px] text-[var(--theme-text-secondary)]">
+              <div className="text-[10px] text-[var(--theme-text-secondary)] whitespace-nowrap">
                 ATA Landed <span className="text-emerald-400 font-semibold">{verification.ataLandingDisplay}</span> · On-Block{' '}
                 <span className="text-emerald-400 font-semibold">{verification.ataOnBlockDisplay}</span>
               </div>
@@ -162,13 +162,13 @@ export const FlightVerificationSection: React.FC<FlightVerificationSectionProps>
           <div className="text-[10px] font-bold uppercase text-sky-500">AirNav Radar Status</div>
           <div className="font-bold text-[var(--theme-text)]">{verification.trackerPhaseLabel}</div>
           {isDeparture ? (
-            <div className="text-[10px] text-[var(--theme-text-secondary)]">
-              Tracker ETD <span className="text-sky-400 font-semibold">{verification.trackerEtdDisplay || '--:--'}</span> · ATOT{' '}
+            <div className="text-[10px] text-[var(--theme-text-secondary)] whitespace-nowrap">
+              ETD <span className="text-sky-400 font-semibold">{verification.trackerEtdDisplay || '--:--'}</span> · ATOT{' '}
               <span className="text-emerald-400 font-semibold">{verification.trackerAtotDisplay || '--:--'}</span>
             </div>
           ) : (
-            <div className="text-[10px] text-[var(--theme-text-secondary)]">
-              Tracker ETA <span className="text-sky-400 font-semibold">{verification.trackerEtaDisplay}</span> · ATA{' '}
+            <div className="text-[10px] text-[var(--theme-text-secondary)] whitespace-nowrap">
+              ETA <span className="text-sky-400 font-semibold">{verification.trackerEtaDisplay}</span> · ATA{' '}
               <span className="text-emerald-400 font-semibold">{verification.trackerAtaLandingDisplay}</span>
             </div>
           )}

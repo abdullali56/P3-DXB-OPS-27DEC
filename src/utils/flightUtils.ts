@@ -567,32 +567,41 @@ export function getInboundArrivalClockBreakdown(flight: DxbRawFlight): {
   sta: string;
   eta: string;
   ata: string;
+  ataOnBlock: string;
   hasSta: boolean;
   hasEta: boolean;
   hasAta: boolean;
+  hasAtaOnBlock: boolean;
   staDate: string;
   etaDate: string;
   ataDate: string;
+  ataOnBlockDate: string;
 } {
   const staRaw = flight.scheduledOnblockTime ? formatDxbTime(flight.scheduledOnblockTime) : '';
   const etaRaw = flight.estimatedOnBlockTime ? formatDxbTime(flight.estimatedOnBlockTime) : '';
   const ataIso = flight.actualLandingTime || flight.actualOnBlockTime;
   const ataRaw = ataIso ? formatDxbTime(ataIso) : '';
+  const onBlockIso = flight.actualOnBlockTime;
+  const onBlockRaw = onBlockIso ? formatDxbTime(onBlockIso) : '';
 
   const sta = toClockOrPlaceholder(staRaw);
   const eta = toClockOrPlaceholder(etaRaw);
   const ata = toClockOrPlaceholder(ataRaw);
+  const ataOnBlock = toClockOrPlaceholder(onBlockRaw);
 
   return {
     sta,
     eta,
     ata,
+    ataOnBlock,
     hasSta: sta !== '--:--',
     hasEta: eta !== '--:--',
     hasAta: ata !== '--:--',
+    hasAtaOnBlock: ataOnBlock !== '--:--',
     staDate: flight.scheduledOnblockTime ? formatDxbDate(flight.scheduledOnblockTime) : '',
     etaDate: flight.estimatedOnBlockTime ? formatDxbDate(flight.estimatedOnBlockTime) : '',
     ataDate: ataIso ? formatDxbDate(ataIso) : '',
+    ataOnBlockDate: onBlockIso ? formatDxbDate(onBlockIso) : '',
   };
 }
 

@@ -709,7 +709,7 @@ function AppWorkspaceContent() {
 
             {/* View Tab Router */}
             {activeTab === 'all' && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full max-w-full min-w-0">
+              <div className="grid grid-cols-1 min-[1440px]:grid-cols-2 gap-4 w-full max-w-full min-w-0">
                 {/* Module 1: Arrivals Panel */}
                 {store.operationalSettings.showArrivalsPanel !== false && (
                   <div className="min-h-[480px] w-full max-w-full min-w-0">
@@ -754,7 +754,7 @@ function AppWorkspaceContent() {
 
                 {/* Connection Alerts: compact summary strip on Overview. Full table stays on Alerts tab. */}
                 {store.operationalSettings.showConnectionAlertsModule !== false && (
-                  <div className="lg:col-span-2 w-full max-w-full min-w-0">
+                  <div className="min-[1440px]:col-span-2 w-full max-w-full min-w-0">
                     <button
                       type="button"
                       onClick={() => setActiveTab('alerts')}

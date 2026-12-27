@@ -11,10 +11,12 @@ export interface InboundArrivalTimingBlockProps {
   sta?: string | null;
   eta?: string | null;
   ata?: string | null;
+  onBlock?: string | null;
   variant?: 'panel' | 'table-cell' | 'mobile-card';
   staDate?: string;
   etaDate?: string;
   ataDate?: string;
+  onBlockDate?: string;
   fontScale?: 'sm' | 'md' | 'lg';
 }
 
@@ -27,10 +29,12 @@ export const InboundArrivalTimingBlock: React.FC<InboundArrivalTimingBlockProps>
   sta,
   eta,
   ata,
+  onBlock,
   variant = 'panel',
   staDate,
   etaDate,
   ataDate,
+  onBlockDate,
   fontScale = 'md',
 }) => {
   const { isLight } = useDXBTheme();
@@ -38,10 +42,13 @@ export const InboundArrivalTimingBlock: React.FC<InboundArrivalTimingBlockProps>
   const staClock = formatClockOrPlaceholder(sta);
   const etaClock = formatClockOrPlaceholder(eta);
   const ataClock = formatClockOrPlaceholder(ata);
+  const onBlockClock = formatClockOrPlaceholder(onBlock);
 
   const hasSta = staClock !== '--:--';
   const hasEta = etaClock !== '--:--';
   const hasAta = ataClock !== '--:--';
+  const hasOnBlock = onBlockClock !== '--:--';
+  const showOnBlock = typeof onBlock === 'string' && onBlock.length > 0;
 
   if (variant === 'table-cell') {
     return (
@@ -182,8 +189,10 @@ export const InboundArrivalTimingBlock: React.FC<InboundArrivalTimingBlockProps>
   // Default 'panel' variant (FlightDetailsModal + Action Plan Inbound Card)
   return (
     <div
-      className="grid grid-cols-3 gap-2 font-mono tabular-nums"
-      aria-label={`Inbound Arrival Timings: STA ${staClock}, ETA ${etaClock}, ATA ${ataClock}`}
+      className={`grid ${showOnBlock ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2 font-mono tabular-nums`}
+      aria-label={`Inbound Arrival Timings: STA ${staClock}, ETA ${etaClock}, ATA ${ataClock}${
+        showOnBlock ? `, On-Block ${onBlockClock}` : ''
+      }`}
     >
       {/* STA: Scheduled */}
       <div className="p-2.5 rounded-lg bg-[var(--theme-card)] border border-[var(--theme-border)] min-w-0">
@@ -312,6 +321,60 @@ export const InboundArrivalTimingBlock: React.FC<InboundArrivalTimingBlockProps>
           </div>
         )}
       </div>
+
+      {/* On-Block: Actual on-block (arrival at stand) */}
+      {showOnBlock && (
+        <div
+          className={`p-2.5 rounded-lg border min-w-0 ${
+            hasOnBlock
+              ? isLight
+                ? 'bg-emerald-50 border-emerald-600/45 border-l-[3px] border-l-emerald-600'
+                : 'bg-emerald-500/10 border-emerald-400/45 border-l-[3px] border-l-emerald-400'
+              : 'bg-[var(--theme-card)] border-[var(--theme-border)]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1">
+            <span
+              className={`text-[10px] font-bold uppercase tracking-wider ${
+                hasOnBlock
+                  ? isLight
+                    ? 'text-emerald-700'
+                    : 'text-emerald-400'
+                  : 'text-[var(--theme-text-secondary)]'
+              }`}
+            >
+              On-Block
+            </span>
+            <span
+              className={`text-[9px] font-semibold uppercase truncate ${
+                hasOnBlock
+                  ? isLight
+                    ? 'text-emerald-700'
+                    : 'text-emerald-400'
+                  : 'text-[var(--theme-text-secondary)]'
+              }`}
+            >
+              Actual
+            </span>
+          </div>
+          <div
+            className={`mt-1 text-sm font-bold leading-tight ${
+              hasOnBlock
+                ? isLight
+                  ? 'text-emerald-700'
+                  : 'text-emerald-400'
+                : 'text-[var(--theme-text-secondary)]'
+            }`}
+          >
+            {onBlockClock}
+          </div>
+          {onBlockDate && hasOnBlock && (
+            <div className="mt-0.5 text-[10px] text-[var(--theme-text-secondary)] truncate">
+              {onBlockDate}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

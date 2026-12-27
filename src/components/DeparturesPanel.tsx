@@ -561,29 +561,37 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
       className="flight-card-container bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border)] shadow-lg hover:shadow-xl transition-all duration-200 ease-in-out overflow-hidden flex flex-col h-full w-full max-w-full min-w-0"
     >
       {/* Panel Header */}
-      <div className="px-3 py-2.5 sm:px-6 sm:py-3.5 border-b border-[var(--theme-border)] bg-[var(--theme-header-bg)] flex flex-col gap-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className={`px-3 py-2.5 sm:py-3.5 border-b border-[var(--theme-border)] bg-[var(--theme-header-bg)] flex flex-col gap-3 ${isAoccOverview ? 'sm:px-2.5' : 'sm:px-6'}`}>
+        <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isAoccOverview ? 'sm:gap-2 sm:flex-nowrap' : ''}`}>
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-md bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-500">
               <PlaneTakeoff className="w-4 h-4" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-bold tracking-tight font-sans text-[var(--theme-text)]">
+              <div className={`flex items-center gap-2 ${isAoccOverview ? 'flex-nowrap' : 'flex-wrap'}`}>
+                <h2 className="text-sm sm:text-base font-bold tracking-tight font-sans text-[var(--theme-text)] whitespace-nowrap">
                   Departures Live Feed
                 </h2>
                 <MobileFontScaleControl />
+                {isAoccOverview && (
+                  <span
+                    className="text-[11px] font-mono text-[var(--theme-text-secondary)] whitespace-nowrap"
+                    title={`Showing ${Math.min(visibleFlights.length, filteredFlights.length)} of ${filteredFlights.length} departures`}
+                  >
+                    {Math.min(visibleFlights.length, filteredFlights.length)}/{filteredFlights.length}
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
           {/* Header Actions */}
-          <div className="flex items-center flex-wrap gap-2 sm:gap-3">
+          <div className={`flex items-center gap-2 ${isAoccOverview ? 'flex-nowrap' : 'flex-wrap sm:gap-3'}`}>
             <LiveTrackSyncBadge compact />
             {onToggleHideDeparted && (
               <button
                 onClick={onToggleHideDeparted}
-                className={`px-2 py-0.5 text-xs font-semibold rounded border transition-colors whitespace-nowrap ${
+                className={`min-h-[28px] px-2.5 py-0.5 text-xs font-semibold rounded border transition-colors whitespace-nowrap ${
                   hideDeparted
                     ? 'bg-amber-500/15 border-amber-500/40 text-amber-500 font-bold'
                     : 'bg-[var(--theme-toolbar)] border-[var(--theme-border)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
@@ -592,9 +600,11 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                 {hideDeparted ? 'Departed Hidden' : 'Hide Departed'}
               </button>
             )}
-            <div className="text-xs font-mono text-[var(--theme-text-secondary)]">
-              Showing {Math.min(visibleFlights.length, filteredFlights.length)} of {filteredFlights.length}
-            </div>
+            {!isAoccOverview && (
+              <div className="text-xs font-mono text-[var(--theme-text-secondary)]">
+                Showing {Math.min(visibleFlights.length, filteredFlights.length)} of {filteredFlights.length}
+              </div>
+            )}
           </div>
         </div>
 
@@ -1182,9 +1192,9 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
           data-design-name="Departures Feed"
           data-design-type="Table"
           data-design-path="DXB OPS → Departures Module → Departures Live Feed → Departures Feed"
-          className="w-full text-left border-collapse min-w-[620px]"
+          className={`w-full text-left border-collapse ${isAoccOverview ? 'min-w-[580px]' : 'min-w-[620px]'}`}
         >
-          <thead>
+          <thead className="[&>tr>th]:sticky [&>tr>th]:top-0 [&>tr>th]:z-10 [&>tr>th]:bg-[var(--theme-toolbar)]">
             <tr className="border-b text-[11px] uppercase tracking-wider font-semibold font-mono border-[var(--theme-border)] bg-[var(--theme-toolbar)] text-[var(--theme-text-secondary)]">
               <th
                 aria-sort={sortField === 'flight' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
@@ -1243,11 +1253,15 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                 </button>
               </th>
               <th className="py-2 px-2.5 min-w-[110px]">Gate & Stand</th>
-              <th className="py-2 px-2 w-[45px] text-center">Terminal</th>
+              {!isAoccOverview && (
+                <th className="py-2 px-2 w-[45px] text-center">Terminal</th>
+              )}
               {showAutoPlacardWidget && (
                 <th className="py-2 px-2 text-center font-mono font-bold text-amber-500 min-w-[380px]">Auto Placard (Load Flt 1-8)</th>
               )}
-              <th className="py-2 px-1.5 w-[30px] text-center"></th>
+              {!isAoccOverview && (
+                <th className="py-2 px-1.5 w-[30px] text-center"></th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y text-xs font-sans divide-[var(--theme-border)] text-[var(--theme-text)]">
@@ -1316,7 +1330,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                   title="Click to view full flight & operational details"
                 >
                   {/* 1. Combined Flight + Airline */}
-                  <td className="py-2.5 px-3 font-mono">
+                  <td className="py-2 px-2.5 font-mono">
                     <div className="flex flex-col min-w-0">
                       <div className="font-bold text-xs tracking-wide text-[var(--theme-text)]">
                         {formatFlightNumber(flight.flightNumber)}
@@ -1661,25 +1675,37 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                           </span>
                         </div>
                       )}
-                      <div className="text-[11px] font-semibold text-amber-500">
-                        {(() => {
-                          const standVal = cleanGateOrStand(flight.aircraftParkingPosition || mapping.stand);
-                          if (standVal && standVal.toLowerCase() !== 'remote') {
-                            return <span>Stand {standVal}</span>;
-                          }
-                          if (mapping.isRemote) {
-                            return <span className="text-emerald-500 font-bold">Remote Stand</span>;
-                          }
-                          return <span>Stand —</span>;
-                        })()}
+                      <div className="text-[11px] font-semibold text-amber-500 flex items-baseline justify-between gap-1.5">
+                        <span>
+                          {(() => {
+                            const standVal = cleanGateOrStand(flight.aircraftParkingPosition || mapping.stand);
+                            if (standVal && standVal.toLowerCase() !== 'remote') {
+                              return <span>Stand {standVal}</span>;
+                            }
+                            if (mapping.isRemote) {
+                              return <span className="text-emerald-500 font-bold">Remote Stand</span>;
+                            }
+                            return <span>Stand —</span>;
+                          })()}
+                        </span>
+                        {isAoccOverview && terminal && terminal !== '—' && (
+                          <span
+                            className="text-[10px] font-mono font-semibold text-[var(--theme-text-secondary)]"
+                            title={`Terminal ${terminal}`}
+                          >
+                            {terminal}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </td>
 
-                  {/* 6. Terminal */}
-                  <td className="py-2 px-2 font-mono font-bold text-[var(--theme-text-secondary)] whitespace-nowrap text-center">
-                    {terminal}
-                  </td>
+                  {/* 6. Terminal (shown beside Stand on AOCC Overview to keep the table on screen) */}
+                  {!isAoccOverview && (
+                    <td className="py-2 px-2 font-mono font-bold text-[var(--theme-text-secondary)] whitespace-nowrap text-center">
+                      {terminal}
+                    </td>
+                  )}
 
                   {showAutoPlacardWidget && (
                     <td className="py-2 px-2 whitespace-nowrap">
@@ -1726,15 +1752,17 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                     </td>
                   )}
 
-                  <td className="py-2 px-1.5 text-center text-[var(--theme-text-secondary)] group-hover:text-amber-500 transition-colors">
-                    <ExternalLink className="w-3.5 h-3.5 mx-auto" />
-                  </td>
+                  {!isAoccOverview && (
+                    <td className="py-2 px-1.5 text-center text-[var(--theme-text-secondary)] group-hover:text-amber-500 transition-colors">
+                      <ExternalLink className="w-3.5 h-3.5 mx-auto" />
+                    </td>
+                  )}
                 </tr>
               );
             })}
             {visibleFlights.length === 0 && (
               <tr>
-                <td colSpan={showAutoPlacardWidget ? 8 : 7} className="py-12 text-center text-[var(--theme-text-secondary)] font-mono text-xs">
+                <td colSpan={isAoccOverview ? 5 + (showAutoPlacardWidget ? 1 : 0) : showAutoPlacardWidget ? 8 : 7} className="py-12 text-center text-[var(--theme-text-secondary)] font-mono text-xs">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <Filter className="w-6 h-6 text-[var(--theme-text-secondary)]" />
                     <span className="font-sans font-semibold text-[var(--theme-text-secondary)]">
