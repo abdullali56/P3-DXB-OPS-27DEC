@@ -53,79 +53,38 @@ export const InboundArrivalTimingBlock: React.FC<InboundArrivalTimingBlockProps>
   if (variant === 'table-cell') {
     return (
       <div
-        className="grid grid-cols-3 gap-1.5 items-end font-mono tabular-nums leading-none min-w-0"
+        className="flex items-baseline gap-1.5 font-mono tabular-nums leading-none min-w-0 whitespace-nowrap"
         aria-label={`STA ${staClock}, ETA ${etaClock}, ATA ${ataClock}`}
       >
-        <div className="min-w-0">
-          <span className="block text-[9px] font-semibold uppercase tracking-wider text-[var(--theme-text-secondary)]">
-            STA
-          </span>
-          <span
-            className={`mt-0.5 block text-[11px] font-bold ${
-              hasSta ? 'text-[var(--theme-text)]' : 'text-[var(--theme-text-secondary)]'
-            }`}
-          >
-            {staClock}
-          </span>
-        </div>
-
-        <div
-          className={`min-w-0 pl-1 border-l-2 ${
-            hasEta ? 'border-sky-500/60' : 'border-[var(--theme-border)]'
+        <span
+          className={`text-[11px] font-bold ${
+            hasSta ? 'text-[var(--theme-text)]' : 'text-[var(--theme-text-secondary)]'
           }`}
         >
+          {staClock}
+        </span>
+        <span className="text-[10px] text-[var(--theme-text-secondary)]">Sched</span>
+        {hasAta ? (
+          ataClock !== staClock ? (
+            <span
+              className={`text-[11px] font-bold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}
+            >
+              → ATA {ataClock}
+            </span>
+          ) : (
+            <span
+              className={`text-[10px] font-semibold ${isLight ? 'text-emerald-700' : 'text-emerald-400'}`}
+            >
+              (ATA)
+            </span>
+          )
+        ) : hasEta && etaClock !== staClock ? (
           <span
-            className={`block text-[9px] font-bold uppercase tracking-wider ${
-              hasEta
-                ? isLight
-                  ? 'text-sky-700'
-                  : 'text-sky-300'
-                : 'text-[var(--theme-text-secondary)]'
-            }`}
+            className={`text-[11px] font-semibold ${isLight ? 'text-sky-700' : 'text-sky-300'}`}
           >
-            ETA
+            → ETA {etaClock}
           </span>
-          <span
-            className={`mt-0.5 block text-[11px] font-bold ${
-              hasEta
-                ? isLight
-                  ? 'text-sky-700'
-                  : 'text-sky-300'
-                : 'text-[var(--theme-text-secondary)]'
-            }`}
-          >
-            {etaClock}
-          </span>
-        </div>
-
-        <div
-          className={`min-w-0 pl-1 border-l-2 ${
-            hasAta ? 'border-emerald-500/60' : 'border-[var(--theme-border)]'
-          }`}
-        >
-          <span
-            className={`block text-[9px] font-bold uppercase tracking-wider ${
-              hasAta
-                ? isLight
-                  ? 'text-emerald-700'
-                  : 'text-emerald-400'
-                : 'text-[var(--theme-text-secondary)]'
-            }`}
-          >
-            ATA
-          </span>
-          <span
-            className={`mt-0.5 block text-[11px] font-bold ${
-              hasAta
-                ? isLight
-                  ? 'text-emerald-700'
-                  : 'text-emerald-400'
-                : 'text-[var(--theme-text-secondary)]'
-            }`}
-          >
-            {ataClock}
-          </span>
-        </div>
+        ) : null}
       </div>
     );
   }
