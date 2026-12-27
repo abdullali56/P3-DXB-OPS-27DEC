@@ -1,0 +1,8 @@
+{
+  "name": "Remix P1 DXB OPS",
+  "description": "Airport operations control center live flight feed for Dubai International Airport (DXB) arrivals, departures, gate status, and connection alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

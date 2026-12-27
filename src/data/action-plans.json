@@ -1,0 +1,2036 @@
+{
+  "actionPlanVersion": "ap-v54",
+  "initialized": true,
+  "clearedByUser": true,
+  "updatedAt": "2026-12-20T01:05:14.168Z",
+  "updatedBy": "AOCC Operator",
+  "actionPlans": [],
+  "processedTiSourceIds": [],
+  "auditLogs": [
+    {
+      "id": "LOG-1797506839152-t4j6",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan import completed: 2 new records, 0 updated, 0 duplicates prevented. Central Connection Store updated.",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1797506839093"
+      }
+    },
+    {
+      "id": "LOG-1797506839152-6bbu",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for FZ1402 synchronized with latest Action Plan manifest.",
+      "flightNumber": "FZ1402",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839151-iazi",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for FZ1402: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "FZ1402",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506839150-9bmt",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for FZ1402: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "FZ1402",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839150-yg4h",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for FZ1116 synchronized with latest Action Plan manifest.",
+      "flightNumber": "FZ1116",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839149-ikup",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for FZ1116: 4 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "FZ1116",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839148-8rdq",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for FZ1026 synchronized with latest Action Plan manifest.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839148-b11u",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for FZ1026: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506839147-hl4r",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for FZ1026: 4 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839146-ed2g",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0601 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839146-9jcb",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0601: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506839145-utmv",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0601: 6 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839144-o4x7",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0856 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0856",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839144-8ngj",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0856: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0856",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839143-obiv",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0838 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839142-zqkn",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0838: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506839142-vlt9",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0838: Inter-Terminal connections active.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839141-xkwd",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0838: 5 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839141-otc5",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0863 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839140-t0d8",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0863: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506839140-0ey3",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0863: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839139-lj0i",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0583 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839138-zmwg",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0583: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506839138-gy9q",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0583: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839137-tcft",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0902 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839136-d2pk",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0902: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506839131-lioe",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0902: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506839130-flh1",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0806 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839129-x1ql",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0806: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506839128-02g1",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0806: Inter-Terminal connections active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506839127-15by",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0806: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:27:19 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718274-jxk8",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan import completed: 0 new records, 8 updated, 8 duplicates prevented. Central Connection Store updated.",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1797506718219"
+      }
+    },
+    {
+      "id": "LOG-1797506718272-viuj",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for FZ1116 synchronized with latest Action Plan manifest.",
+      "flightNumber": "FZ1116",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718272-r3m9",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for FZ1116: 4 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "FZ1116",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718270-5rl5",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for FZ1026 synchronized with latest Action Plan manifest.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718269-1ck6",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for FZ1026: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718268-z4r3",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for FZ1026: 4 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718267-p0r9",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0601 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718266-d90b",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0601: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718265-lz4h",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0601: 6 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718264-friv",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0856 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0856",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718264-p1w9",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0856: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0856",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718263-ddby",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0838 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718263-wuwe",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0838: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718262-8u2h",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0838: Inter-Terminal connections active.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718262-113f",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0838: 5 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718261-ojrf",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0863 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718261-ijlp",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0863: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718260-ztc0",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0863: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718260-m2ob",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0583 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718259-5hr9",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0583: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718259-g5i9",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0583: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718258-jqy6",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0902 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718258-o8bc",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0902: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718257-40k7",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0902: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718256-lzvi",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0806 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718255-ry33",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0806: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718254-d44l",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0806: Inter-Terminal connections active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506718254-o0d5",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0806: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506718231-qz03",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for FZ1116 -> EK0336 (MNL) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "FZ1116",
+      "recordKey": "FZ1116|EK0336|2026-12-17|MNL",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718230-pho5",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for FZ1116 -> FZ0573 (KTM) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "FZ1116",
+      "recordKey": "FZ1116|FZ0573|2026-12-17|KTM",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718229-7cz5",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for FZ1116 -> FZ0027 (BAH) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "FZ1116",
+      "recordKey": "FZ1116|FZ0027|2026-12-17|BAH",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718227-b52o",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for FZ1116 -> FZ0009 (DOH) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "FZ1116",
+      "recordKey": "FZ1116|FZ0009|2026-12-17|DOH",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718225-gy5o",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for FZ1026 -> FZ1015 (TLV) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "FZ1026",
+      "recordKey": "FZ1026|FZ1015|2026-12-17|TLV",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718223-s1um",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for FZ1026 -> FZ0047 (MCT) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "FZ1026",
+      "recordKey": "FZ1026|FZ0047|2026-12-17|MCT",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718222-pf0x",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for FZ1026 -> FZ1795 (OTP) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "FZ1026",
+      "recordKey": "FZ1026|FZ1795|2026-12-17|OTP",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506718220-nbt5",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for FZ1026 -> FZ1749 (BEG) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "FZ1026",
+      "recordKey": "FZ1026|FZ1749|2026-12-17|BEG",
+      "timestampGst": "2026-12-17 15:25:18 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506708096-tqhd",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan import completed: 8 new records, 0 updated, 0 duplicates prevented. Central Connection Store updated.",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1797506708047"
+      }
+    },
+    {
+      "id": "LOG-1797506708096-j3og",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for FZ1116 synchronized with latest Action Plan manifest.",
+      "flightNumber": "FZ1116",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708095-orph",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for FZ1116: 4 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "FZ1116",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506708094-ra5x",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for FZ1026 synchronized with latest Action Plan manifest.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708093-xt3g",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for FZ1026: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506708093-zq8o",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for FZ1026: 4 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "FZ1026",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506708092-hdwr",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0601 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708092-fj5z",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0601: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506708091-qzfb",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0601: 6 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506708089-lide",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0856 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0856",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708088-v99v",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0856: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0856",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506708088-bw6x",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0838 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708087-hd5j",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0838: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506708086-a2f7",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0838: Inter-Terminal connections active.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708086-y9y9",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0838: 5 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506708085-lc4t",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0863 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708085-ilnv",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0863: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506708084-iglt",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0863: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506708084-5cab",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0583 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708083-n6xh",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0583: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506708083-8l48",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0583: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506708082-n9sf",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0902 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708082-knev",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0902: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506708081-a7k8",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0902: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797506708081-wtlp",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0806 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708080-f8hw",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0806: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797506708079-acsf",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0806: Inter-Terminal connections active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797506708079-bnnt",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0806: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 15:25:08 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504674723-fo1u",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan import completed: 13 new records, 0 updated, 0 duplicates prevented. Central Connection Store updated.",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1797504674683"
+      }
+    },
+    {
+      "id": "LOG-1797504674721-y6pg",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0601 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674720-5oos",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0601: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504674718-e0jx",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0601: 6 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0601",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504674717-wgwc",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0856 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0856",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674716-l9x8",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0856: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0856",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504674714-rjg1",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0838 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674714-1pzm",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0838: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504674713-ka2q",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0838: Inter-Terminal connections active.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674712-8apn",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0838: 5 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0838",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504674712-5fd1",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0863 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674711-dzu2",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0863: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504674709-kuuy",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0863: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0863",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504674709-emds",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0583 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674708-fqj5",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0583: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504674707-d7lx",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0583: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504674706-kkt9",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0902 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674706-egy3",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0902: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504674705-9xum",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0902: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504674704-3iqf",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0806 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674703-0rx0",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0806: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504674702-qon1",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0806: Inter-Terminal connections active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504674701-9mpz",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0806: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:51:14 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504653755-zswi",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan import completed: 0 new records, 4 updated, 4 duplicates prevented. Central Connection Store updated.",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1797504653737"
+      }
+    },
+    {
+      "id": "LOG-1797504653754-5seh",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0583 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504653754-pykx",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0583: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504653753-dymw",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0583: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504653752-wg0c",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0902 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504653751-lt3s",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0902: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504653751-d848",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0902: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504653750-4wf0",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0806 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504653749-htf9",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0806: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504653749-q1ap",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0806: Inter-Terminal connections active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504653748-4oe6",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0806: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504653742-scku",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for EK0583 -> EK0117 (IST) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "EK0583",
+      "recordKey": "EK0583|EK0117|2026-12-17|IST",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504653741-odtv",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for EK0583 -> EK0069 (LGW) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "EK0583",
+      "recordKey": "EK0583|EK0069|2026-12-17|LGW",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504653740-l8pj",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for EK0902 -> EK0584 (DAC) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "EK0902",
+      "recordKey": "EK0902|EK0584|2026-12-17|DAC",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504653739-qaas",
+      "eventType": "Duplicate Prevented",
+      "details": "Duplicate connection prevented for EK0806 -> EK0648 (CMB) on 2026-12-17. Record updated in source of truth.",
+      "flightNumber": "EK0806",
+      "recordKey": "EK0806|EK0648|2026-12-17|CMB",
+      "timestampGst": "2026-12-17 14:50:53 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504622495-cvzy",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan import completed: 4 new records, 0 updated, 0 duplicates prevented. Central Connection Store updated.",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1797504622473"
+      }
+    },
+    {
+      "id": "LOG-1797504622494-udax",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0583 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504622493-7own",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0583: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504622492-e8ux",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0583: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0583",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504622491-2mw2",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0902 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504622490-cw5a",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0902: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504622487-e8rr",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0902: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0902",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504622486-vwwo",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0806 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504622486-054q",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0806: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797504622484-6yb8",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0806: Inter-Terminal connections active.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797504622482-d3v0",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0806: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0806",
+      "timestampGst": "2026-12-17 14:50:22 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797504487654-u2fw",
+      "eventType": "Action Plan Cleared",
+      "details": "All active Action Plan and Connection records were permanently removed by operator.",
+      "timestampGst": "2026-12-17 14:48:07 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797503928444-829g",
+      "eventType": "Action Plan Cleared",
+      "details": "All active Action Plan and Connection records were permanently removed by operator.",
+      "timestampGst": "2026-12-17 14:38:48 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341326-mt7w",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan import completed: 134 new records, 0 updated, 0 duplicates prevented. Central Connection Store updated.",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1797145341022"
+      }
+    },
+    {
+      "id": "LOG-1797145341325-ltf2",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0315 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0315",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341324-oeqz",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0315: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0315",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341324-xdb3",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0315: Inter-Terminal connections active.",
+      "flightNumber": "EK0315",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341323-ttqy",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0315: 8 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0315",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341322-4wrq",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0345 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0345",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341322-8iob",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0345: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0345",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341321-x7h9",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0345: Inter-Terminal connections active.",
+      "flightNumber": "EK0345",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341320-wp7k",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0345: 15 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0345",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341319-4cn2",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0375 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0375",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341318-tkvf",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0375: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0375",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341317-7zd4",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0375: Inter-Terminal connections active.",
+      "flightNumber": "EK0375",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341316-tvhs",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0375: 22 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0375",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341315-0e3w",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0718 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0718",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341314-nrt9",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0718: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0718",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341313-qld3",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0718: Inter-Terminal connections active.",
+      "flightNumber": "EK0718",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341312-839z",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0718: 7 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0718",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341310-y445",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0571 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0571",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341309-fxsv",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0571: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0571",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341309-je9t",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0571: Inter-Terminal connections active.",
+      "flightNumber": "EK0571",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341308-8fcc",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0571: 11 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0571",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341307-qa8x",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0415 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0415",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341307-8ue8",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0415: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0415",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341306-fhf2",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0415: Inter-Terminal connections active.",
+      "flightNumber": "EK0415",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341305-6tqc",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0415: 16 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0415",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341304-9r1f",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0409 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0409",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341303-713m",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0409: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0409",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341302-lbna",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0409: Inter-Terminal connections active.",
+      "flightNumber": "EK0409",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341301-d950",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0409: 10 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0409",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341301-wo83",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0337 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0337",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341299-4uhq",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0337: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0337",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341298-h7x3",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0337: Inter-Terminal connections active.",
+      "flightNumber": "EK0337",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341296-1x3z",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0337: 9 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0337",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341295-72qt",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0391 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0391",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341294-3piz",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0391: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0391",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341293-fi5w",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0391: Inter-Terminal connections active.",
+      "flightNumber": "EK0391",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341292-qfp6",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0391: 8 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0391",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341292-yw2q",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0651 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0651",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341291-7frk",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0651: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0651",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341291-g0zb",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0651: Inter-Terminal connections active.",
+      "flightNumber": "EK0651",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341290-2jzo",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0651: 10 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0651",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341290-qcpj",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0527 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0527",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341289-nu5z",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0527: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0527",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341289-4z1z",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0527: Inter-Terminal connections active.",
+      "flightNumber": "EK0527",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341288-k9sx",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0527: 6 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0527",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341287-sk2s",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0222 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0222",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341287-7tqx",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0222: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0222",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341286-b66b",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0222: Inter-Terminal connections active.",
+      "flightNumber": "EK0222",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341286-k1n0",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0222: 6 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0222",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341285-bps6",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0657 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0657",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341284-wgqp",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0657: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0657",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341283-8wcn",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0657: Inter-Terminal connections active.",
+      "flightNumber": "EK0657",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341281-91d5",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0657: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0657",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341280-1f6n",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0545 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0545",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341280-wk44",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0545: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0545",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797145341279-dt7q",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0545: Inter-Terminal connections active.",
+      "flightNumber": "EK0545",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341278-kga9",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0545: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0545",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797145341276-cybf",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0802 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0802",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341271-u526",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0802: Inter-Terminal connections active.",
+      "flightNumber": "EK0802",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797145341270-6ylm",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0802: 2 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0802",
+      "timestampGst": "2026-12-13 11:02:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797144346914-h9c3",
+      "eventType": "Action Plan Cleared",
+      "details": "All active Action Plan and Connection records were permanently removed by operator.",
+      "timestampGst": "2026-12-13 10:45:46 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061766-1g1g",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan import completed: 3 new records, 0 updated, 0 duplicates prevented. Central Connection Store updated.",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1797140061712"
+      }
+    },
+    {
+      "id": "LOG-1797140061766-rcp2",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0808 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0808",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061765-mgcc",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0808: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0808",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061765-xjyk",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0808: Inter-Terminal connections active.",
+      "flightNumber": "EK0808",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061764-z85i",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0808: 3 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0808",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061763-r2eu",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0659 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0659",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061762-t125",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0659: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0659",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061761-1uth",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0659: Inter-Terminal connections active.",
+      "flightNumber": "EK0659",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061760-6a8y",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0659: 8 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0659",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061760-mnb9",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0160 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0160",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061759-iw66",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0160: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0160",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061758-kd6g",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0160: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0160",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061758-lejb",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0140 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0140",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061757-w47n",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0140: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0140",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061757-fhsq",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0074 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0074",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061756-d0ng",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0074: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0074",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061756-5n0k",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0074: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0074",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061755-qr5e",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0748 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0748",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061754-z0jc",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0748: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0748",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061754-6lpg",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0748: Inter-Terminal connections active.",
+      "flightNumber": "EK0748",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061753-hm5i",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0748: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0748",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061752-u88h",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0180 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0180",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061751-vwh8",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0180: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0180",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061750-t5rt",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0180: Inter-Terminal connections active.",
+      "flightNumber": "EK0180",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061748-m6h8",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0180: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0180",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061747-keut",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0365 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0365",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061747-w5us",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0365: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0365",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061746-g5jc",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0365: Inter-Terminal connections active.",
+      "flightNumber": "EK0365",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061746-36t6",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0365: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0365",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061745-4cdf",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0922 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0922",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061744-q42f",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0922: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0922",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061743-czi2",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0922: Inter-Terminal connections active.",
+      "flightNumber": "EK0922",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061743-jgkc",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0922: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0922",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061742-zpyr",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0726 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0726",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061741-gq1p",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0726: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0726",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061741-98vu",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0726: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0726",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061740-hp3i",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0124 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0124",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061739-in3n",
+      "eventType": "Escort Created",
+      "details": "Escort Timeline Milestone created for EK0124: Critical MCT or Heavy Load alert active.",
+      "flightNumber": "EK0124",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1797140061738-kms1",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0124: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0124",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061737-izxp",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0858 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0858",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061736-ifvl",
+      "eventType": "ITT Created",
+      "details": "ITT Transfer Task dispatched for EK0858: Inter-Terminal connections active.",
+      "flightNumber": "EK0858",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    },
+    {
+      "id": "LOG-1797140061736-gxne",
+      "eventType": "Connection Created",
+      "details": "Central Connection Store updated for EK0858: 1 connecting flight records ready for Paging Placard lookup.",
+      "flightNumber": "EK0858",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "SUCCESS"
+    },
+    {
+      "id": "LOG-1797140061735-8g00",
+      "eventType": "Flight History Updated",
+      "details": "Flight History Journey for EK0724 synchronized with latest Action Plan manifest.",
+      "flightNumber": "EK0724",
+      "timestampGst": "2026-12-13 09:34:21 GST",
+      "severity": "INFO"
+    }
+  ]
+}
