@@ -1193,7 +1193,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
           data-design-name="Departures Feed"
           data-design-type="Table"
           data-design-path="DXB OPS → Departures Module → Departures Live Feed → Departures Feed"
-          className={`w-full text-left border-collapse ${isAoccOverview ? 'min-w-[580px]' : 'min-w-[620px]'} ${useOverviewColumnShares ? 'md:table-fixed' : ''}`}
+          className={`w-full text-left border-collapse ${isAoccOverview ? 'min-w-[580px]' : 'min-w-[620px] xl:table-fixed'} ${useOverviewColumnShares ? 'md:table-fixed' : ''}`}
         >
           {useOverviewColumnShares && (
             <colgroup>
@@ -1202,6 +1202,18 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
               <col className="md:w-[26%]" />
               <col className="md:w-[15.5%]" />
               <col className="md:w-[19.5%]" />
+            </colgroup>
+          )}
+          {!isAoccOverview && (
+            <colgroup>
+              <col className="xl:w-[10.1%]" />
+              <col className="xl:w-[11.5%]" />
+              <col className="xl:w-[14.3%]" />
+              <col className="xl:w-[8.8%]" />
+              <col className="xl:w-[13%]" />
+              <col className="xl:w-[6%]" />
+              <col className="xl:w-[33.8%]" />
+              <col className="xl:w-[2.5%]" />
             </colgroup>
           )}
           <thead className="[&>tr>th]:sticky [&>tr>th]:top-0 [&>tr>th]:z-10 [&>tr>th]:bg-[var(--theme-toolbar)]">

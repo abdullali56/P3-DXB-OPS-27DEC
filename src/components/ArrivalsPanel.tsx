@@ -840,15 +840,24 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
           data-design-name="Flight Table"
           data-design-type="Table"
           data-design-path="DXB OPS → Arrivals Module → Arrivals Live Feed → Flight Table"
-          className={`w-full text-left border-collapse ${isAoccOverview ? 'min-w-[580px] md:table-fixed' : 'min-w-[620px]'}`}
+          className={`w-full text-left border-collapse ${isAoccOverview ? 'min-w-[580px] md:table-fixed' : 'min-w-[620px] xl:table-fixed'}`}
         >
-          {isAoccOverview && (
+          {isAoccOverview ? (
             <colgroup>
               <col className="md:w-[18.5%]" />
               <col className="md:w-[20.5%]" />
               <col className="md:w-[26%]" />
               <col className="md:w-[15.5%]" />
               <col className="md:w-[19.5%]" />
+            </colgroup>
+          ) : (
+            <colgroup>
+              <col className="xl:w-[16.8%]" />
+              <col className="xl:w-[19%]" />
+              <col className="xl:w-[21.5%]" />
+              <col className="xl:w-[14.4%]" />
+              <col className="xl:w-[18.2%]" />
+              <col className="xl:w-[10.1%]" />
             </colgroup>
           )}
           <thead className="[&>tr>th]:sticky [&>tr>th]:top-0 [&>tr>th]:z-10 [&>tr>th]:bg-[var(--theme-toolbar)]">
