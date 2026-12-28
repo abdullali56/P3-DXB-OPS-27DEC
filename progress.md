@@ -45,6 +45,13 @@
 - Checks: `aoccOverviewFilters`, `charlieSubArea`, `multiAreaFilter`, `test:compliance` (8/8), `tsc`, `build` — pass.
 - Runtime (Playwright, live feed): Arrivals Feed Status shows 3 columns at 1440 px and 2 at 390 px, no overflow (1340=1340, 342=342). Hover changes card background (rgb(21,27,35) -> rgb(24,43,70)). Multi-select Early 76 + Cancelled 3 = 79 rows; ALL clears (aria-pressed true). AOCC Overview Status grid unchanged.
 
+## Session 7 (2026-12-28) — Notebook.txt polish on Arrivals Feed
+- `notebookTextService.ts`: added `starredNoteIds` to notebook storage and `toggleStarredNoteId()`. Favorites now survive reload without marking a note dirty.
+- `NotebookTextTool.tsx`: added `embedded` mode. Wrapped grouped toolbar (document actions first, then Notes button + edit/view actions), visible `Notes (N)` drawer toggle, drawer closes on note click, backdrop click and Escape, auto-collapse/hover strip/pin disabled, `Categories` dead filter removed, aria labels on icon-only buttons, UTF-8 footer hidden. Default (floating) mode unchanged.
+- `ArrivalsPanel.tsx`: renders `<NotebookTextTool embedded />`, new subtitle, `aria-expanded` on hide button.
+- Tests: `spreadsheetAndNotebook.test.ts` (new helper + source checks), `workspaceHub.test.ts`, `test:compliance` (8/8), `tsc`, `build` — pass.
+- Runtime (Playwright): embedded toolbar overflow 499=499 at 1440 px aside and 368=368 at 390 px; panel overflow 368=368. Notes drawer opened and closed via note click, Escape and backdrop. Filters show All Pages / Recent / Favorites / Last Modified only. Star survived reload (`starredNoteIds: ["note-handover"]`). Type showed UNSAVED CHANGES, Save showed SAVED. Floating Notebook window still uses the default single-row toolbar.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass

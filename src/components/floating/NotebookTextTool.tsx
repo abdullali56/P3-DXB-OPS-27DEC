@@ -16,6 +16,7 @@ import {
   replaceAllOccurrences,
   saveNotebookStorage,
   TextNoteItem,
+  toggleStarredNoteId,
   validateTextImportContent,
 } from '../../services/notebookTextService';
 import {
@@ -47,6 +48,7 @@ import {
 interface NotebookTextToolProps {
   onClose?: () => void;
   isFloatingWindow?: boolean;
+  embedded?: boolean;
   windowId?: string;
   registerUnsavedChecker?: (windowId: string, checker: () => boolean) => void;
   unregisterUnsavedChecker?: (windowId: string) => void;
@@ -59,6 +61,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
   registerUnsavedChecker,
   unregisterUnsavedChecker,
   isFloatingWindow,
+  embedded = false,
 }) => {
   useDXBTheme();
 
@@ -92,7 +95,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
   const [sidebarPinned, setSidebarPinned] = useState<boolean>(false);
   const [searchScope, setSearchScope] = useState<'all' | 'title' | 'content'>('all');
   const [filterMode, setFilterMode] = useState<'all' | 'recent' | 'favorites' | 'categories' | 'lastModified'>('all');
-  const [starred, setStarred] = useState<Set<string>>(new Set());
+  const [starred, setStarred] = useState<Set<string>>(() => new Set(initialStorage.starredNoteIds || []));
   const sidebarTimerRef = useRef<number | null>(null);
   const sidebarRef = useRef<HTMLElement | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -128,7 +131,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
   }, []);
 
   const scheduleSidebarCollapse = useCallback(() => {
-    if (sidebarPinned) return;
+    if (embedded || sidebarPinned) return;
     clearSidebarTimer();
     sidebarTimerRef.current = window.setTimeout(() => {
       if (sidebarRef.current && sidebarRef.current.contains(document.activeElement)) {
@@ -137,7 +140,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
       }
       setSidebarOpen(false);
     }, 400);
-  }, [sidebarPinned, clearSidebarTimer]);
+  }, [embedded, sidebarPinned, clearSidebarTimer]);
 
   useEffect(() => {
     if (sidebarPinned) {
@@ -148,13 +151,13 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && sidebarOpen && !sidebarPinned) {
+      if (e.key === 'Escape' && sidebarOpen && (!sidebarPinned || embedded)) {
         setSidebarOpen(false);
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [sidebarOpen, sidebarPinned]);
+  }, [sidebarOpen, sidebarPinned, embedded]);
 
   useEffect(() => {
     return () => clearSidebarTimer();
@@ -611,16 +614,25 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
       }}
     >
       {/* Top Toolbar */}
-      <div className="px-3 py-2 bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] flex items-center justify-between gap-2 overflow-x-auto scrollbar-none shrink-0">
+      <div
+        className={
+          embedded
+            ? 'embeddedToolbar px-2.5 py-2 bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] flex flex-col gap-1.5 shrink-0'
+            : 'px-3 py-2 bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] flex items-center justify-between gap-2 overflow-x-auto scrollbar-none shrink-0'
+        }
+      >
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen((prev) => !prev)}
-            className="sm:hidden p-1.5 rounded-lg bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] text-sky-500 flex items-center gap-1 cursor-pointer min-h-[34px]"
-            title="Toggle .txt Notes List"
-          >
-            <FolderOpen className="w-4 h-4" />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              className="sm:hidden p-1.5 rounded-lg bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] text-sky-500 flex items-center gap-1 cursor-pointer min-h-[34px]"
+              title="Toggle .txt Notes List"
+              aria-label="Toggle notes list"
+            >
+              <FolderOpen className="w-4 h-4" />
+            </button>
+          )}
 
           <div className="w-7 h-7 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-500 flex items-center justify-center shrink-0">
             <FileText className="w-4 h-4" />
@@ -658,13 +670,32 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className={embedded ? 'flex flex-wrap items-center gap-1 min-w-0 w-full [&>button]:order-3 [&>.nb-doc]:order-1' : 'flex items-center gap-1 shrink-0'}>
+          {embedded && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-expanded={sidebarOpen}
+              aria-label={`Toggle notes list (${state.notes.length} notes)`}
+              title="Toggle notes list"
+              className={`px-2 py-1.5 rounded-lg border text-[11px] font-mono font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px] ${
+                sidebarOpen
+                  ? 'bg-sky-500/15 border-sky-500/40 text-sky-500'
+                  : 'bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Notes ({state.notes.length})</span>
+            </button>
+          )}
+          {embedded && <span aria-hidden="true" className="basis-full h-0 order-2" />}
           <button
             type="button"
             onClick={handleUndo}
             disabled={!activeNote || (undoStacks[activeNote.id]?.length || 0) === 0}
             className="p-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] disabled:opacity-40 cursor-pointer min-h-[34px]"
             title="Undo (Ctrl+Z)"
+            aria-label="Undo"
           >
             <Undo2 className="w-3.5 h-3.5" />
           </button>
@@ -674,6 +705,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
             disabled={!activeNote || (redoStacks[activeNote.id]?.length || 0) === 0}
             className="p-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] disabled:opacity-40 cursor-pointer min-h-[34px]"
             title="Redo (Ctrl+Y)"
+            aria-label="Redo"
           >
             <Redo2 className="w-3.5 h-3.5" />
           </button>
@@ -684,6 +716,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
             disabled={!activeNote}
             className="p-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] disabled:opacity-40 cursor-pointer min-h-[34px]"
             title="Cut selected text (Ctrl+X)"
+            aria-label="Cut selected text"
           >
             <Scissors className="w-3.5 h-3.5" />
           </button>
@@ -703,6 +736,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
             disabled={!activeNote}
             className="p-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] disabled:opacity-40 cursor-pointer min-h-[34px]"
             title="Paste plain text at cursor"
+            aria-label="Paste plain text"
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
           </button>
@@ -768,11 +802,12 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
                 : 'bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text-secondary)]'
             }`}
             title="Toggle Word Wrap"
+            aria-label="Toggle word wrap"
           >
             <WrapText className="w-3.5 h-3.5" />
           </button>
 
-          <div className="flex items-center rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)] overflow-hidden">
+          <div className="order-3 flex items-center rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)] overflow-hidden">
             {(['sm', 'md', 'lg'] as const).map((sz) => (
               <button
                 key={sz}
@@ -805,8 +840,9 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[var(--theme-text)] text-[11px] font-mono flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px]"
+            className="nb-doc px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[var(--theme-text)] text-[11px] font-mono flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px]"
             title="Open local .txt file"
+            aria-label="Open local text file"
           >
             <Upload className="w-3.5 h-3.5" />
             <span className="hidden lg:inline">Open</span>
@@ -816,7 +852,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
             type="button"
             onClick={handleSaveExplicit}
             disabled={!activeNote}
-            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-[var(--theme-on-accent)] text-[11px] font-mono font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px]"
+            className="nb-doc px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-[var(--theme-on-accent)] text-[11px] font-mono font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px]"
             title="Save Document (Ctrl+S)"
           >
             <Save className="w-3.5 h-3.5" />
@@ -831,7 +867,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
               setSaveAsModalOpen(true);
             }}
             disabled={!activeNote}
-            className="px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[11px] font-mono font-semibold disabled:opacity-40 cursor-pointer whitespace-nowrap min-h-[34px]"
+            className="nb-doc px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[11px] font-mono font-semibold disabled:opacity-40 cursor-pointer whitespace-nowrap min-h-[34px]"
             title="Save As new filename or export .txt"
           >
             Save As
@@ -841,7 +877,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
             type="button"
             onClick={() => handleDownloadTxt()}
             disabled={!activeNote}
-            className="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-[var(--theme-on-accent)] text-[11px] font-mono font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px]"
+            className="nb-doc px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-[var(--theme-on-accent)] text-[11px] font-mono font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px]"
             title="Download as .txt"
           >
             <Download className="w-3.5 h-3.5" />
@@ -944,7 +980,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
       {/* Main Split: Sidebar Notes List + Editor */}
       <div className="flex-1 min-h-0 flex relative overflow-hidden">
         {/* Hover trigger strip (desktop) */}
-        {!sidebarOpen && !sidebarPinned && (
+        {!embedded && !sidebarOpen && !sidebarPinned && (
           <div
             className="hidden sm:block absolute left-0 top-0 bottom-0 w-3 z-20"
             onMouseEnter={() => {
@@ -955,7 +991,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
           />
         )}
         {/* Search icon (desktop, when closed) */}
-        {!sidebarOpen && !sidebarPinned && (
+        {!embedded && !sidebarOpen && !sidebarPinned && (
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
@@ -969,7 +1005,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
         {/* Mobile backdrop */}
         {sidebarOpen && (
           <div
-            className="sm:hidden fixed inset-0 z-20 bg-[var(--theme-overlay)]"
+            className={`${embedded ? '' : 'sm:hidden '}fixed inset-0 z-20 bg-[var(--theme-overlay)]`}
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
@@ -989,34 +1025,44 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
           onBlur={() => {
             scheduleSidebarCollapse();
           }}
-          className={`${
-            sidebarOpen || sidebarPinned
-              ? 'flex absolute inset-y-0 left-0 z-30 w-64 shadow-2xl sm:relative sm:z-auto sm:shadow-none sm:w-60'
-              : 'hidden sm:flex sm:w-0 sm:overflow-hidden sm:border-r-0'
-          } flex-col bg-[var(--theme-card)] border-r border-[var(--theme-border)] shrink-0 transition-all duration-200 ease-out`}
+          className={
+            embedded
+              ? `${
+                  sidebarOpen || sidebarPinned
+                    ? 'flex absolute inset-y-0 left-0 z-30 w-72 max-w-[85%] shadow-2xl'
+                    : 'hidden'
+                } flex-col bg-[var(--theme-card)] border-r border-[var(--theme-border)] shrink-0 transition-all duration-200 ease-out`
+              : `${
+                  sidebarOpen || sidebarPinned
+                    ? 'flex absolute inset-y-0 left-0 z-30 w-64 shadow-2xl sm:relative sm:z-auto sm:shadow-none sm:w-60'
+                    : 'hidden sm:flex sm:w-0 sm:overflow-hidden sm:border-r-0'
+                } flex-col bg-[var(--theme-card)] border-r border-[var(--theme-border)] shrink-0 transition-all duration-200 ease-out`
+          }
         >
           {/* Panel header */}
           <div className="p-2 border-b border-[var(--theme-border)] flex items-center justify-between gap-1.5 shrink-0">
             <span className="text-xs font-bold font-mono text-[var(--theme-text)]">Notebook</span>
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setSidebarPinned((p) => !p)}
-                className={`p-1 rounded cursor-pointer ${
-                  sidebarPinned
-                    ? 'text-sky-500 bg-sky-500/15'
-                    : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-                }`}
-                title={sidebarPinned ? 'Unpin panel' : 'Pin panel open'}
-                aria-label={sidebarPinned ? 'Unpin panel' : 'Pin panel open'}
-                aria-pressed={sidebarPinned}
-              >
-                <Pin className="w-3.5 h-3.5" />
-              </button>
+              {!embedded && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarPinned((p) => !p)}
+                  className={`p-1 rounded cursor-pointer ${
+                    sidebarPinned
+                      ? 'text-sky-500 bg-sky-500/15'
+                      : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
+                  }`}
+                  title={sidebarPinned ? 'Unpin panel' : 'Pin panel open'}
+                  aria-label={sidebarPinned ? 'Unpin panel' : 'Pin panel open'}
+                  aria-pressed={sidebarPinned}
+                >
+                  <Pin className="w-3.5 h-3.5" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="sm:hidden p-1 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] cursor-pointer"
+                className={`${embedded ? '' : 'sm:hidden '}p-1 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] cursor-pointer`}
                 title="Close"
                 aria-label="Close panel"
               >
@@ -1087,7 +1133,6 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
                 { key: 'all', label: 'All Pages' },
                 { key: 'recent', label: 'Recent' },
                 { key: 'favorites', label: 'Favorites' },
-                { key: 'categories', label: 'Categories' },
                 { key: 'lastModified', label: 'Last Modified' },
               ] as const).map((f) => (
                 <button
@@ -1141,7 +1186,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
                         type="button"
                         onClick={() => {
                           setState((prev) => ({ ...prev, activeNoteId: note.id }));
-                          if (!sidebarPinned) setSidebarOpen(false);
+                          if (embedded || !sidebarPinned) setSidebarOpen(false);
                           setCursorPos({ line: 1, col: 1 });
                         }}
                         className="flex-1 min-w-0 text-left flex items-center gap-1.5 cursor-pointer"
@@ -1159,10 +1204,9 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
                         onClick={(e) => {
                           e.stopPropagation();
                           setStarred((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(note.id)) next.delete(note.id);
-                            else next.add(note.id);
-                            return next;
+                            const nextIds = toggleStarredNoteId(Array.from(prev), note.id);
+                            saveNotebookStorage({ ...state, starredNoteIds: nextIds });
+                            return new Set(nextIds);
                           });
                         }}
                         className={`p-1 rounded cursor-pointer ${starred.has(note.id) ? 'text-amber-500' : 'text-[var(--theme-text-secondary)] hover:text-amber-500'}`}
@@ -1292,7 +1336,7 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
               <span>Chars: <strong className="text-[var(--theme-text)]">{stats.chars}</strong></span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="hidden sm:inline">UTF-8 · Plain Text</span>
+              {!embedded && <span className="hidden sm:inline">UTF-8 · Plain Text</span>}
               <span
                 className={`font-bold ${
                   saveState === 'save_failed'

@@ -59,6 +59,7 @@ import {
   findTextOccurrences,
   insertTextAtRange,
   replaceAllOccurrences,
+  toggleStarredNoteId,
   validateTextImportContent,
 } from '../services/notebookTextService';
 import { ThemeComplianceScanner } from '../utils/themeComplianceScanner';
@@ -453,6 +454,9 @@ async function run() {
   assert.equal(validateTextImportContent('bad.exe', 'MZ').valid, false);
   assert.equal(validateTextImportContent('corrupt.txt', 'abc\u0000def').valid, false);
   assert.equal(validateTextImportContent('notes.txt', 'valid handover').valid, true);
+  assert.deepEqual(toggleStarredNoteId([], 'note-1'), ['note-1']);
+  assert.deepEqual(toggleStarredNoteId(['note-1', 'note-2'], 'note-1'), ['note-2']);
+  assert.deepEqual(toggleStarredNoteId(['note-1'], 'note-1'), []);
 
   const connectors = CloudFileConnectorRegistry.listConnectors();
   assert.equal(connectors.length, 5);
@@ -481,6 +485,13 @@ async function run() {
       `Component ${relPath} must call useDXBTheme()`
     );
   }
+
+  const notebookSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/floating/NotebookTextTool.tsx'), 'utf-8');
+  const arrivalsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ArrivalsPanel.tsx'), 'utf-8');
+  assert.ok(notebookSrc.includes('embedded?: boolean'), 'NotebookTextTool has an embedded prop');
+  assert.ok(arrivalsSrc.includes('<NotebookTextTool embedded />'), 'ArrivalsPanel uses the embedded NotebookTextTool');
+  assert.ok(notebookSrc.includes('embeddedToolbar') && notebookSrc.includes('Notes ('), 'Embedded notebook has a Notes button and a wrapped toolbar container');
+  assert.ok(!notebookSrc.includes("label: 'Categories'"), 'Dead Categories filter is removed');
 
   console.log('✅ ALL SPREADSHEET, FILE I/O, PERFORMANCE, NOTEBOOK, AND THEME TESTS PASSED!');
 }

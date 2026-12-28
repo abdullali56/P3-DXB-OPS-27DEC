@@ -17,6 +17,14 @@ export interface NotebookTextStorage {
   fontSize: 'sm' | 'md' | 'lg';
   wordWrap: boolean;
   showLineNumbers?: boolean;
+  starredNoteIds?: string[];
+}
+
+/** Add or remove one note id from the favorites list. Returns a new array with no duplicates. */
+export function toggleStarredNoteId(ids: string[], id: string): string[] {
+  const unique = Array.from(new Set((Array.isArray(ids) ? ids : []).filter((s) => typeof s === 'string' && s.trim())));
+  if (unique.includes(id)) return unique.filter((s) => s !== id);
+  return [...unique, id];
 }
 
 export const NOTEBOOK_STORAGE_KEY = 'dxb_notebook_text_state_v1';
@@ -97,6 +105,9 @@ export function loadNotebookStorage(): NotebookTextStorage {
           wordWrap: parsed.wordWrap !== undefined ? Boolean(parsed.wordWrap) : true,
           showLineNumbers:
             parsed.showLineNumbers !== undefined ? Boolean(parsed.showLineNumbers) : true,
+          starredNoteIds: Array.isArray(parsed.starredNoteIds)
+            ? parsed.starredNoteIds.filter((s: unknown) => typeof s === 'string' && s.trim())
+            : [],
         };
       }
     }

@@ -1735,7 +1735,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold font-mono text-[var(--theme-text)] leading-tight">Notebook.txt</div>
-                  <div className="text-[10px] font-mono text-[var(--theme-text-secondary)] truncate">Write and save plain text notes</div>
+                  <div className="text-[10px] font-mono text-[var(--theme-text-secondary)] truncate">Plain-text notes · saved on this device</div>
                 </div>
               </div>
               <button
@@ -1744,12 +1744,13 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                 className="p-1.5 rounded-md text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] shrink-0"
                 title="Hide Notebook.txt"
                 aria-label="Hide Notebook.txt"
+                aria-expanded={notesOpen}
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
             <div className="flex-1 min-h-0 flex flex-col">
-              <NotebookTextTool />
+              <NotebookTextTool embedded />
             </div>
           </aside>
         )}
