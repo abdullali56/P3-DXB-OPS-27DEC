@@ -92,6 +92,13 @@
 - Tests: `connectionAlertCenter.test.ts` now 49 assertions (after-shift text, countdown tones, export source checks). `test`, `test:compliance` (8/8), `tsc`, `build` pass.
 - Runtime (Playwright, 32 alerts, no after-shift alerts in feed): Excel 32 rows, Countdown colors verified (muted later, amber past, rose now/soon), severity color, zebra fill, frozen header, auto-filter `A4:J36`, landscape fit-to-width print titles. PDF 2 pages, `%PDF-`, 89,853 bytes. Console errors 0.
 
+## Session 14 (2026-12-28) — Operations Follow-Up & ECC layout
+- Plan: `docs/superpowers/plans/2026-12-28-followup-ecc-layout.md`.
+- `OperationsFollowUpCenter.tsx`: moved the `ECC Audit Engine` toggle into the page header row and removed the separate toolbar row (7 audit buttons unchanged, open under the header). Added the missing `logs` sub-tab render block: header, search, severity chips with counts, event type select, table at md+ and cards on mobile. Validation Reports empty state now has a `Run Full Audit` button. Connection Store panel shows an `Open Action Plan` empty state when 0 manifests load. Dashboard engine banner compacted; last lifecycle and passenger tiles span 2 columns on mobile. Removed the orphan `Records` label and added `Showing X of Y` in the Action Plan control bar. Replaced 11 pre-existing hardcoded slate/white classes with theme tokens.
+- New `src/utils/eccAuditLogFilters.ts`: `filterAuditLogs`, `getAuditLogSeverityCounts`, `formatAuditEventLabel`, `ECC_LOG_SEVERITIES`. New `src/tests/followupEccLayout.test.ts` (34 assertions).
+- Checks: `tsc`, `followupEccLayout` 34/34, `test:compliance` 8/8, `build`, `headerNavigationLayout`, `actionPlanArrivalAreaFilter`, `actionPlanConnectionDetail`, `actionPlanAndEk414Regression` pass.
+- Runtime (Playwright, live feed): overflow 0 on all 6 sub-tabs at 1440 and 390 px. First content top 404 px (header row saved about 45 px). Engine toggle opens 7 buttons from the header. Logs tab shows 250 rows, search `EK` -> 213 rows, mobile shows 250 cards. Validation Reports empty button runs Full Audit (FULL badge shows). Dashboard diagnostic empty state shows Open Action Plan. `_audit_followup.mjs` and `_verify_followup.mjs` deleted.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/connectionAlertCenter.test.ts` — pass (37/37)

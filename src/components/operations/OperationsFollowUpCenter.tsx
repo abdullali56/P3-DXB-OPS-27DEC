@@ -59,6 +59,13 @@ import {
   type ActionPlanFlightSearchResult,
 } from '../../utils/actionPlanFlightSearch';
 import {
+  ECC_LOG_SEVERITIES,
+  filterAuditLogs,
+  formatAuditEventLabel,
+  getAuditLogSeverityCounts,
+  type ECCLogSeverity,
+} from '../../utils/eccAuditLogFilters';
+import {
   ShieldCheck,
   ChevronDown,
   ChevronUp,
@@ -391,24 +398,24 @@ const ACTION_PLAN_LIFECYCLE_TABS = [
     label: 'Active',
     desc: 'Active in flight progress (Arrival or Departure pending)',
     dotClass: 'bg-amber-400',
-    activeButtonClass: 'border-amber-300 bg-amber-400 text-slate-950 shadow-sm',
-    activeCountClass: 'bg-slate-950 text-amber-300',
+    activeButtonClass: 'border-amber-300 bg-amber-400 text-[var(--theme-on-warning)] shadow-sm',
+    activeCountClass: 'bg-[var(--theme-bg)] text-amber-300',
   },
   {
     id: 'COMPLETED' as const,
     label: 'Completed',
     desc: 'Completed (Arrival arrived AND Departure departed)',
     dotClass: 'bg-emerald-400',
-    activeButtonClass: 'border-emerald-300 bg-emerald-400 text-slate-950 shadow-sm',
-    activeCountClass: 'bg-slate-950 text-emerald-300',
+    activeButtonClass: 'border-emerald-300 bg-emerald-400 text-[var(--theme-on-warning)] shadow-sm',
+    activeCountClass: 'bg-[var(--theme-bg)] text-emerald-300',
   },
   {
     id: 'ALL' as const,
     label: 'All',
     desc: 'All imported Action Plan records',
     dotClass: 'bg-sky-400',
-    activeButtonClass: 'border-sky-300 bg-sky-400 text-slate-950 shadow-sm',
-    activeCountClass: 'bg-slate-950 text-sky-300',
+    activeButtonClass: 'border-sky-300 bg-sky-400 text-[var(--theme-on-warning)] shadow-sm',
+    activeCountClass: 'bg-[var(--theme-bg)] text-sky-300',
   },
 ] as const;
 
@@ -450,7 +457,7 @@ const ActionPlanLifecycleTabs: React.FC<ActionPlanLifecycleTabsProps> = ({
             }`}
           >
             <span
-              className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-slate-950' : tab.dotClass}`}
+              className={`h-2 w-2 shrink-0 rounded-full ${active ? 'bg-[var(--theme-bg)]' : tab.dotClass}`}
             />
             <span>{tab.label}</span>
             <span
@@ -550,7 +557,7 @@ const ActionPlanTableRowBase: React.FC<ActionPlanTableRowProps> = ({
     ? 'bg-rose-500'
     : getLiveCountdownDotClass(liveCountdownTier);
   const outboundPillClass = isDepartureDeparted
-    ? 'bg-indigo-700 text-white border border-indigo-800 font-bold'
+    ? 'bg-indigo-700 text-[var(--theme-on-accent)] border border-indigo-800 font-bold'
     : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text)] border border-[var(--theme-border)] font-semibold';
 
   return (
@@ -940,7 +947,7 @@ const ActionPlanCard: React.FC<ActionPlanTableRowProps> = ({
     ? 'bg-rose-500'
     : getLiveCountdownDotClass(liveCountdownTier);
   const outboundPillClass = isDepartureDeparted
-    ? 'bg-indigo-700 text-white border border-indigo-800 font-bold'
+    ? 'bg-indigo-700 text-[var(--theme-on-accent)] border border-indigo-800 font-bold'
     : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text)] border border-[var(--theme-border)] font-semibold';
   const resolvedDest = FlightRoutingService.resolveRouting(plan.outboundFlight, undefined, plan.destination);
   const destinationCode =
@@ -1593,6 +1600,13 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
 });
 ActionPlanGrid.displayName = 'ActionPlanGrid';
 
+const getAuditSeverityBadgeClass = (severity: string): string => {
+  if (severity === 'CRITICAL') return 'bg-rose-500/15 text-rose-300 border-rose-500/40';
+  if (severity === 'WARNING') return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+  if (severity === 'SUCCESS') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+  return 'bg-sky-500/15 text-sky-300 border-sky-500/40';
+};
+
 interface OperationsFollowUpCenterProps {
   liveFlights?: DxbRawFlight[];
   onClose?: () => void;
@@ -1665,6 +1679,18 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
   );
   const [auditLogs, setAuditLogs] = useState<ECCAuditLog[]>(() =>
     ECCOperationsService.getAuditLogs()
+  );
+  const [logQuery, setLogQuery] = useState<string>('');
+  const [logSeverity, setLogSeverity] = useState<'ALL' | ECCLogSeverity>('ALL');
+  const [logEventType, setLogEventType] = useState<string>('ALL');
+  const filteredAuditLogs = useMemo(
+    () => filterAuditLogs(auditLogs, { query: logQuery, severity: logSeverity, eventType: logEventType }),
+    [auditLogs, logQuery, logSeverity, logEventType]
+  );
+  const auditLogSeverityCounts = useMemo(() => getAuditLogSeverityCounts(auditLogs), [auditLogs]);
+  const auditLogEventTypes = useMemo(
+    () => Array.from(new Set(auditLogs.map((log) => log.eventType).filter(Boolean))).sort(),
+    [auditLogs]
   );
   const [health, setHealth] = useState<OperationalHealthMetrics>(() =>
     ECCOperationsService.calculateOperationalHealth(ECCOperationsService.getActionPlans())
@@ -2452,28 +2478,28 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="p-3 rounded-xl bg-[var(--theme-card)]/80 border border-[var(--theme-border)]">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
+        <div className="p-3.5 rounded-xl bg-[var(--theme-card)]/80 border border-[var(--theme-border)]">
           <span className="text-[10px] font-mono uppercase text-[var(--theme-text-secondary)] block mb-0.5">Total Records</span>
           <div className="text-2xl font-mono font-black text-[var(--theme-text)]">{lifecycleAudit.totalRecords}</div>
           <span className="text-[10px] font-mono text-[var(--theme-text-secondary)]">Imported connections</span>
         </div>
-        <div className="p-3 rounded-xl bg-[var(--theme-card)]/80 border border-amber-500/30">
+        <div className="p-3.5 rounded-xl bg-[var(--theme-card)]/80 border border-amber-500/30">
           <span className="text-[10px] font-mono uppercase text-amber-400 block mb-0.5">Currently Active</span>
           <div className="text-2xl font-mono font-black text-amber-300">{lifecycleAudit.currentlyActive}</div>
           <span className="text-[10px] font-mono text-[var(--theme-text-secondary)]">Pending arrival/departure</span>
         </div>
-        <div className="p-3 rounded-xl bg-[var(--theme-card)]/80 border border-sky-500/30">
+        <div className="p-3.5 rounded-xl bg-[var(--theme-card)]/80 border border-sky-500/30">
           <span className="text-[10px] font-mono uppercase text-sky-400 block mb-0.5">Should Be Completed</span>
           <div className="text-2xl font-mono font-black text-sky-300">{lifecycleAudit.shouldBeCompleted}</div>
           <span className="text-[10px] font-mono text-[var(--theme-text-secondary)]">Arrived + Departed in Feed</span>
         </div>
-        <div className="p-3 rounded-xl bg-[var(--theme-card)]/80 border border-emerald-500/30">
+        <div className="p-3.5 rounded-xl bg-[var(--theme-card)]/80 border border-emerald-500/30">
           <span className="text-[10px] font-mono uppercase text-emerald-400 block mb-0.5">Currently Completed</span>
           <div className="text-2xl font-mono font-black text-emerald-300">{lifecycleAudit.currentlyCompleted}</div>
           <span className="text-[10px] font-mono text-[var(--theme-text-secondary)]">Lifecycle marked Completed</span>
         </div>
-        <div className={`p-3 rounded-xl bg-[var(--theme-card)]/80 border ${lifecycleAudit.incorrectlyActive > 0 ? 'border-rose-500/50 bg-rose-500/5' : 'border-[var(--theme-border)]'}`}>
+        <div className={`col-span-2 sm:col-span-1 p-3.5 rounded-xl bg-[var(--theme-card)]/80 border ${lifecycleAudit.incorrectlyActive > 0 ? 'border-rose-500/50 bg-rose-500/5' : 'border-[var(--theme-border)]'}`}>
           <span className="text-[10px] font-mono uppercase text-[var(--theme-text-secondary)] block mb-0.5">Incorrectly Active</span>
           <div className={`text-2xl font-mono font-black ${lifecycleAudit.incorrectlyActive > 0 ? 'text-rose-400 animate-pulse' : 'text-emerald-400'}`}>
             {lifecycleAudit.incorrectlyActive}
@@ -2577,15 +2603,30 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
           </div>
         </div>
 
-        {isFloatingWindow && onClose && (
+        <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)] transition-colors"
-            title="Close Window"
+            type="button"
+            onClick={() => setShowAuditActions((visible) => !visible)}
+            aria-expanded={showAuditActions}
+            aria-controls={showAuditActions ? 'ecc-audit-actions' : undefined}
+            className="inline-flex w-fit items-center gap-2 text-left text-xs font-mono font-bold text-amber-400 shrink-0 cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1"
           >
-            <X className="w-5 h-5" />
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4" />
+              <span>ECC Audit Engine:</span>
+            </span>
+            {showAuditActions ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
-        )}
+          {isFloatingWindow && onClose && (
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)] transition-colors"
+              title="Close Window"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Notification Toast */}
@@ -2619,24 +2660,9 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
         </div>
       )}
 
-      {/* ECC Audit Buttons Toolbar */}
-      <div className={`${hideActionPlanHeaders ? 'hidden' : ''} bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] px-3 sm:px-6 py-2.5 flex flex-col gap-2.5 shrink-0`}>
-        <button
-          type="button"
-          onClick={() => setShowAuditActions((visible) => !visible)}
-          aria-expanded={showAuditActions}
-          aria-controls={showAuditActions ? 'ecc-audit-actions' : undefined}
-          className="inline-flex w-fit items-center gap-2 text-left text-xs font-mono font-bold text-amber-400 shrink-0 cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1"
-        >
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4" />
-            <span>ECC Audit Engine:</span>
-          </span>
-          {showAuditActions ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
-
-        {showAuditActions && (
-          <div id="ecc-audit-actions" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-1.5 sm:gap-2 w-full">
+      {/* ECC Audit Engine actions panel (the toggle sits in the page header) */}
+      <div className={`${hideActionPlanHeaders || !showAuditActions ? 'hidden' : ''} bg-[var(--theme-background)] border-b border-[var(--theme-border)] px-3 sm:px-6 py-2.5 shrink-0`}>
+        <div id="ecc-audit-actions" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-1.5 sm:gap-2 w-full">
             <button
               type="button"
               onClick={() => handleRunAudit('ACTION_PLAN')}
@@ -2687,8 +2713,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
               <Sparkles className="w-3.5 h-3.5" />
               <span>Run Full Audit</span>
             </button>
-          </div>
-        )}
+        </div>
       </div>
 
       {/* Navigation Sub-Tabs */}
@@ -2799,13 +2824,13 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
         {activeSubTab === 'dashboard' && (
           <div className="space-y-6">
             {/* Top Operational Source / Engine Rules Banner */}
-            <div className="p-4 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="p-3.5 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="text-sm font-bold text-[var(--theme-text)] flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span>ECC Framework Engine Active · Universal v2.2.3</span>
                 </div>
-                <p className="text-xs text-[var(--theme-text-secondary)] max-w-2xl leading-relaxed">
+                <p className="text-[11px] text-[var(--theme-text-secondary)] max-w-3xl leading-relaxed">
                   The Operations Follow-Up Center acts as the operational source management layer. Action
                   Plan is the Passenger Source of Truth, while live AODB feeds serve as the Flight Source of
                   Truth. ECC executes continuous non-mutating validation, diagnostics, and audit recommendations.
@@ -2990,7 +3015,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                   <span className="text-[var(--theme-text-secondary)] block text-[10px]">Escort Eligible</span>
                   <span className="text-lg font-bold text-purple-400">{passengerAudit.escortEligibleRecords}</span>
                 </div>
-                <div className="p-3 bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border)]">
+                <div className="col-span-2 sm:col-span-1 p-3 bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border)]">
                   <span className="text-[var(--theme-text-secondary)] block text-[10px]">Passenger Totals</span>
                   <span className="text-lg font-bold text-amber-300">
                     {passengerAudit.passengerTotals.totalPax}{' '}
@@ -3024,6 +3049,18 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                 </span>
               </div>
 
+              {actionPlanInboundDiagnostics.length === 0 ? (
+                <div className="p-4 rounded-xl border border-dashed border-[var(--theme-border)] flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+                  <span className="text-[var(--theme-text-secondary)]">No Action Plan manifests loaded.</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubTab('action_plan')}
+                    className="px-3 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text)] border border-[var(--theme-border)] font-bold cursor-pointer"
+                  >
+                    Open Action Plan
+                  </button>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
                 {actionPlanInboundDiagnostics.map((diag) => (
                   <div
@@ -3099,6 +3136,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                   </div>
                 ))}
               </div>
+              )}
             </div>
 
             {/* Diagnostic Recommendations Feed */}
@@ -3184,6 +3222,9 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
 
                 {/* Filters + Actions buttons */}
                 <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="hidden lg:inline mr-1 text-[10px] font-mono text-[var(--theme-text-secondary)] whitespace-nowrap">
+                    Showing {filteredPlanItems.length} of {enrichedActionPlans.length}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -3496,7 +3537,6 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
               </div>
             </div>
             {/* Action Plan Table Grid */}
-            <h3 className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--theme-text-secondary)]">Records</h3>
             <ActionPlanGrid
               filteredItems={filteredPlanItems}
               columnFilters={columnFilters}
@@ -3651,7 +3691,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                       <button
                         type="button"
                         onClick={handleRetryFailedTiBatch}
-                        className="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-[var(--theme-on-warning)] font-black text-[11px] flex items-center gap-1 cursor-pointer"
                       >
                         <RefreshCw className="w-3 h-3" />
                         <span>Retry</span>
@@ -4131,9 +4171,164 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                 )}
               </div>
             ) : (
-              <div className="p-12 text-center text-[var(--theme-text-secondary)] font-mono text-xs">
-                No active report. Click any "Run Audit" button above to evaluate live operational records.
+              <div className="p-10 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] flex flex-col items-center justify-center text-center gap-3 font-mono">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-bold text-[var(--theme-text)] uppercase tracking-wider">No validation report yet</h3>
+                  <p className="text-xs text-[var(--theme-text-secondary)]">Run an audit to evaluate live operational records.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRunAudit('FULL')}
+                  className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[var(--theme-on-warning)] text-xs font-black transition-colors shadow-md cursor-pointer flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Run Full Audit</span>
+                </button>
               </div>
+            )}
+          </div>
+        )}
+
+        {/* SUBTAB 5: ECC GST AUDIT LOGS */}
+        {activeSubTab === 'logs' && (
+          <div data-ecc-audit-logs className="space-y-4 font-mono">
+            <div className="p-4 sm:p-5 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 shrink-0">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-[var(--theme-text)] uppercase tracking-wider">
+                    ECC GST Audit Logs
+                  </h3>
+                  <p className="text-[11px] text-[var(--theme-text-secondary)] mt-0.5">
+                    Audit trail of Action Plan, TI, lifecycle and audit events. Newest first.
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 whitespace-nowrap">
+                {filteredAuditLogs.length} of {auditLogs.length} stored
+              </span>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] flex flex-col lg:flex-row lg:items-center gap-2.5">
+              <div className="relative w-full lg:flex-1 lg:max-w-md">
+                <Search className="w-4 h-4 text-[var(--theme-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  aria-label="Search audit logs"
+                  value={logQuery}
+                  onChange={(e) => setLogQuery(e.target.value)}
+                  placeholder="Search details, flight, record, event..."
+                  className="w-full pl-9 pr-3 py-2 bg-[var(--theme-bg)] border border-[var(--theme-border)] rounded-xl text-xs text-[var(--theme-text)] placeholder:text-[var(--theme-text-secondary)] focus:outline-none focus:border-sky-500"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['ALL', ...ECC_LOG_SEVERITIES] as const).map((sev) => {
+                  const isActive = logSeverity === sev;
+                  const label = sev === 'ALL' ? 'All' : sev.charAt(0) + sev.slice(1).toLowerCase();
+                  return (
+                    <button
+                      key={sev}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setLogSeverity(sev)}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors ${
+                        isActive
+                          ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                          : 'bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
+                      }`}
+                    >
+                      {label} ({auditLogSeverityCounts[sev]})
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="relative w-full lg:w-48 lg:ml-auto">
+                <select
+                  aria-label="Filter audit logs by event type"
+                  value={logEventType}
+                  onChange={(e) => setLogEventType(e.target.value)}
+                  className="w-full appearance-none rounded-xl border border-[var(--theme-border)] bg-[var(--theme-bg)] pl-2.5 pr-7 py-2 text-[11px] font-bold uppercase tracking-wide text-[var(--theme-text)] outline-none focus:border-sky-500 cursor-pointer"
+                >
+                  <option value="ALL">All events</option>
+                  {auditLogEventTypes.map((eventType) => (
+                    <option key={eventType} value={eventType}>
+                      {formatAuditEventLabel(eventType)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--theme-text-secondary)]" />
+              </div>
+            </div>
+
+            {auditLogs.length === 0 ? (
+              <div className="p-10 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] text-center text-xs text-[var(--theme-text-secondary)]">
+                No audit logs recorded yet.
+              </div>
+            ) : filteredAuditLogs.length === 0 ? (
+              <div className="p-10 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] text-center text-xs text-[var(--theme-text-secondary)]">
+                No audit logs match the current filters.
+              </div>
+            ) : (
+              <>
+                <div className="hidden md:block rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] overflow-hidden">
+                  <div className="max-h-[60vh] overflow-y-auto overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="sticky top-0 z-10 bg-[var(--theme-card)] text-[10px] uppercase text-[var(--theme-text-secondary)]">
+                        <tr className="border-b border-[var(--theme-border)]">
+                          <th className="py-2 px-3 whitespace-nowrap">GST Time</th>
+                          <th className="py-2 px-3">Severity</th>
+                          <th className="py-2 px-3">Event</th>
+                          <th className="py-2 px-3">Flight</th>
+                          <th className="py-2 px-3">Details</th>
+                          <th className="py-2 px-3">Record</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--theme-border)] text-[11px]">
+                        {filteredAuditLogs.map((log, idx) => (
+                          <tr key={`${log.id}-${idx}`} className="hover:bg-[var(--theme-card-secondary)]/60 align-top">
+                            <td className="py-2 px-3 whitespace-nowrap text-[var(--theme-text-secondary)]">{log.timestampGst}</td>
+                            <td className="py-2 px-3 whitespace-nowrap">
+                              <span className={`px-2 py-0.5 rounded border text-[10px] font-black ${getAuditSeverityBadgeClass(log.severity)}`}>
+                                {log.severity}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 whitespace-nowrap text-amber-300 font-bold">{formatAuditEventLabel(log.eventType)}</td>
+                            <td className="py-2 px-3 whitespace-nowrap text-[var(--theme-text)]">{log.flightNumber || '—'}</td>
+                            <td className="py-2 px-3 text-[var(--theme-text)] min-w-[320px] break-words">{log.details}</td>
+                            <td className="py-2 px-3 whitespace-nowrap text-[var(--theme-text-secondary)]">{log.recordKey || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="md:hidden space-y-2">
+                  {filteredAuditLogs.map((log, idx) => (
+                    <div key={`${log.id}-${idx}`} className="p-3 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`px-2 py-0.5 rounded border text-[10px] font-black ${getAuditSeverityBadgeClass(log.severity)}`}>
+                          {log.severity}
+                        </span>
+                        <span className="text-[10px] text-[var(--theme-text-secondary)]">{log.timestampGst}</span>
+                      </div>
+                      <div className="text-[11px] font-bold text-amber-300 uppercase">{formatAuditEventLabel(log.eventType)}</div>
+                      <div className="text-xs text-[var(--theme-text)] break-words whitespace-pre-wrap">{log.details}</div>
+                      {(log.flightNumber || log.recordKey) && (
+                        <div className="text-[10px] text-[var(--theme-text-secondary)] flex flex-wrap gap-x-3">
+                          {log.flightNumber && <span>Flight: {log.flightNumber}</span>}
+                          {log.recordKey && <span>Record: {log.recordKey}</span>}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         )}
@@ -4631,7 +4826,7 @@ Query: "${query}"
                 <button
                   type="button"
                   onClick={handleApplyExistingRecordUpdate}
-                  className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[var(--theme-on-warning)] font-black cursor-pointer"
                 >
                   Update Existing
                 </button>
