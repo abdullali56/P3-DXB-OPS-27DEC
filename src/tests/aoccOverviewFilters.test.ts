@@ -295,6 +295,12 @@ assert(
   departuresSrc.includes('grid grid-cols-8 gap-1 w-[188px]') && !departuresSrc.includes('min-w-[380px]'),
   'Departures Auto Placard slot cell uses a compact fixed single-row 8-slot grid'
 );
+const autoPlacardBlock = (departuresSrc.split('{/* AUTO PLACARD MODULE WIDGET')[1] || '').split('{/* Departure Filters')[0];
+assert(departuresSrc.includes('dxb_auto_placard_collapsed'), 'Auto Placard collapse state persists in localStorage');
+assert(autoPlacardBlock.includes('autoPlacardCollapsed'), 'Auto Placard has a collapse toggle');
+assert(!autoPlacardBlock.includes('hover:scale-105'), 'Auto Placard tiles do not scale on hover');
+assert(!autoPlacardBlock.includes('hover:shadow-xl'), 'Auto Placard widget does not jump shadow on hover');
+assert(autoPlacardBlock.includes('flightNumber') && autoPlacardBlock.includes('destinationCode'), 'Auto Placard still shows flight and destination');
 
 // 6. Validate Multi-Select Status Filtering Semantics (Arrivals & Departures)
 function filterByStatuses(statuses: string[], selectedStatuses: string[]): string[] {

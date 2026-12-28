@@ -65,6 +65,12 @@
 - Tests: `aoccOverviewFilters.test.ts` updated (grid checks, concourse union A + F, no hover class, compact slot grid). `gateChangeIndicators`, `shiftAndGlobalSearch` (45/45), `spreadsheetAndNotebook`, `test:compliance` (8/8), `tsc`, `build` — pass.
 - Runtime (Playwright): Concourse grid 3 cols × 2 rows, Status 3 cols × 3 rows, overflow 0. Chip hover keeps same size. A + F selected → 72 rows, ALL → 100 shown of 137. Early + Delayed → 11 rows. ⭐ Loaded → 4 rows. Slot 1 click loads (`✓1`) and unloads. 390 px: grids 2 cols, no overflow, table hidden. AOCC Overview Status grid 3 cols, zero overflow, Auto Placard column hidden by default.
 
+## Session 10 (2026-12-28) — Auto Placard compact layout
+- `DeparturesPanel.tsx` Auto Placard widget: compact root padding and gap; removed widget shadow jump and tile `hover:scale-105`. Each slot tile is now 3 lines: `FLTn` + concourse badge + remove `X` (or `Empty` badge), flight + destination on one line, gate under. Empty tiles show `FLTn`, `Empty`, `—`.
+- Added `Slots ⌄/⌃` button in the header. Collapse hides only the slot tiles; header controls stay. State saves in localStorage `dxb_auto_placard_collapsed`, default expanded. Slot load/remove, Clear Slots, inbound flight, Edit in Destination Placard, Added To Placard and `A-/A/A+` work as before.
+- Tests: `aoccOverviewFilters.test.ts` added Auto Placard checks (persisted collapse key, no scale hover, no widget shadow jump, flight/destination kept). All prior checks still pass.
+- Runtime (Playwright): widget height 136 px expanded (was 194 px), 8 tiles in one row, 73 px tall each; collapsed 54 px. Hover keeps tile size and widget shadow. Collapse state survives reload both ways. Loading slot 6 while collapsed updates Added To Placard to 5 and shows Clear Slots; expanding shows FLT6. Remove FLT6 clears only FLT6. `A+` → 142 px, `A-` → 131 px. Concourse D filter shows 4 amber warning pulses on hidden loaded tiles. 1280 px: height 136 px, overflow 0. 390 px: widget hidden, overflow 0.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass

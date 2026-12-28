@@ -7,7 +7,7 @@ import { GateChangedDot } from './GateChangedDot';
 import { StandGateStore, useStandGateStore } from '../utils/standGateStore';
 import { EmptyOrUnavailable } from './EmptyOrUnavailable';
 import { FlightDetailsModal } from './FlightDetailsModal';
-import { PlaneTakeoff, ArrowUpDown, ChevronDown, MapPin, Edit3, PlusCircle, ExternalLink, Clock, Building2, AlertTriangle, Filter, Radio, Sparkles, Table, ArrowRight, Check, X, RotateCcw, CheckSquare, Square } from 'lucide-react';
+import { PlaneTakeoff, ArrowUpDown, ChevronDown, ChevronUp, MapPin, Edit3, PlusCircle, ExternalLink, Clock, Building2, AlertTriangle, Filter, Radio, Sparkles, Table, ArrowRight, Check, X, RotateCcw, CheckSquare, Square } from 'lucide-react';
 import { getFlightPlacardHistory, validateShowHistoryAgainstMasterRecord } from '../utils/placardHistoryUtils';
 import { SavedPlacardModal } from './placard/SavedPlacardModal';
 import { SavedArrangement } from '../types/placard';
@@ -84,6 +84,24 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
   const showAutoPlacardWidget = isAoccOverview
     ? (store.operationalSettings.showAutoPlacardInAocc ?? false)
     : true;
+  const [autoPlacardCollapsed, setAutoPlacardCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('dxb_auto_placard_collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleAutoPlacardCollapsed = () => {
+    setAutoPlacardCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('dxb_auto_placard_collapsed', next ? '1' : '0');
+      } catch {
+        // Storage may be unavailable; the toggle still works for this session.
+      }
+      return next;
+    });
+  };
   const useOverviewColumnShares = isAoccOverview && !showAutoPlacardWidget;
   const { openTool } = useFloatingWorkspace();
   const airNavSnapshots = useAirNavTrackerSnapshots();
@@ -597,7 +615,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
 
         {/* AUTO PLACARD MODULE WIDGET (Hidden in AOCC Overview by default, and hidden on Mobile View) */}
         {showAutoPlacardWidget && (
-          <div className="flight-card-container hidden sm:block rounded-xl p-3 sm:p-4 border shadow-lg hover:shadow-xl transition-all duration-200 ease-in-out flex flex-col gap-3 my-1 bg-[var(--theme-card-secondary)] border-[var(--theme-border)]">
+          <div className="flight-card-container hidden sm:block rounded-xl p-2.5 sm:p-3 border shadow-lg flex flex-col gap-2 my-1 bg-[var(--theme-card-secondary)] border-[var(--theme-border)]">
             {/* Header row */}
             <div className="flex items-center justify-between flex-wrap gap-2.5">
               <div className="flex items-center gap-3 flex-wrap">
@@ -704,11 +722,24 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                   <span>Added To Placard:</span>
                   <span className="text-emerald-500 font-extrabold">{totalLoadedCount}</span>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={toggleAutoPlacardCollapsed}
+                  aria-expanded={!autoPlacardCollapsed}
+                  aria-label={autoPlacardCollapsed ? 'Show Auto Placard slots' : 'Hide Auto Placard slots'}
+                  title={autoPlacardCollapsed ? 'Show slots' : 'Hide slots'}
+                  className="flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-mono font-bold transition-colors cursor-pointer bg-[var(--theme-card)] hover:bg-[var(--theme-hover)] border-[var(--theme-border)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]"
+                >
+                  <span>Slots</span>
+                  {autoPlacardCollapsed ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
+                </button>
               </div>
             </div>
 
             {/* Slots 1 to 8 Cards Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 pt-1 border-t border-[var(--theme-border)]">
+            {!autoPlacardCollapsed && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 pt-2 border-t border-[var(--theme-border)]">
               {[0, 1, 2, 3, 4, 5, 6, 7].map((slotIdx) => {
                 const entry = activePlacardState.flights[slotIdx];
                 const hasData = Boolean(entry?.flightNumber || entry?.destinationCode);
@@ -760,83 +791,80 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                 return (
                   <div
                     key={slotIdx}
-                    className={`flight-card-container flight-feed-interactive p-2 rounded-lg border shadow-lg hover:scale-105 ${
+                    className={`rounded-lg border p-1.5 flex flex-col gap-1 min-w-0 transition-colors ${
                       hasData
                         ? `${slotStyles.border} ${slotStyles.bg}`
                         : 'bg-[var(--theme-card)] border-[var(--theme-border)]'
-                    } flex flex-col justify-between min-w-0 transition-all duration-200 ease-in-out`}
+                    }`}
                   >
-                    {/* Top Header of Slot */}
-                    <div className="flex items-center justify-between text-[10px] font-mono mb-1">
-                      <span className={`font-black uppercase tracking-wider ${hasData ? slotStyles.text : 'text-[var(--theme-text-secondary)]'}`}>
-                        FLT{slotNum}
+                    {/* Top Header of Slot: FLTn, source concourse badge, remove control / Empty badge */}
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-mono">
+                      <span className="flex items-center gap-1 min-w-0">
+                        <span className={`font-black uppercase tracking-wider ${hasData ? slotStyles.text : 'text-[var(--theme-text-secondary)]'}`}>
+                          FLT{slotNum}
+                        </span>
+                        {hasData && sourceConc && (
+                          <span
+                            className={`inline-flex items-center gap-0.5 px-1 rounded font-mono font-bold ${slotFontConfig.badge} ${
+                              isHiddenByFilter
+                                ? 'bg-amber-500/20 text-amber-500 border border-amber-500 shadow-sm animate-pulse'
+                                : 'bg-[var(--theme-card)] text-sky-500 border border-[var(--theme-border)]'
+                            }`}
+                            title={
+                              isHiddenByFilter
+                                ? `Loaded from Concourse ${sourceConc} · Currently hidden by filter (${activeConcourseLabel})`
+                                : `Loaded from Concourse ${sourceConc}`
+                            }
+                          >
+                            <span>[{sourceConc}]</span>
+                            {isHiddenByFilter && (
+                              <span className="text-amber-500 font-black">⚠</span>
+                            )}
+                          </span>
+                        )}
                       </span>
                       {hasData ? (
                         <button
                           type="button"
                           onClick={(e) => handleRemoveSlot(slotIdx, e)}
-                          className="text-[var(--theme-text-secondary)] hover:text-rose-500 p-0.5 rounded cursor-pointer transition-colors"
+                          className="text-[var(--theme-text-secondary)] hover:text-rose-500 p-0.5 rounded cursor-pointer transition-colors shrink-0"
                           title={`Remove Flight / Reset Slot ${slotNum}`}
+                          aria-label={`Remove Flight / Reset Slot ${slotNum}`}
                         >
                           <X className="w-3 h-3" />
                         </button>
                       ) : (
-                        <span className="text-[9px] px-1 py-0.2 rounded font-bold bg-[var(--theme-badge-bg)] text-[var(--theme-text-secondary)]">
+                        <span className="text-[9px] px-1 py-0.2 rounded font-bold bg-[var(--theme-badge-bg)] text-[var(--theme-text-secondary)] shrink-0">
                           Empty
                         </span>
                       )}
                     </div>
 
-                    {/* Slot Visual Hierarchy */}
+                    {/* Slot Visual Hierarchy: flight + destination, then gate */}
                     {hasData ? (
-                      <div className="flex flex-col gap-1 min-w-0 font-mono">
-                        {/* 1. Flight Number: Large, Bold, Highest Priority */}
-                        <div className={`${slotFontConfig.flight} text-[var(--theme-text)] truncate`}>
-                          {entry.airlineCode || 'EK'}{entry.flightNumber}
+                      <>
+                        <div className="flex items-baseline gap-1 min-w-0 font-mono">
+                          <span className={`${slotFontConfig.flight} text-[var(--theme-text)] truncate`}>
+                            {entry.airlineCode || 'EK'}{entry.flightNumber}
+                          </span>
+                          <span className={`${slotFontConfig.dest} text-amber-500 truncate`}>
+                            {entry.destinationCode || '—'}
+                          </span>
                         </div>
-
-                        {/* 2. Destination: Medium, Semi-Bold */}
-                        <div className={`${slotFontConfig.dest} text-amber-500 truncate`}>
-                          {entry.destinationCode || '—'}
-                        </div>
-
-                        {/* 3. Gate: Small, Lowest Priority, No Brackets (A13 instead of (A13)) */}
-                        <div className={`${slotFontConfig.gate} truncate`}>
+                        <div className={`${slotFontConfig.gate} font-mono truncate`}>
                           {cleanGate || '—'}
                         </div>
-
-                        {/* 4. Source Concourse Indicator & Visibility Warning */}
-                        {sourceConc && (
-                          <div className="pt-0.5">
-                            <span
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded font-mono font-bold ${slotFontConfig.badge} ${
-                                isHiddenByFilter
-                                  ? 'bg-amber-500/20 text-amber-500 border border-amber-500 shadow-sm animate-pulse'
-                                  : 'bg-[var(--theme-card)] text-sky-500 border border-[var(--theme-border)]'
-                              }`}
-                              title={
-                                isHiddenByFilter
-                                  ? `Loaded from Concourse ${sourceConc} · Currently hidden by filter (${activeConcourseLabel})`
-                                  : `Loaded from Concourse ${sourceConc}`
-                              }
-                            >
-                              <span>[{sourceConc}]</span>
-                              {isHiddenByFilter && (
-                                <span className="text-amber-500 font-black">⚠</span>
-                              )}
-                            </span>
-                          </div>
-                        )}
-                      </div>
+                      </>
                     ) : (
-                      <div className="text-[var(--theme-text-secondary)] italic text-[10px] font-mono py-1">
-                        Empty
+                      <div className="text-[var(--theme-text-secondary)] italic text-[10px] font-mono">
+                        —
                       </div>
                     )}
                   </div>
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
