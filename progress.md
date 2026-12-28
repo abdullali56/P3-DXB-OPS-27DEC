@@ -99,6 +99,13 @@
 - Checks: `tsc`, `followupEccLayout` 34/34, `test:compliance` 8/8, `build`, `headerNavigationLayout`, `actionPlanArrivalAreaFilter`, `actionPlanConnectionDetail`, `actionPlanAndEk414Regression` pass.
 - Runtime (Playwright, live feed): overflow 0 on all 6 sub-tabs at 1440 and 390 px. First content top 404 px (header row saved about 45 px). Engine toggle opens 7 buttons from the header. Logs tab shows 250 rows, search `EK` -> 213 rows, mobile shows 250 cards. Validation Reports empty button runs Full Audit (FULL badge shows). Dashboard diagnostic empty state shows Open Action Plan. `_audit_followup.mjs` and `_verify_followup.mjs` deleted.
 
+## Session 15 (2026-12-28) — Main screen header layout (minimal)
+- Spec: `docs/superpowers/specs/2026-12-28-header-layout-design.md`; plan: `docs/superpowers/plans/2026-12-28-header-layout.md`.
+- `Header.tsx`: left section is one row at `lg` (brand, status pill, refresh); status pill is one line (`whitespace-nowrap`); `Next Sync`, `#cycle`, refresh icon, and the SHIFT pill show only at `2xl` (1536 px+); brand title never wraps; outer padding `lg:px-3 xl:px-4 2xl:px-6`. No dividers, no merged clock/shift chip, no button resizing.
+- `PWAInstallButton.tsx`: `Install App` / `Install on iOS` labels show only at `2xl`; icon-only below with `title` and `aria-label`.
+- New `src/tests/headerLayoutImprovement.test.ts` (20 assertions). Checks: `tsc`, new test 20/20, `test:compliance` 8/8, `build`, `headerNavigationLayout`, `flightGateChangeHistory` pass.
+- Runtime (Playwright, Edge): header height 73 -> 63 px at 1024, 1100, 1280, 1440, 1560; status pill one line 27 px; overflow 0 and clipped buttons 0 at 390, 640, 900, 1024, 1100, 1280, 1440, 1560. Simulated install button at 1024 with status `Disconnected`: header 63 px, free space 24 px, fits. At 1560 with install: refresh, SHIFT pill, `#cycle`, and `Install App` text all visible, free space 196 px. 390 and 900 unchanged (55 and 124 px).
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/connectionAlertCenter.test.ts` — pass (37/37)

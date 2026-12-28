@@ -136,7 +136,7 @@ const HeaderLiveClockAndShift: React.FC<{ showShift?: boolean }> = React.memo(({
 
   if (showShift) {
     return (
-      <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text)] text-xs font-mono shrink-0">
+      <div className="hidden 2xl:flex items-center gap-2 px-3 py-1.5 rounded-lg border bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text)] text-xs font-mono shrink-0">
         <span className="text-[var(--theme-text-secondary)] uppercase tracking-wider text-[11px] font-bold">SHIFT</span>
         {currentShift === 'NIGHT' ? (
           <span className="flex items-center gap-1.5 font-bold text-sky-500">
@@ -354,9 +354,9 @@ const HeaderComponent: React.FC<HeaderProps> = ({
       data-design-path="DXB OPS → Top Bar → AOCC Header"
       className="border-b border-[var(--theme-border)] bg-[var(--theme-header-bg)] sticky top-0 z-50 w-full max-w-full overflow-x-clip overflow-y-visible"
     >
-      <div className="w-full max-w-full px-2.5 sm:px-6 py-1.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+      <div className="w-full max-w-full px-2.5 sm:px-6 lg:px-3 xl:px-4 2xl:px-6 py-1.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
         {/* Left Section: Brand Title & AODB Stream Indicator */}
-        <div className="flex flex-col items-start gap-1 shrink min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-3 shrink min-w-0">
           <div 
             className="flex flex-col select-none"
             title="DXB OPS · AIRPORT OPERATIONS CONTROL CENTER"
@@ -368,7 +368,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                 className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border border-amber-500/40 shadow-sm shrink-0 object-cover"
               />
               <span 
-                className="text-sm sm:text-base font-black tracking-tight text-[var(--theme-text)] font-sans uppercase select-none"
+                className="text-sm sm:text-base font-black tracking-tight text-[var(--theme-text)] font-sans uppercase select-none whitespace-nowrap shrink-0"
               >
                 DXB OPS
               </span>
@@ -400,10 +400,10 @@ const HeaderComponent: React.FC<HeaderProps> = ({
           </div>
 
           {/* Desktop/Tablet Connection Status & AODB Stream Sync Box */}
-          <div className="hidden lg:flex items-center gap-2">
+                        <div className="hidden lg:flex items-center gap-2">
             <div
               onClick={onOpenDeveloperCenter || onRefresh}
-              className={`flex items-center gap-2 px-2.5 py-1 rounded-md border text-[11px] font-mono cursor-pointer transition-all ${statusConfig.pillClass}`}
+              className={`flex items-center gap-2 px-2.5 py-1 rounded-md border text-[11px] font-mono cursor-pointer transition-all whitespace-nowrap shrink-0 ${statusConfig.pillClass}`}
               title={`Connection Monitoring: ${statusConfig.label}. Click to open Flight Diagnostics.`}
             >
               <span className="relative flex h-2 w-2">
@@ -414,7 +414,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                 {statusConfig.label}
               </span>
               {!isFetching && (
-                <span className="text-[11px] border-l border-[var(--theme-border)] text-[var(--theme-text-secondary)] pl-2">
+                <span className="hidden 2xl:inline text-[11px] border-l border-[var(--theme-border)] text-[var(--theme-text-secondary)] pl-2">
                   <HeaderSyncCountdown
                     syncIntervalSeconds={syncIntervalSeconds}
                     secondsUntilSyncOverride={secondsUntilSyncOverride}
@@ -424,7 +424,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                 </span>
               )}
               {syncCycle ? (
-                <span className="text-[10px] font-semibold border-l border-[var(--theme-border)] text-[var(--theme-text-secondary)] pl-2">
+                <span className="hidden 2xl:inline text-[10px] font-semibold border-l border-[var(--theme-border)] text-[var(--theme-text-secondary)] pl-2">
                   #{syncCycle}
                 </span>
               ) : null}
@@ -434,7 +434,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
               onClick={onRefresh}
               disabled={isFetching}
               title="Force Live Data Refresh (Prioritize Live Flight Feed)"
-              className="p-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] border border-[var(--theme-border)] transition-colors disabled:opacity-50 cursor-pointer"
+              className="hidden 2xl:inline-flex p-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] border border-[var(--theme-border)] transition-colors disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-amber-500' : ''}`} />
             </button>
