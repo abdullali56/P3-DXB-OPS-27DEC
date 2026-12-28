@@ -6,6 +6,7 @@
 import { ConnectionAlertRecord } from '../types/flight';
 import { resolveArrivalMapping, resolveDepartureMapping } from './standGateMapping';
 import { cleanGateOrStand } from './flightUtils';
+import { normalizeFlightNumber } from '../services/eccOperationsService';
 
 export interface AlertLocation {
   stand?: string;
@@ -30,8 +31,10 @@ export interface ConnectionAlertReportRow {
   stand: string;
   gate: string;
   detail: string;
+  afterShift: string;
   scheduled: string;
   countdown: string;
+  countdownTone: AlertCountdownTone;
 }
 
 export interface ConnectionAlertReport {
@@ -156,12 +159,31 @@ function formatLocationText(alert: ConnectionAlertRecord): { stand: string; gate
 
 export function buildConnectionAlertReport(
   alerts: ConnectionAlertRecord[],
-  options: { nowMs?: number; showCountdown: boolean; filterSummary: string }
+  options: {
+    nowMs?: number;
+    showCountdown: boolean;
+    filterSummary: string;
+    afterShiftClockByFlight?: Map<string, string> | Record<string, string>;
+  }
 ): ConnectionAlertReport {
   const nowMs = options.nowMs ?? Date.now();
   const parts = getDxbDateTimeParts(nowMs);
+  const afterShiftSource = options.afterShiftClockByFlight;
+  const lookupAfterShiftClock = (flightNumber: string): string => {
+    if (!afterShiftSource) return '';
+    const key = normalizeFlightNumber(flightNumber);
+    if (afterShiftSource instanceof Map) return afterShiftSource.get(key) || '';
+    return afterShiftSource[key] || '';
+  };
   const rows: ConnectionAlertReportRow[] = alerts.map((alert) => {
     const location = formatLocationText(alert);
+    const clock = lookupAfterShiftClock(alert.flightNumber || '');
+    const afterShift = clock
+      ? `${alert.direction === 'Departure' ? 'Departs' : 'Arrives'} after ${clock}`
+      : '';
+    const countdown = options.showCountdown
+      ? formatAlertCountdown(alert.time, nowMs)
+      : { label: '', minutes: null, tone: 'unknown' as AlertCountdownTone };
     return {
       direction: alert.direction,
       flightNumber: alert.flightNumber || '',
@@ -171,8 +193,10 @@ export function buildConnectionAlertReport(
       stand: location.stand,
       gate: location.gate,
       detail: alert.detail || '',
+      afterShift,
       scheduled: alert.time || '',
-      countdown: options.showCountdown ? formatAlertCountdown(alert.time, nowMs).label : '',
+      countdown: countdown.label,
+      countdownTone: countdown.tone,
     };
   });
   return {

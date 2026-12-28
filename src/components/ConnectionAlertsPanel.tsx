@@ -149,6 +149,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
       nowMs: Date.now(),
       showCountdown,
       filterSummary,
+      afterShiftClockByFlight: afterShiftByFlight,
     });
     try {
       if (format === 'xlsx') {

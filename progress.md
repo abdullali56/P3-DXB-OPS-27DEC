@@ -85,6 +85,13 @@
 - Checks: `flightGateChangeHistory`, `connectionAlertCenter`, `tsc`, `build` pass.
 - Runtime (Playwright, 33 pending gate changes): Action Plan, Alerts, Follow-Up, Control Settings and Overview all show the 56 px compact banner (0 big cards, overflow 0). 390 px Alerts: banner 154 px, overflow 0, console errors 0.
 
+## Session 13 (2026-12-28) — Alert report matches the screen
+- `connectionAlertReport.ts`: report rows now include `afterShift` (`Arrives/Departs after HH:mm`, looked up by normalized flight number) and `countdownTone`. `buildConnectionAlertReport` accepts `afterShiftClockByFlight` (Map or plain object).
+- `ConnectionAlertsPanel.tsx`: export passes `afterShiftClockByFlight: afterShiftByFlight`.
+- `connectionAlertReportExport.ts`: `After Shift` column appears in Excel and PDF only when a row has it. Countdown text color follows the screen tone (rose now/soon, amber past, muted later); severity colors kept. Many-alert readability: Excel zebra rows, frozen header, auto-filter, landscape fit-to-width print with repeated header row; PDF repeats the header on every page, uses dynamic column widths, and adds `Page X of Y`.
+- Tests: `connectionAlertCenter.test.ts` now 49 assertions (after-shift text, countdown tones, export source checks). `test`, `test:compliance` (8/8), `tsc`, `build` pass.
+- Runtime (Playwright, 32 alerts, no after-shift alerts in feed): Excel 32 rows, Countdown colors verified (muted later, amber past, rose now/soon), severity color, zebra fill, frozen header, auto-filter `A4:J36`, landscape fit-to-width print titles. PDF 2 pages, `%PDF-`, 89,853 bytes. Console errors 0.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/connectionAlertCenter.test.ts` — pass (37/37)

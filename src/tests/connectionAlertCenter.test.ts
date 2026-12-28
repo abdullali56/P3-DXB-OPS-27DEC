@@ -12,6 +12,7 @@ import {
   resolveAlertLocation,
 } from '../utils/connectionAlertReport';
 import { buildConnectionAlertReportFilename } from '../services/connectionAlertReportExport';
+import { normalizeFlightNumber } from '../services/eccOperationsService';
 import { ThemeComplianceScanner } from '../utils/themeComplianceScanner';
 
 function assert(condition: boolean, message: string) {
@@ -101,9 +102,42 @@ assert(report.generatedAtGst.includes('28/12/2026 14:00'), 'Report timestamp use
 
 const noCountdown = buildConnectionAlertReport([alertA], { nowMs: now, showCountdown: false, filterSummary: 'Critical' });
 assert(noCountdown.rows[0].countdown === '', 'Report row countdown is empty when hidden');
+const plainReportHidden = noCountdown;
 
 const emptyReport = buildConnectionAlertReport([], { nowMs: now, showCountdown: true, filterSummary: 'Inbound' });
 assert(emptyReport.total === 0 && emptyReport.rows.length === 0, 'Empty alert list makes a 0-row report');
+
+// 3b. After-shift badge and countdown tone in report
+const afterShiftClockByFlight = new Map([
+  [normalizeFlightNumber('EK123'), '23:15'],
+  [normalizeFlightNumber('FZ501'), '01:30'],
+]);
+const shiftReport = buildConnectionAlertReport([alertA, alertB], {
+  nowMs: now,
+  showCountdown: true,
+  filterSummary: 'All directions',
+  afterShiftClockByFlight,
+});
+assert(shiftReport.rows[0].afterShift === 'Arrives after 23:15', 'Report row shows Arrives after shift text');
+assert(shiftReport.rows[1].afterShift === 'Departs after 01:30', 'Report row shows Departs after shift text');
+assert(shiftReport.rows[0].countdownTone === 'later', 'Report row keeps later countdown tone');
+assert(shiftReport.rows[1].countdownTone === 'past', 'Report row keeps past countdown tone');
+const soonReport = buildConnectionAlertReport([{ ...alertA, time: '14:20' }], {
+  nowMs: now,
+  showCountdown: true,
+  filterSummary: 'All directions',
+});
+assert(soonReport.rows[0].countdownTone === 'soon', 'Report row keeps soon countdown tone');
+assert(soonReport.rows[0].afterShift === '', 'Report row has empty after-shift text when no flight matches');
+const recordLookupReport = buildConnectionAlertReport([alertA], {
+  nowMs: now,
+  showCountdown: true,
+  filterSummary: 'All directions',
+  afterShiftClockByFlight: { [normalizeFlightNumber('EK123')]: '22:00' },
+});
+assert(recordLookupReport.rows[0].afterShift === 'Arrives after 22:00', 'Report accepts a plain object after-shift lookup');
+assert(plainReportHidden.rows[0].countdownTone === 'unknown', 'Hidden countdown has unknown tone');
+assert(plainReportHidden.rows[0].afterShift === '', 'Report without after-shift map has no after-shift text');
 
 // 4. Export filenames and source checks
 assert(
@@ -135,6 +169,21 @@ assert(panelSrc.includes('dxb_connection_alerts_countdown'), 'Countdown preferen
 assert(
   panelSrc.includes('exportConnectionAlertsExcel') && panelSrc.includes('exportConnectionAlertsPdf'),
   'Panel has Excel and PDF export actions'
+);
+assert(
+  panelSrc.includes('afterShiftClockByFlight: afterShiftByFlight'),
+  'Panel passes after-shift clocks into the report'
+);
+assert(
+  exportSrc.includes("'After Shift'") && exportSrc.includes('countdownToneArgb') && exportSrc.includes('countdownToneRgb'),
+  'Excel and PDF exports include After Shift and countdown tone colors'
+);
+assert(
+  exportSrc.includes('printTitlesRow') &&
+    exportSrc.includes('fitToWidth: 1') &&
+    exportSrc.includes("showHead: 'everyPage'") &&
+    exportSrc.includes('Page ${page} of ${pageCount}'),
+  'Exports stay readable with many alerts (print setup, repeated header, page numbers)'
 );
 assert(!panelSrc.includes('hover:scale-105'), 'Alert panel mobile cards do not scale on hover');
 assert(!panelSrc.includes('hover:shadow-xl'), 'Alert panel root does not jump shadow on hover');

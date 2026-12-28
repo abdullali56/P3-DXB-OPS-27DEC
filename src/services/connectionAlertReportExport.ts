@@ -3,7 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ConnectionAlertReport, getDxbDateTimeParts } from '../utils/connectionAlertReport';
+import {
+  AlertCountdownTone,
+  ConnectionAlertReport,
+  ConnectionAlertReportRow,
+  getDxbDateTimeParts,
+} from '../utils/connectionAlertReport';
 
 function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -33,6 +38,50 @@ function severityRgb(severity: string): [number, number, number] {
   return [2, 132, 199];
 }
 
+/** Same tone colors as the countdown chip on screen. */
+function countdownToneArgb(tone: AlertCountdownTone): string {
+  if (tone === 'past') return 'FFD97706';
+  if (tone === 'now' || tone === 'soon') return 'FFE11D48';
+  return 'FF64748B';
+}
+
+function countdownToneRgb(tone: AlertCountdownTone): [number, number, number] {
+  if (tone === 'past') return [217, 119, 6];
+  if (tone === 'now' || tone === 'soon') return [225, 29, 72];
+  return [100, 116, 139];
+}
+
+type ReportColumnKey = keyof ConnectionAlertReportRow;
+
+interface ReportColumn {
+  header: string;
+  key: ReportColumnKey;
+  width: number;
+}
+
+function buildReportColumns(report: ConnectionAlertReport): ReportColumn[] {
+  const hasAfterShift = report.rows.some((r) => r.afterShift !== '');
+  const hasCountdown = report.rows.some((r) => r.countdown !== '');
+  const columns: ReportColumn[] = [
+    { header: 'Direction', key: 'direction', width: 11 },
+    { header: 'Flight', key: 'flightNumber', width: 12 },
+    { header: 'Airline', key: 'airline', width: 20 },
+    { header: 'Alert Type', key: 'alertType', width: 22 },
+    { header: 'Severity', key: 'severity', width: 10 },
+    { header: 'Stand', key: 'stand', width: 14 },
+    { header: 'Gate', key: 'gate', width: 14 },
+    { header: 'Impact / Detail', key: 'detail', width: 54 },
+  ];
+  if (hasAfterShift) {
+    columns.push({ header: 'After Shift', key: 'afterShift', width: 24 });
+  }
+  columns.push({ header: 'Scheduled (GST)', key: 'scheduled', width: 15 });
+  if (hasCountdown) {
+    columns.push({ header: 'Countdown', key: 'countdown', width: 15 });
+  }
+  return columns;
+}
+
 export async function exportConnectionAlertsExcel(
   report: ConnectionAlertReport,
   nowMs: number = Date.now()
@@ -41,23 +90,18 @@ export async function exportConnectionAlertsExcel(
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'DXB OPS';
   workbook.created = new Date(nowMs);
-  const sheet = workbook.addWorksheet('Connection Alerts');
+  const sheet = workbook.addWorksheet('Connection Alerts', {
+    pageSetup: {
+      orientation: 'landscape',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      printTitlesRow: '4:4',
+      margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 },
+    },
+  });
 
-  const hasCountdown = report.rows.some((r) => r.countdown !== '');
-  const columns: { header: string; key: keyof ConnectionAlertReport['rows'][number]; width: number }[] = [
-    { header: 'Direction', key: 'direction', width: 11 },
-    { header: 'Flight', key: 'flightNumber', width: 12 },
-    { header: 'Airline', key: 'airline', width: 20 },
-    { header: 'Alert Type', key: 'alertType', width: 22 },
-    { header: 'Severity', key: 'severity', width: 10 },
-    { header: 'Stand', key: 'stand', width: 14 },
-    { header: 'Gate', key: 'gate', width: 14 },
-    { header: 'Impact / Detail', key: 'detail', width: 62 },
-    { header: 'Scheduled (GST)', key: 'scheduled', width: 15 },
-  ];
-  if (hasCountdown) {
-    columns.push({ header: 'Countdown', key: 'countdown', width: 15 });
-  }
+  const columns = buildReportColumns(report);
   const lastCol = String.fromCharCode(64 + columns.length);
   const lastColIndex = columns.length;
 
@@ -82,13 +126,21 @@ export async function exportConnectionAlertsExcel(
 
   report.rows.forEach((row, rowIdx) => {
     const excelRow = sheet.getRow(5 + rowIdx);
+    const zebra = rowIdx % 2 === 1;
     columns.forEach((col, idx) => {
       const cell = excelRow.getCell(idx + 1);
       cell.value = String(row[col.key] ?? '');
       cell.font = { size: 10 };
-      cell.alignment = { vertical: 'top', wrapText: col.key === 'detail' };
+      cell.alignment = { vertical: 'top', wrapText: col.key === 'detail' || col.key === 'afterShift' };
+      if (zebra) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+      }
       if (col.key === 'severity') {
         cell.font = { size: 10, bold: true, color: { argb: severityArgb(row.severity) } };
+      } else if (col.key === 'countdown' && row.countdown !== '') {
+        cell.font = { size: 10, bold: true, color: { argb: countdownToneArgb(row.countdownTone) } };
+      } else if (col.key === 'afterShift' && row.afterShift !== '') {
+        cell.font = { size: 10, bold: true, color: { argb: 'FFD97706' } };
       }
     });
   });
@@ -116,82 +168,101 @@ export async function exportConnectionAlertsPdf(
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 10;
+  const usableWidth = pageWidth - marginX * 2;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(15, 23, 42);
-  doc.text('DXB OPS — Connection Alert Center', 10, 12);
+  doc.text('DXB OPS — Connection Alert Center', marginX, 12);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(71, 85, 105);
-  doc.text(`Generated: ${report.generatedAtGst}`, 10, 18);
-  doc.text(`Filters: ${report.filterSummary}  ·  Total alerts: ${report.total}`, 10, 23);
+  doc.text(`Generated: ${report.generatedAtGst}`, marginX, 18);
+  doc.text(`Filters: ${report.filterSummary}  ·  Total alerts: ${report.total}`, marginX, 23);
 
+  const hasAfterShift = report.rows.some((r) => r.afterShift !== '');
   const hasCountdown = report.rows.some((r) => r.countdown !== '');
-  const head = [
-    [
-      'Direction',
-      'Flight',
-      'Airline',
-      'Alert Type',
-      'Severity',
-      'Stand',
-      'Gate',
-      'Impact / Detail',
-      'Scheduled (GST)',
-      ...(hasCountdown ? ['Countdown'] : []),
-    ],
+  const pdfColumns: { header: string; key: ReportColumnKey; width?: number }[] = [
+    { header: 'Direction', key: 'direction', width: 12 },
+    { header: 'Flight', key: 'flightNumber', width: 14 },
+    { header: 'Airline', key: 'airline', width: 24 },
+    { header: 'Alert Type', key: 'alertType', width: 25 },
+    { header: 'Severity', key: 'severity', width: 13 },
+    { header: 'Stand', key: 'stand', width: 17 },
+    { header: 'Gate', key: 'gate', width: 17 },
+    { header: 'Impact / Detail', key: 'detail' },
   ];
-  const body = report.rows.map((r) => [
-    r.direction,
-    r.flightNumber,
-    r.airline,
-    r.alertType,
-    r.severity,
-    r.stand,
-    r.gate,
-    r.detail,
-    r.scheduled,
-    ...(hasCountdown ? [r.countdown] : []),
-  ]);
+  if (hasAfterShift) {
+    pdfColumns.push({ header: 'After Shift', key: 'afterShift', width: 25 });
+  }
+  pdfColumns.push({ header: 'Scheduled (GST)', key: 'scheduled', width: 16 });
+  if (hasCountdown) {
+    pdfColumns.push({ header: 'Countdown', key: 'countdown', width: 16 });
+  }
+  const fixedWidth = pdfColumns.reduce((sum, col) => sum + (col.width || 0), 0);
+  const detailWidth = Math.max(50, usableWidth - fixedWidth);
+
+  const head = [pdfColumns.map((c) => c.header)];
+  const body = report.rows.map((r) => pdfColumns.map((c) => String(r[c.key] ?? '')));
+
+  const severityIndex = pdfColumns.findIndex((c) => c.key === 'severity');
+  const countdownIndex = pdfColumns.findIndex((c) => c.key === 'countdown');
+  const afterShiftIndex = pdfColumns.findIndex((c) => c.key === 'afterShift');
+
+  const columnStyles: Record<number, { cellWidth: number }> = {};
+  pdfColumns.forEach((col, idx) => {
+    columnStyles[idx] = { cellWidth: col.width ?? detailWidth };
+  });
 
   autoTable(doc, {
     head,
     body,
     startY: 28,
-    margin: { left: 10, right: 10, top: 28, bottom: 14 },
-    styles: { fontSize: 7.5, cellPadding: 1.6, overflow: 'linebreak', valign: 'top', textColor: [30, 41, 59] },
-    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
+    margin: { left: marginX, right: marginX, top: 28, bottom: 14 },
+    showHead: 'everyPage',
+    styles: { fontSize: 7, cellPadding: 1.5, overflow: 'linebreak', valign: 'top', textColor: [30, 41, 59] },
+    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7 },
     alternateRowStyles: { fillColor: [248, 250, 252] },
-    columnStyles: {
-      0: { cellWidth: 15 },
-      1: { cellWidth: 16 },
-      2: { cellWidth: 28 },
-      3: { cellWidth: 30 },
-      4: { cellWidth: 15 },
-      5: { cellWidth: 20 },
-      6: { cellWidth: 20 },
-      7: { cellWidth: hasCountdown ? 90 : 108 },
-      8: { cellWidth: 18 },
-      ...(hasCountdown ? { 9: { cellWidth: 18 } } : {}),
-    },
+    columnStyles,
     didParseCell: (data) => {
-      if (data.section === 'body' && data.column.index === 4) {
+      if (data.section !== 'body') return;
+      if (data.column.index === severityIndex) {
         const severity = String(data.cell.raw || '');
         data.cell.styles.textColor = severityRgb(severity);
         data.cell.styles.fontStyle = 'bold';
+      } else if (data.column.index === countdownIndex) {
+        const row = report.rows[data.row.index];
+        if (row && row.countdown !== '') {
+          data.cell.styles.textColor = countdownToneRgb(row.countdownTone);
+          data.cell.styles.fontStyle = 'bold';
+        }
+      } else if (data.column.index === afterShiftIndex) {
+        const row = report.rows[data.row.index];
+        if (row && row.afterShift !== '') {
+          data.cell.styles.textColor = [217, 119, 6];
+          data.cell.styles.fontStyle = 'bold';
+        }
       }
     },
     didDrawPage: () => {
-      const pageNumber = doc.getCurrentPageInfo().pageNumber;
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.setTextColor(100, 116, 139);
-      doc.text(`DXB OPS · Connection Alert Center · ${report.generatedAtGst}`, 10, pageHeight - 6);
-      doc.text(`Page ${pageNumber}`, pageWidth - 10, pageHeight - 6, { align: 'right' });
+      doc.text(`DXB OPS · Connection Alert Center · ${report.generatedAtGst}`, marginX, pageHeight - 6);
     },
   });
+
+  // Add "Page X of Y" once the final page count is known.
+  const pageCount = doc.getNumberOfPages();
+  for (let page = 1; page <= pageCount; page++) {
+    doc.setPage(page);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Page ${page} of ${pageCount}`, pageWidth - marginX, pageHeight - 6, { align: 'right' });
+  }
 
   const blob = doc.output('blob');
   triggerDownload(blob, buildConnectionAlertReportFilename('pdf', nowMs));
