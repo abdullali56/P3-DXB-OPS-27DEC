@@ -93,6 +93,24 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
   const [showNewNote, setShowNewNote] = useState<boolean>(true);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
   const [sidebarPinned, setSidebarPinned] = useState<boolean>(false);
+  const [toolsOpen, setToolsOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('dxb_notebook_embedded_tools_open') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleTools = () => {
+    setToolsOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('dxb_notebook_embedded_tools_open', next ? '1' : '0');
+      } catch {
+        // Storage may be unavailable; the toggle still works for this session.
+      }
+      return next;
+    });
+  };
   const [searchScope, setSearchScope] = useState<'all' | 'title' | 'content'>('all');
   const [filterMode, setFilterMode] = useState<'all' | 'recent' | 'favorites' | 'categories' | 'lastModified'>('all');
   const [starred, setStarred] = useState<Set<string>>(() => new Set(initialStorage.starredNoteIds || []));
@@ -596,6 +614,19 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
   const fontSizeClass =
     state.fontSize === 'sm' ? 'text-xs' : state.fontSize === 'lg' ? 'text-base' : 'text-sm';
 
+  const toolsToggleButton = embedded ? (
+    <button
+      type="button"
+      onClick={toggleTools}
+      aria-expanded={toolsOpen}
+      aria-label={toolsOpen ? 'Hide extra note tools' : 'Show all note tools'}
+      title={toolsOpen ? 'Hide extra tools' : 'Show all tools'}
+      className="ml-auto px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[11px] font-mono font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]"
+    >
+      <span>Tools</span>
+      {toolsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+    </button>
+  ) : null;
 
   return (
     <div
@@ -688,7 +719,10 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
               <span>Notes ({state.notes.length})</span>
             </button>
           )}
-          {embedded && <span aria-hidden="true" className="basis-full h-0 order-2" />}
+          {embedded && !toolsOpen && toolsToggleButton}
+          {embedded && toolsOpen && <span aria-hidden="true" className="basis-full h-0 order-2" />}
+          {(!embedded || toolsOpen) && (
+            <>
           <button
             type="button"
             onClick={handleUndo}
@@ -829,6 +863,8 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
               </button>
             ))}
           </div>
+            </>
+          )}
 
           <input
             ref={fileInputRef}
@@ -837,16 +873,18 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
             onChange={handleImportTxt}
             className="hidden"
           />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="nb-doc px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[var(--theme-text)] text-[11px] font-mono flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px]"
-            title="Open local .txt file"
-            aria-label="Open local text file"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Open</span>
-          </button>
+          {(!embedded || toolsOpen) && (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="nb-doc px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[var(--theme-text)] text-[11px] font-mono flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[34px]"
+              title="Open local .txt file"
+              aria-label="Open local text file"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Open</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -859,19 +897,21 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
             <span>Save</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (!activeNote) return;
-              setSaveAsDraftName(activeNote.filename);
-              setSaveAsModalOpen(true);
-            }}
-            disabled={!activeNote}
-            className="nb-doc px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[11px] font-mono font-semibold disabled:opacity-40 cursor-pointer whitespace-nowrap min-h-[34px]"
-            title="Save As new filename or export .txt"
-          >
-            Save As
-          </button>
+          {(!embedded || toolsOpen) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!activeNote) return;
+                setSaveAsDraftName(activeNote.filename);
+                setSaveAsModalOpen(true);
+              }}
+              disabled={!activeNote}
+              className="nb-doc px-2 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[11px] font-mono font-semibold disabled:opacity-40 cursor-pointer whitespace-nowrap min-h-[34px]"
+              title="Save As new filename or export .txt"
+            >
+              Save As
+            </button>
+          )}
 
           <button
             type="button"
@@ -883,6 +923,8 @@ export const NotebookTextTool: React.FC<NotebookTextToolProps> = ({
             <Download className="w-3.5 h-3.5" />
             <span>.TXT</span>
           </button>
+
+          {embedded && toolsOpen && toolsToggleButton}
         </div>
       </div>
 

@@ -492,6 +492,8 @@ async function run() {
   assert.ok(arrivalsSrc.includes('<NotebookTextTool embedded />'), 'ArrivalsPanel uses the embedded NotebookTextTool');
   assert.ok(notebookSrc.includes('embeddedToolbar') && notebookSrc.includes('Notes ('), 'Embedded notebook has a Notes button and a wrapped toolbar container');
   assert.ok(!notebookSrc.includes("label: 'Categories'"), 'Dead Categories filter is removed');
+  assert.ok(notebookSrc.includes('dxb_notebook_embedded_tools_open'), 'Embedded notebook persists the tools show/hide state');
+  assert.ok(notebookSrc.includes('toolsOpen') && notebookSrc.includes('<span>Tools</span>'), 'Embedded notebook has a Tools toggle for the full toolbar');
 
   console.log('✅ ALL SPREADSHEET, FILE I/O, PERFORMANCE, NOTEBOOK, AND THEME TESTS PASSED!');
 }

@@ -52,6 +52,12 @@
 - Tests: `spreadsheetAndNotebook.test.ts` (new helper + source checks), `workspaceHub.test.ts`, `test:compliance` (8/8), `tsc`, `build` — pass.
 - Runtime (Playwright): embedded toolbar overflow 499=499 at 1440 px aside and 368=368 at 390 px; panel overflow 368=368. Notes drawer opened and closed via note click, Escape and backdrop. Filters show All Pages / Recent / Favorites / Last Modified only. Star survived reload (`starredNoteIds: ["note-handover"]`). Type showed UNSAVED CHANGES, Save showed SAVED. Floating Notebook window still uses the default single-row toolbar.
 
+## Session 8 (2026-12-28) — Notebook.txt compact toolbar (show/hide tools)
+- `NotebookTextTool.tsx`: embedded toolbar now defaults to one row: `Save`, `.TXT`, `Notes (N)` and a `Tools` button. `Tools` toggles the full set of buttons (Open, Save As, Undo, Redo, Cut, Copy, Paste, +GST, Find, Mono, Wrap, S/M/L). The choice saves in localStorage key `dxb_notebook_embedded_tools_open`.
+- Save, .TXT, the saved/unsaved badge, Notes and Ctrl+S stay available when tools are hidden. Floating Notebook window keeps every button and has no Tools toggle.
+- Tests: `spreadsheetAndNotebook.test.ts` (new source checks), `workspaceHub.test.ts`, `test:compliance` (8/8), `tsc`, `build` — pass.
+- Runtime (Playwright): collapsed toolbar is 85 px tall (header + one row), order `Save | .TXT | Notes (2) | Tools`, overflow 0 at 1440 px and 390 px; panel overflow 0 at 390 px. Expanded shows 4 rows (165 px), overflow 0. Tools state survives reload both ways. With tools hidden: typing shows `UNSAVED CHANGES`, Ctrl+S shows `SAVED`, Notes drawer opens. Floating Notebook window opens with all buttons and no Tools toggle.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass
