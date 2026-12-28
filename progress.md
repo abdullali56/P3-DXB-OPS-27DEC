@@ -71,8 +71,16 @@
 - Tests: `aoccOverviewFilters.test.ts` added Auto Placard checks (persisted collapse key, no scale hover, no widget shadow jump, flight/destination kept). All prior checks still pass.
 - Runtime (Playwright): widget height 136 px expanded (was 194 px), 8 tiles in one row, 73 px tall each; collapsed 54 px. Hover keeps tile size and widget shadow. Collapse state survives reload both ways. Loading slot 6 while collapsed updates Added To Placard to 5 and shows Clear Slots; expanding shows FLT6. Remove FLT6 clears only FLT6. `A+` → 142 px, `A-` → 131 px. Concourse D filter shows 4 amber warning pulses on hidden loaded tiles. 1280 px: height 136 px, overflow 0. 390 px: widget hidden, overflow 0.
 
+## Session 11 (2026-12-28) — Connection Alert Center layout, countdown toggle, Excel/PDF export
+- New `src/utils/connectionAlertReport.ts`: `resolveAlertLocation` (moved from the panel, same behavior), `formatAlertCountdown` (HH:mm GST countdown: `in 42m`, `Now`, `Past 55m`, `--`), `buildConnectionAlertReport` (filtered rows, GST timestamp).
+- New `src/services/connectionAlertReportExport.ts`: `exportConnectionAlertsExcel` (ExcelJS, 3 metadata rows, header row 4, severity colors, autofilter, frozen header) and `exportConnectionAlertsPdf` (jsPDF landscape A4 + autoTable, footer page number). Both load libraries with dynamic `import()` and download `DXB_Connection_Alerts_YYYY-MM-DD_HHmm.xlsx/.pdf` in GST.
+- `ConnectionAlertsPanel.tsx`: header reorganized (title row + actions, direction filter as own row), new `Countdown` ON/OFF toggle saved in localStorage `dxb_connection_alerts_countdown`, `Excel` and `PDF` buttons, countdown chip under the Scheduled time and in mobile cards, 32–36 px tap targets, detail column max 420 px, removed `hover:shadow-xl` and mobile `hover:scale-105`.
+- Tests: new `src/tests/connectionAlertCenter.test.ts` (37 assertions). Checks: test pass, `test:compliance` 8/8, `tsc`, `build` pass.
+- Runtime (Playwright, live feed, 36 alerts): 1440 px overflow 0, no scale/shadow hover classes, header 167 px, countdown chips shown. Toggle off → chips 0 → reload → still off → Excel has no Countdown column (36 rows); toggle on → chips 36. PDF `%PDF-` 99,968 bytes. Filter Outbound + Critical → Showing 5 of 5, Excel 5 rows with Countdown. Search ZZZZ999 → Showing 0 of 0, PDF 6,011 bytes `%PDF-`. 390 px: 3 equal direction buttons (109 px each), cards 36, overflow 0. 1280 px overflow 0. Console errors 0.
+
 ## Checks
 - `npx tsc --noEmit` — pass
+- `src/tests/connectionAlertCenter.test.ts` — pass (37/37)
 - `src/tests/aoccOverviewFilters.test.ts` — pass
 - `src/tests/actionPlanConnectionDetail.test.ts` — pass
 - `src/tests/flightDetailsActionPlan.test.ts` — pass

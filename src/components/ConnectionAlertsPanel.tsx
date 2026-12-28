@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ConnectionAlertRecord, DxbRawFlight, ShiftType } from '../types/flight';
-import { resolveArrivalMapping, resolveDepartureMapping } from '../utils/standGateMapping';
 import { useStandGateStore } from '../utils/standGateStore';
 import { cleanGateOrStand, formatFlightNumber, getFlightAfterShiftStatus } from '../utils/flightUtils';
+import { buildConnectionAlertReport, formatAlertCountdown, resolveAlertLocation } from '../utils/connectionAlertReport';
+import { exportConnectionAlertsExcel, exportConnectionAlertsPdf } from '../services/connectionAlertReportExport';
 import { normalizeFlightNumber } from '../services/eccOperationsService';
 import { EmptyOrUnavailable } from './EmptyOrUnavailable';
-import { AlertTriangle, ChevronDown, CheckCircle, PlaneTakeoff, PlaneLanding, MapPin, Search, X, Info } from 'lucide-react';
+import { AlertTriangle, ChevronDown, CheckCircle, PlaneTakeoff, PlaneLanding, MapPin, Search, X, FileSpreadsheet, FileText, Clock } from 'lucide-react';
 import { MobileFontScaleControl } from './MobileFontScaleControl';
 import { useMobileFontScale } from '../utils/useMobileFontScale';
 import { useDXBTheme } from '../utils/themeSystem';
@@ -42,8 +43,22 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
   const [filterSeverity, setFilterSeverity] = useState<'all' | 'critical' | 'warning' | 'info'>('all');
   const [directionFilter, setDirectionFilter] = useState<'ALL' | 'Departure' | 'Arrival'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showCountdown, setShowCountdown] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('dxb_connection_alerts_countdown') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const [now, setNow] = useState<number>(() => Date.now());
+  const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null);
   const [fontScale] = useMobileFontScale();
   useDXBTheme();
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
 
   // Reactively subscribe to Control Settings store so any custom mapping or remote stand edit updates instantly
   const store = useStandGateStore();
@@ -103,6 +118,69 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
     setDisplayCount(50);
   };
 
+  const toggleShowCountdown = () => {
+    setShowCountdown((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('dxb_connection_alerts_countdown', next ? '1' : '0');
+      } catch {
+        // Storage may be unavailable; the toggle still works for this session.
+      }
+      return next;
+    });
+  };
+
+  const filterSummaryParts: string[] = [];
+  filterSummaryParts.push(
+    directionFilter === 'ALL' ? 'All directions' : directionFilter === 'Departure' ? 'Outbound' : 'Inbound'
+  );
+  if (filterSeverity !== 'all') {
+    filterSummaryParts.push(`Severity: ${filterSeverity}`);
+  }
+  if (searchQuery.trim()) {
+    filterSummaryParts.push(`Search: "${searchQuery.trim()}"`);
+  }
+  const filterSummary = filterSummaryParts.join(' · ');
+
+  const handleExport = async (format: 'xlsx' | 'pdf') => {
+    if (exporting) return;
+    setExporting(format);
+    const report = buildConnectionAlertReport(filteredAlerts, {
+      nowMs: Date.now(),
+      showCountdown,
+      filterSummary,
+    });
+    try {
+      if (format === 'xlsx') {
+        await exportConnectionAlertsExcel(report);
+      } else {
+        await exportConnectionAlertsPdf(report);
+      }
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const renderCountdownChip = (scheduledTime: string) => {
+    if (!showCountdown) return null;
+    const cd = formatAlertCountdown(scheduledTime, now);
+    const tone =
+      cd.tone === 'past'
+        ? 'text-amber-500 border-amber-500/40 bg-amber-500/10'
+        : cd.tone === 'soon' || cd.tone === 'now'
+        ? 'text-rose-500 border-rose-500/40 bg-rose-500/10'
+        : 'text-[var(--theme-text-secondary)] border-[var(--theme-border)] bg-[var(--theme-card-secondary)]';
+    return (
+      <span
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border whitespace-nowrap ${tone}`}
+        aria-label={`Countdown ${cd.label} to ${scheduledTime || 'scheduled time'} GST`}
+      >
+        <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+        {cd.label}
+      </span>
+    );
+  };
+
   const getAlertBadge = (alert: ConnectionAlertRecord) => {
     switch (alert.severity) {
       case 'critical':
@@ -130,63 +208,22 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
     }
   };
 
-  /**
-   * Helper to resolve BOTH Stand and Gate dynamically from Control Settings mappings
-   * even if the raw feed only had one or neither!
-   */
-  const resolveAlertLocation = (alert: ConnectionAlertRecord) => {
-    let stand = alert.parkingStand?.trim();
-    let gate = alert.gateNumber?.trim();
-
-    if (!gate) {
-      if (alert.mappedGate) {
-        gate = alert.mappedGate;
-      } else if (stand) {
-        if (alert.direction === 'Arrival') {
-          const mapping = resolveArrivalMapping(stand, undefined);
-          gate = mapping.mappedGate || mapping.gate;
-        } else {
-          const mapping = resolveDepartureMapping(undefined, stand);
-          gate = mapping.mappedGate || mapping.gate;
-        }
-      }
-    }
-
-    if (!stand) {
-      if (alert.mappedStand) {
-        stand = alert.mappedStand;
-      } else if (gate) {
-        if (alert.direction === 'Arrival') {
-          const mapping = resolveArrivalMapping(undefined, gate);
-          stand = mapping.mappedStand || mapping.stand;
-        } else {
-          const mapping = resolveDepartureMapping(gate, undefined);
-          stand = mapping.mappedStand || mapping.stand;
-        }
-      }
-    }
-
-    const isRemote = alert.isRemote || gate === 'Remote' || stand === 'Remote';
-
-    return { stand, gate, isRemote };
-  };
-
   return (
     <div
       data-design-id="connection-alerts-panel"
       data-design-name="Connection Widget"
       data-design-type="Panel"
       data-design-path="DXB OPS → Connections Module → Connection Widget"
-      className="flight-card-container bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border)] shadow-lg hover:shadow-xl transition-all duration-200 ease-in-out overflow-hidden flex flex-col h-full w-full max-w-full min-w-0"
+      className="flight-card-container bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border)] shadow-lg overflow-hidden flex flex-col h-full w-full max-w-full min-w-0"
     >
       {/* Panel Header */}
-      <div className="px-3 py-2.5 sm:px-6 sm:py-3.5 border-b border-[var(--theme-border)] bg-[var(--theme-header-bg)] flex flex-col gap-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-md bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-500">
+      <div className="px-3 py-3 sm:px-5 sm:py-3.5 border-b border-[var(--theme-border)] bg-[var(--theme-header-bg)] flex flex-col gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 shrink-0 rounded-md bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-500">
               <AlertTriangle className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-sm sm:text-base font-bold tracking-tight font-sans text-[var(--theme-text)]">
                   Connection Alerts Panel
@@ -199,48 +236,93 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             </div>
           </div>
 
-          {/* Direction Filter */}
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg border w-full sm:w-auto self-start sm:self-auto bg-[var(--theme-toolbar)] border-[var(--theme-border)]">
+          {/* Header Actions: Countdown toggle, Excel export, PDF export */}
+          <div className="flex items-center gap-1.5 flex-wrap">
             <button
-              onClick={() => setDirectionFilter('ALL')}
-              aria-pressed={directionFilter === 'ALL'}
-              className={`px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors ${
-                directionFilter === 'ALL'
-                  ? 'bg-amber-500 text-[var(--theme-on-warning)] font-bold shadow-sm'
-                  : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
+              type="button"
+              onClick={toggleShowCountdown}
+              aria-pressed={showCountdown}
+              aria-label={showCountdown ? 'Hide alert countdown' : 'Show alert countdown'}
+              title={showCountdown ? 'Hide countdown chips' : 'Show countdown chips'}
+              className={`min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                showCountdown
+                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-500 font-bold'
+                  : 'bg-[var(--theme-toolbar)] border-[var(--theme-border)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
               }`}
             >
-              All <span className="hidden sm:inline">Alerts </span>({alerts.length})
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Countdown</span>
+              <span className={`text-[10px] font-mono ${showCountdown ? 'text-amber-500' : 'text-[var(--theme-text-secondary)]'}`}>{showCountdown ? 'ON' : 'OFF'}</span>
             </button>
             <button
-              onClick={() => setDirectionFilter('Departure')}
-              aria-pressed={directionFilter === 'Departure'}
-              className={`px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
-                directionFilter === 'Departure'
-                  ? 'bg-blue-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
-                  : 'text-[var(--theme-text-secondary)] hover:text-blue-500 hover:bg-[var(--theme-hover)]'
-              }`}
+              type="button"
+              onClick={() => handleExport('xlsx')}
+              disabled={!!exporting}
+              aria-label="Download alerts report as Excel"
+              title="Download filtered alerts as .xlsx"
+              className="min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-[var(--theme-card)] border-[var(--theme-border)] text-[var(--theme-text)] hover:bg-[var(--theme-hover)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
             >
-              <PlaneTakeoff className={`w-3 h-3 ${directionFilter === 'Departure' ? 'text-[var(--theme-on-accent)]' : 'text-sky-500'}`} />
-              <span>Outbound<span className="hidden sm:inline"> / Departures</span> ({outboundCount})</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+              <span>{exporting === 'xlsx' ? 'Exporting…' : 'Excel'}</span>
             </button>
             <button
-              onClick={() => setDirectionFilter('Arrival')}
-              aria-pressed={directionFilter === 'Arrival'}
-              className={`px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
-                directionFilter === 'Arrival'
-                  ? 'bg-emerald-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
-                  : 'text-[var(--theme-text-secondary)] hover:text-emerald-500 hover:bg-[var(--theme-hover)]'
-              }`}
+              type="button"
+              onClick={() => handleExport('pdf')}
+              disabled={!!exporting}
+              aria-label="Download alerts report as PDF"
+              title="Download filtered alerts as .pdf"
+              className="min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-[var(--theme-card)] border-[var(--theme-border)] text-[var(--theme-text)] hover:bg-[var(--theme-hover)] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
             >
-              <PlaneLanding className={`w-3 h-3 ${directionFilter === 'Arrival' ? 'text-[var(--theme-on-accent)]' : 'text-emerald-500'}`} />
-              <span>Inbound<span className="hidden sm:inline"> / Arrivals</span> ({inboundCount})</span>
+              <FileText className="w-3.5 h-3.5 text-rose-500" aria-hidden="true" />
+              <span>{exporting === 'pdf' ? 'Exporting…' : 'PDF'}</span>
             </button>
           </div>
         </div>
 
+        {/* Direction Filter */}
+        <div className="grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-lg border w-full sm:w-auto sm:self-start bg-[var(--theme-toolbar)] border-[var(--theme-border)]">
+          <button
+            type="button"
+            onClick={() => setDirectionFilter('ALL')}
+            aria-pressed={directionFilter === 'ALL'}
+            className={`min-h-[36px] justify-center px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+              directionFilter === 'ALL'
+                ? 'bg-amber-500 text-[var(--theme-on-warning)] font-bold shadow-sm'
+                : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
+            }`}
+          >
+            All <span className="hidden sm:inline">Alerts </span>({alerts.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setDirectionFilter('Departure')}
+            aria-pressed={directionFilter === 'Departure'}
+            className={`min-h-[36px] justify-center px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              directionFilter === 'Departure'
+                ? 'bg-blue-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
+                : 'text-[var(--theme-text-secondary)] hover:text-blue-500 hover:bg-[var(--theme-hover)]'
+            }`}
+          >
+            <PlaneTakeoff className={`w-3 h-3 shrink-0 ${directionFilter === 'Departure' ? 'text-[var(--theme-on-accent)]' : 'text-sky-500'}`} aria-hidden="true" />
+            <span>Outbound<span className="hidden md:inline"> / Departures</span> ({outboundCount})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDirectionFilter('Arrival')}
+            aria-pressed={directionFilter === 'Arrival'}
+            className={`min-h-[36px] justify-center px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              directionFilter === 'Arrival'
+                ? 'bg-emerald-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
+                : 'text-[var(--theme-text-secondary)] hover:text-emerald-500 hover:bg-[var(--theme-hover)]'
+            }`}
+          >
+            <PlaneLanding className={`w-3 h-3 shrink-0 ${directionFilter === 'Arrival' ? 'text-[var(--theme-on-accent)]' : 'text-emerald-500'}`} aria-hidden="true" />
+            <span>Inbound<span className="hidden md:inline"> / Arrivals</span> ({inboundCount})</span>
+          </button>
+        </div>
+
         {/* Search & Severity filter & Count summary */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2 text-xs">
           <div className="relative flex-1 min-w-0">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--theme-text-secondary)] pointer-events-none" aria-hidden="true" />
             <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search flight, airline, gate, stand..." aria-label="Search connection alerts" className="w-full px-3 py-1.5 pl-8 pr-8 text-xs rounded-lg border bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-secondary)] focus:outline-none focus:ring-1 focus:ring-amber-500" />
@@ -250,13 +332,13 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
               </button>
             )}
           </div>
-          <div className="flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-1">
+          <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
+            <div className="flex items-center gap-1 flex-wrap">
             <span className="text-[10px] uppercase font-mono mr-1 text-[var(--theme-text-secondary)]">Severity:</span>
             <button
               onClick={() => setFilterSeverity('all')}
               aria-pressed={filterSeverity === 'all'}
-              className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+              className={`min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 filterSeverity === 'all'
                   ? 'bg-[var(--theme-selected)] text-[var(--theme-text)] font-bold'
                   : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
@@ -267,7 +349,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             <button
               onClick={() => setFilterSeverity('critical')}
               aria-pressed={filterSeverity === 'critical'}
-              className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+              className={`min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 filterSeverity === 'critical'
                   ? 'bg-rose-500/20 text-rose-500 border border-rose-500/40 font-bold'
                   : 'text-[var(--theme-text-secondary)] hover:text-rose-500'
@@ -278,7 +360,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             <button
               onClick={() => setFilterSeverity('warning')}
               aria-pressed={filterSeverity === 'warning'}
-              className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+              className={`min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 filterSeverity === 'warning'
                   ? 'bg-amber-500/20 text-amber-500 border border-amber-500/40 font-bold'
                   : 'text-[var(--theme-text-secondary)] hover:text-amber-500'
@@ -289,7 +371,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             <button
               onClick={() => setFilterSeverity('info')}
               aria-pressed={filterSeverity === 'info'}
-              className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+              className={`min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 filterSeverity === 'info'
                   ? 'bg-sky-500/20 text-sky-500 border border-sky-500/40 font-bold'
                   : 'text-[var(--theme-text-secondary)] hover:text-sky-500'
@@ -407,11 +489,14 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
                       )}
                     </div>
                   </td>
-                  <td className="py-2.5 px-2 sm:px-4 text-[var(--theme-text-secondary)]">
+                  <td className="py-2.5 px-2 sm:px-4 text-[var(--theme-text-secondary)] max-w-[420px]">
                     {alert.detail}
                   </td>
-                  <td className="hidden lg:table-cell py-2.5 px-2 sm:px-4 font-mono text-[var(--theme-text-secondary)] whitespace-nowrap tabular-nums">
-                    {alert.time}
+                  <td className="hidden lg:table-cell py-2.5 px-3 font-mono text-[var(--theme-text-secondary)] whitespace-nowrap tabular-nums">
+                    <div className="flex flex-col gap-1 items-start">
+                      <span>{alert.time}</span>
+                      {renderCountdownChip(alert.time)}
+                    </div>
                   </td>
                 </tr>
               );
@@ -445,7 +530,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
           return (
             <div
               key={alert.id}
-              className={`flight-card-container flight-card-item flight-feed-interactive rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] shadow-lg transition-all duration-200 ease-in-out hover:scale-105 ${severityBorder} ${
+              className={`rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] shadow-sm ${severityBorder} ${
                 fontScale === 'sm'
                   ? 'p-2.5 space-y-1.5'
                   : fontScale === 'lg'
@@ -503,13 +588,16 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
                     <span className="text-[var(--theme-text-secondary)] italic">Gate Pending</span>
                   )}
                 </div>
-                <div className="shrink-0">{alert.time}</div>
+                <div className="shrink-0 flex flex-col items-end gap-1">
+                  <span>{alert.time}</span>
+                  {renderCountdownChip(alert.time)}
+                </div>
               </div>
               {onQuickMap && (stand || gate) && (
                 <button
                   type="button"
                   onClick={() => onQuickMap(stand, gate, alert.direction, alert.flightNumber)}
-                  className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold text-[var(--theme-text-secondary)] hover:text-amber-500 border border-[var(--theme-border)] hover:border-amber-500/40 transition-colors self-start"
+                  className="flex items-center gap-1 min-h-[32px] px-2 py-1 rounded text-[10px] font-semibold text-[var(--theme-text-secondary)] hover:text-amber-500 border border-[var(--theme-border)] hover:border-amber-500/40 transition-colors self-start"
                 >
                   <MapPin className="w-3 h-3" />
                   Apron Map
