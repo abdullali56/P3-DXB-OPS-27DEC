@@ -58,6 +58,13 @@
 - Tests: `spreadsheetAndNotebook.test.ts` (new source checks), `workspaceHub.test.ts`, `test:compliance` (8/8), `tsc`, `build` — pass.
 - Runtime (Playwright): collapsed toolbar is 85 px tall (header + one row), order `Save | .TXT | Notes (2) | Tools`, overflow 0 at 1440 px and 390 px; panel overflow 0 at 390 px. Expanded shows 4 rows (165 px), overflow 0. Tools state survives reload both ways. With tools hidden: typing shows `UNSAVED CHANGES`, Ctrl+S shows `SAVED`, Notes drawer opens. Floating Notebook window opens with all buttons and no Tools toggle.
 
+## Session 9 (2026-12-28) — Departures Feed filter grids and compact table
+- `DeparturesPanel.tsx`: standalone Departures Concourse and Status filters now use `AoccFilterGrid` (3 columns desktop, 2 mobile, multi-select with checkboxes and counts). ⭐ Loaded toggle stays under the Concourse grid, right-aligned. Removed old single-select inline bars and unused `loadedConcourseCounts`.
+- `AoccFilterGrid.tsx`: removed `flight-feed-interactive` from filter chips. Hover now changes color only, with no scale jump. Applies to Departures, AOCC Overview and Arrivals filter grids.
+- `DeparturesPanel.tsx` table: Auto Placard column min width 380 → 190 px; slot buttons are a single-row 8-slot grid (`1`–`8`, full text in title and aria-label). Row height stays 61 px; Status cell now sets it.
+- Tests: `aoccOverviewFilters.test.ts` updated (grid checks, concourse union A + F, no hover class, compact slot grid). `gateChangeIndicators`, `shiftAndGlobalSearch` (45/45), `spreadsheetAndNotebook`, `test:compliance` (8/8), `tsc`, `build` — pass.
+- Runtime (Playwright): Concourse grid 3 cols × 2 rows, Status 3 cols × 3 rows, overflow 0. Chip hover keeps same size. A + F selected → 72 rows, ALL → 100 shown of 137. Early + Delayed → 11 rows. ⭐ Loaded → 4 rows. Slot 1 click loads (`✓1`) and unloads. 390 px: grids 2 cols, no overflow, table hidden. AOCC Overview Status grid 3 cols, zero overflow, Auto Placard column hidden by default.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass

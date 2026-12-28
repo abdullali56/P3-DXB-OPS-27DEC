@@ -195,6 +195,10 @@ assert(
   'Departures multi-select [Concourse A + Concourse C] returns exact 5 flights'
 );
 assert(
+  filterDepartures(mockDepartures, ['A', 'Terminal 2']).length === 3,
+  'Departures multi-select [Concourse A + Concourse F] returns the union of 3 flights'
+);
+assert(
   filterDepartures(mockDepartures, ['B']).length === 1,
   'Departures single-select [Concourse B] returns exact 1 flight'
 );
@@ -254,8 +258,12 @@ assert(
   'DeparturesPanel AOCC Overview Concourse branch uses fixed grid-cols-2 (2x2) with zero overflow-x-auto'
 );
 assert(
-  departuresStandaloneBranch.includes('⭐ Loaded'),
-  'DeparturesPanel standalone Concourse branch preserves original inline concourse & Loaded filter bar untouched'
+  departuresStandaloneBranch.includes('<AoccFilterGrid') &&
+    departuresStandaloneBranch.includes('grid-cols-2 lg:grid-cols-3') &&
+    !departuresStandaloneBranch.includes('overflow-x-auto') &&
+    departuresStandaloneBranch.includes('⭐ Loaded') &&
+    !departuresStandaloneBranch.includes('setSelectedConcourses([conc])'),
+  'DeparturesPanel standalone Concourse branch uses AoccFilterGrid with grid-cols-2 lg:grid-cols-3, zero overflow-x-auto, and keeps the Loaded toggle'
 );
 
 const departuresStatusSection = departuresSrc.split('{/* Status Filter')[1]?.split('{/* Quick Terminal 3 Gate Buffer')[0] || '';
@@ -265,8 +273,11 @@ assert(
   'DeparturesPanel AOCC Overview Status branch uses AoccFilterGrid with grid-cols-2 lg:grid-cols-3 and zero overflow-x-auto'
 );
 assert(
-  !departuresStatusStandalone.includes('<AoccFilterGrid') && departuresStatusStandalone.includes('flex-wrap'),
-  'DeparturesPanel standalone Status branch preserves original inline flex-wrap layout untouched'
+  departuresStatusStandalone.includes('<AoccFilterGrid') &&
+    departuresStatusStandalone.includes('grid-cols-2 lg:grid-cols-3') &&
+    !departuresStatusStandalone.includes('overflow-x-auto') &&
+    !departuresStatusStandalone.includes('setSelectedStatuses([st])'),
+  'DeparturesPanel standalone Status branch uses AoccFilterGrid with grid-cols-2 lg:grid-cols-3 and zero overflow-x-auto'
 );
 
 const gridComponentSrc = normalizeNewlines(fs.readFileSync(path.resolve(process.cwd(), 'src/components/AoccFilterGrid.tsx'), 'utf-8'));
@@ -275,6 +286,14 @@ assert(
     gridComponentSrc.includes('CheckSquare') &&
     gridComponentSrc.includes('Square'),
   'AoccFilterGrid renders checkboxes with zero horizontal scrolling'
+);
+assert(
+  !gridComponentSrc.includes('flight-feed-interactive'),
+  'AoccFilterGrid filter chips do not use the scale-on-hover interactive class'
+);
+assert(
+  departuresSrc.includes('grid grid-cols-8 gap-1 w-[188px]') && !departuresSrc.includes('min-w-[380px]'),
+  'Departures Auto Placard slot cell uses a compact fixed single-row 8-slot grid'
 );
 
 // 6. Validate Multi-Select Status Filtering Semantics (Arrivals & Departures)

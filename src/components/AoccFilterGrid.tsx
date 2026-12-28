@@ -99,7 +99,7 @@ export const AoccFilterGrid: React.FC<AoccFilterGridProps> = ({
           type="button"
           onClick={onSelectAll}
           aria-pressed={isAllSelected}
-          className={`flight-feed-interactive px-2 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-between gap-1 select-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-surface)] ${
+          className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-between gap-1 select-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-surface)] ${
             isAllSelected
               ? tone.activeButton
               : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'
@@ -146,7 +146,7 @@ export const AoccFilterGrid: React.FC<AoccFilterGridProps> = ({
               type="button"
               onClick={() => onToggleItem(item.id)}
               aria-pressed={isSelected}
-              className={`flight-feed-interactive px-2 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-between gap-1 select-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-surface)] ${
+              className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-between gap-1 select-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-surface)] ${
                 isSelected
                   ? tone.activeButton
                   : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'

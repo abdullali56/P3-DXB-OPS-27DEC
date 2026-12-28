@@ -371,20 +371,6 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
     });
   };
 
-  // Concourse Counter: loaded flights belonging to each concourse for FLT1-FLT8
-  const loadedConcourseCounts = useMemo(() => {
-    const counts: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, 'Terminal 2': 0 };
-    const flightEntries = Array.isArray(activePlacardState?.flights) ? activePlacardState.flights.slice(0, 8) : [];
-    flightEntries.forEach((entry) => {
-      if (!entry || (!entry.flightNumber && !entry.destinationCode)) return;
-      const conc = entry.sourceConcourse || (entry.gate ? (entry.gate.toUpperCase().startsWith('A') ? 'A' : entry.gate.toUpperCase().startsWith('B') ? 'B' : entry.gate.toUpperCase().startsWith('C') ? 'C' : entry.gate.toUpperCase().startsWith('D') ? 'D' : entry.gate.toUpperCase().startsWith('F') ? 'Terminal 2' : undefined) : undefined);
-      if (conc && counts[conc] !== undefined) {
-        counts[conc]++;
-      }
-    });
-    return counts;
-  }, [activePlacardState.flights]);
-
   const totalLoadedCount = useMemo(() => {
     const flightEntries = Array.isArray(activePlacardState?.flights) ? activePlacardState.flights.slice(0, 8) : [];
     return flightEntries.filter((entry) => Boolean(entry?.flightNumber || entry?.destinationCode)).length;
@@ -967,56 +953,34 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="text-[11px] font-mono font-bold uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 shadow-sm text-blue-500 bg-blue-500/10 border-blue-500/30"
-                title="Filtered strictly by Departure Gate (never by stand)"
-              >
-                <Building2 className="w-3.5 h-3.5 text-blue-500" />
-                <span>Concourse (by Gate):</span>
-              </span>
-              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg border shadow-sm bg-[var(--theme-toolbar)] border-[var(--theme-border)]">
+            <div className="flex flex-col gap-1.5">
+              <AoccFilterGrid
+                title="Concourse (by Gate):"
+                icon={<Building2 className="w-3.5 h-3.5 text-blue-500" />}
+                badgeTitle="Filtered strictly by Departure Gate (never by stand) — multi-select enabled"
+                items={DEPARTURE_CONCOURSES.map((conc) => ({
+                  id: conc,
+                  label: concourseLabel(conc),
+                  count: concourseCounts[conc] || 0,
+                  title: `${concourseLabel(conc)}${concourseTerminalHelp(conc)} (${concourseCounts[conc] || 0} departing flights)`,
+                }))}
+                selectedIds={selectedConcourses}
+                allCount={activeFlights.length}
+                visibleCount={filteredFlights.length}
+                onSelectAll={handleSelectAllConcourses}
+                onToggleItem={(id) => toggleConcourse(id as DepartureConcourse)}
+                columnsClassName="grid-cols-2 lg:grid-cols-3"
+                accentTone="blue"
+              />
+              {/* ⭐ Loaded Filter: Show only flights assigned to FLT1-FLT8 */}
+              <div className="flex justify-end">
                 <button
-                  onClick={handleSelectAllConcourses}
-                  className={`flight-feed-interactive px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer ${
-                    !showLoadedOnly && selectedConcourses.length === 0
-                      ? 'bg-blue-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
-                      : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
-                  }`}
-                >
-                  ALL
-                </button>
-                {DEPARTURE_CONCOURSES.map((conc) => {
-                  const loadedCount = loadedConcourseCounts[conc] || 0;
-                  const isActive = !showLoadedOnly && selectedConcourses.length === 1 && selectedConcourses[0] === conc;
-                  return (
-                    <button
-                      key={conc}
-                      onClick={() => {
-                        setShowLoadedOnly(false);
-                        setSelectedConcourses([conc]);
-                      }}
-                      className={`flight-feed-interactive px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center gap-1.5 ${
-                        isActive
-                          ? 'bg-blue-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
-                          : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
-                      }`}
-                      title={`Filter Departures by ${concourseLabel(conc)}${concourseTerminalHelp(conc)}${loadedCount > 0 ? ` (${loadedCount} loaded into Auto Placard)` : ''}`}
-                    >
-                      <span>
-                        {concourseLabel(conc)}
-                        {loadedCount > 0 ? ` (${loadedCount})` : ''}
-                      </span>
-                    </button>
-                  );
-                })}
-                {/* ⭐ Loaded Filter: Show only flights assigned to FLT1-FLT8 */}
-                <button
+                  type="button"
                   onClick={() => {
                     setShowLoadedOnly(true);
                     setSelectedConcourses([]);
                   }}
-                  className={`flight-feed-interactive px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
                     showLoadedOnly
                       ? 'bg-amber-500 text-[var(--theme-on-warning)] font-black shadow-sm ring-1 ring-amber-400'
                       : 'text-amber-500 hover:bg-amber-500/15 border border-amber-500/30'
@@ -1069,58 +1033,25 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
               />
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--theme-border)]">
-              <span className="text-[11px] font-mono font-bold uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 shadow-sm text-blue-500 bg-blue-500/10 border-blue-500/30">
-                <Filter className="w-3.5 h-3.5 text-blue-500" />
-                <span>Status:</span>
-              </span>
-              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg border shadow-sm bg-[var(--theme-toolbar)] border-[var(--theme-border)]">
-                <button
-                  onClick={handleSelectAllStatuses}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selectedStatuses.length === 0
-                      ? 'bg-blue-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
-                      : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
-                  }`}
-                >
-                  <span>ALL</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                      selectedStatuses.length === 0
-                        ? 'bg-[var(--theme-card)] text-sky-500 font-bold'
-                        : 'bg-[var(--theme-badge-bg)] text-[var(--theme-text-secondary)]'
-                    }`}
-                  >
-                    {activeFlights.length}
-                  </span>
-                </button>
-                {availableStatuses.map((st) => {
-                  const count = statusCounts[st] || 0;
-                  const isSelected = selectedStatuses.some((s) => s.toLowerCase() === st.toLowerCase());
-                  return (
-                    <button
-                      key={st}
-                      onClick={() => setSelectedStatuses([st])}
-                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
-                        isSelected
-                          ? 'bg-blue-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
-                          : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
-                      }`}
-                    >
-                      <span>{st}</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                          isSelected
-                            ? 'bg-[var(--theme-card)] text-sky-500 font-bold'
-                            : 'bg-[var(--theme-badge-bg)] text-[var(--theme-text-secondary)]'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="pt-1 border-t border-[var(--theme-border)]">
+              <AoccFilterGrid
+                title="Status:"
+                icon={<Filter className="w-3.5 h-3.5 text-blue-500" />}
+                badgeTitle="Filter departures by flight status (multi-select supported)"
+                items={availableStatuses.map((st) => ({
+                  id: st,
+                  label: st,
+                  count: statusCounts[st] || 0,
+                  title: `Toggle Status: ${st} (${statusCounts[st] || 0} flights)`,
+                }))}
+                selectedIds={selectedStatuses}
+                allCount={activeFlights.length}
+                visibleCount={filteredFlights.length}
+                onSelectAll={handleSelectAllStatuses}
+                onToggleItem={toggleStatus}
+                columnsClassName="grid-cols-2 lg:grid-cols-3"
+                accentTone="blue"
+              />
             </div>
           )}
 
@@ -1279,7 +1210,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                 <th className="py-2 px-2 w-[45px] text-center">Terminal</th>
               )}
               {showAutoPlacardWidget && (
-                <th className="py-2 px-2 text-center font-mono font-bold text-amber-500 min-w-[380px]">Auto Placard (Load Flt 1-8)</th>
+                <th className="py-2 px-2 text-center font-mono font-bold text-amber-500 min-w-[190px]">Auto Placard (1–8)</th>
               )}
               {!isAoccOverview && (
                 <th className="py-2 px-1.5 w-[30px] text-center"></th>
@@ -1731,7 +1662,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
 
                   {showAutoPlacardWidget && (
                     <td className="py-2 px-2 whitespace-nowrap">
-                      <div className="flex items-center gap-1 justify-center flex-wrap">
+                      <div className="grid grid-cols-8 gap-1 w-[188px] mx-auto">
                         {[0, 1, 2, 3, 4, 5, 6, 7].map((slotIdx) => {
                           const slotNum = slotIdx + 1;
                           const addedSlots = getAddedSlotIndices(flight);
@@ -1755,9 +1686,14 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                                 e.stopPropagation();
                                 handleApplyFlightToSlot(flight, slotIdx);
                               }}
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition-all cursor-pointer border ${
+                              aria-label={
                                 isLoadedInThisSlot
-                                  ? 'bg-amber-400 text-[var(--theme-on-warning)] font-black border-amber-300 shadow-md ring-1 ring-amber-400'
+                                  ? `Loaded in Slot ${slotNum} (click to unload)`
+                                  : `Load flight into Slot ${slotNum}`
+                              }
+                              className={`h-5 px-0.5 rounded text-[10px] font-mono font-bold transition-colors cursor-pointer border text-center ${
+                                isLoadedInThisSlot
+                                  ? 'bg-amber-400 text-[var(--theme-on-warning)] font-black border-amber-300 ring-1 ring-amber-400'
                                   : `bg-[var(--theme-surface)] ${slotBtnStyles}`
                               }`}
                               title={
@@ -1766,7 +1702,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                                   : `Load flight into Slot ${slotNum}`
                               }
                             >
-                              {isLoadedInThisSlot ? `✓ Flt ${slotNum}` : `Load Flt ${slotNum}`}
+                              {isLoadedInThisSlot ? `✓${slotNum}` : `${slotNum}`}
                             </button>
                           );
                         })}
