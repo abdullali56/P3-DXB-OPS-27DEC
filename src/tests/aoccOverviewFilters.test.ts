@@ -228,8 +228,10 @@ assert(
   'ArrivalsPanel AOCC Overview Arrival Area branch uses fixed grid-cols-2 lg:grid-cols-4 with zero overflow-x-auto'
 );
 assert(
-  arrivalsStandaloneBranch.includes('overflow-x-auto'),
-  'ArrivalsPanel standalone Arrival Area branch preserves original horizontal scroll layout untouched'
+  !arrivalsStandaloneBranch.includes('overflow-x-auto') &&
+    arrivalsStandaloneBranch.includes('grid-cols-2 lg:grid-cols-4') &&
+    arrivalsStandaloneBranch.includes('STANDALONE_ARRIVAL_AREA_ORDER'),
+  'ArrivalsPanel standalone Arrival Area branch uses a fixed 2/4-column pair grid with zero overflow-x-auto'
 );
 
 const arrivalsStatusSection = arrivalsSrc.split('{/* Row 2: Status Filter')[1]?.split('{/* Quick Terminal 3 Gate Buffer')[0] || '';

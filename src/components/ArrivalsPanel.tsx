@@ -81,6 +81,21 @@ export const ALL_SELECTABLE_ARRIVAL_AREAS: SelectableArrivalArea[] = [
   'Unmapped',
 ];
 
+// Standalone Arrivals Feed pair order (ALL is the first cell of the grid):
+// ALL+Alpha | Juliet+H1 | Golf+Remote | Charlie CC+Charlie CA | Concourse D+Concourse F | Unmapped
+export const STANDALONE_ARRIVAL_AREA_ORDER: SelectableArrivalArea[] = [
+  'Alpha',
+  'Juliet',
+  'H1',
+  'Golf',
+  'Remote',
+  'Charlie CC',
+  'Charlie CA',
+  'Concourse D',
+  'Concourse F',
+  'Unmapped',
+];
+
 // AOCC Overview grid order: Row 1 [ALL, Alpha, Golf, Remote], Row 2 [H1, Juliet, Charlie CC, Charlie CA], Row 3 [Concourse D, Concourse F, Unmapped]
 export const AOCC_ARRIVAL_AREA_GRID_ORDER: SelectableArrivalArea[] = [
   'Alpha',
@@ -594,7 +609,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="flex flex-col gap-2">
               <span
                 className="text-[11px] font-mono font-bold uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 shadow-sm w-fit text-emerald-500 bg-emerald-500/10 border-emerald-500/30"
                 title="Filter arrivals by apron parking area (multi-select supported)"
@@ -602,12 +617,13 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                 <MapPin className="w-3.5 h-3.5 text-emerald-500" />
                 <span>Arrival Area:</span>
               </span>
-              <div className="flex items-center gap-1.5 p-1 rounded-lg border shadow-sm bg-[var(--theme-toolbar)] border-[var(--theme-border)] overflow-x-auto scrollbar-thin max-w-full min-w-0">
+              {/* Pair grid: 2 buttons per row on small screens, 4 on wide screens (two pairs side by side) */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 p-1 rounded-lg border shadow-sm bg-[var(--theme-toolbar)] border-[var(--theme-border)] w-full">
                 {/* ALL Button: Click ALL clears custom selection and displays all flights */}
                 <button
                   type="button"
                   onClick={handleSelectAllAreas}
-                  className={`flight-feed-interactive px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap select-none ${
+                  className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-between gap-1.5 min-w-0 select-none ${
                     selectedAreas.length === 0
                       ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-sm border border-emerald-500'
                       : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'
@@ -618,14 +634,16 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                       : `Click ALL to clear custom area selection and show all ${activeFlights.length} flights`
                   }
                 >
-                  {selectedAreas.length === 0 ? (
-                    <CheckSquare className="w-3.5 h-3.5 text-white shrink-0" />
-                  ) : (
-                    <Square className="w-3.5 h-3.5 text-[var(--theme-text-secondary)] shrink-0 opacity-70" />
-                  )}
-                  <span className={selectedAreas.length === 0 ? 'text-white font-bold' : ''}>ALL</span>
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    {selectedAreas.length === 0 ? (
+                      <CheckSquare className="w-3.5 h-3.5 text-white shrink-0" />
+                    ) : (
+                      <Square className="w-3.5 h-3.5 text-[var(--theme-text-secondary)] shrink-0 opacity-70" />
+                    )}
+                    <span className={`truncate ${selectedAreas.length === 0 ? 'text-white font-bold' : ''}`}>ALL</span>
+                  </span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono shrink-0 ${
                       selectedAreas.length === 0
                         ? 'bg-white/20 text-white font-bold'
                         : 'bg-[var(--theme-badge-bg)] text-[var(--theme-text-secondary)] font-medium'
@@ -635,8 +653,8 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                   </span>
                 </button>
 
-                {/* Individual Area Toggle Buttons: Alpha, Golf, H1, Juliet, Charlie, Remote, Unmapped */}
-                {ALL_SELECTABLE_ARRIVAL_AREAS.map((area) => {
+                {/* Area pairs: Alpha, Juliet, H1, Golf, Remote, Charlie CC, Charlie CA, Concourse D, Concourse F, Unmapped */}
+                {STANDALONE_ARRIVAL_AREA_ORDER.map((area) => {
                   const isSelected = selectedAreas.includes(area);
                   const count = areaCounts[area] || 0;
                   return (
@@ -644,21 +662,23 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                       key={area}
                       type="button"
                       onClick={() => toggleArea(area)}
-                      className={`flight-feed-interactive px-2.5 py-1 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap select-none ${
+                      className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-between gap-1.5 min-w-0 select-none ${
                         isSelected
                           ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-sm border border-emerald-500'
                           : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'
                       }`}
                       title={arrivalAreaButtonTitle(area, count, isSelected)}
                     >
-                      {isSelected ? (
-                        <CheckSquare className="w-3.5 h-3.5 text-white shrink-0" />
-                      ) : (
-                        <Square className="w-3.5 h-3.5 text-[var(--theme-text-secondary)] shrink-0 opacity-70" />
-                      )}
-                      <span className={isSelected ? 'text-white font-bold' : ''}>{ARRIVAL_AREA_LABELS[area]}</span>
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        {isSelected ? (
+                          <CheckSquare className="w-3.5 h-3.5 text-white shrink-0" />
+                        ) : (
+                          <Square className="w-3.5 h-3.5 text-[var(--theme-text-secondary)] shrink-0 opacity-70" />
+                        )}
+                        <span className={`truncate ${isSelected ? 'text-white font-bold' : ''}`}>{ARRIVAL_AREA_LABELS[area]}</span>
+                      </span>
                       <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono shrink-0 ${
                           isSelected
                             ? 'bg-white/20 text-white font-bold'
                             : 'bg-[var(--theme-badge-bg)] text-[var(--theme-text-secondary)] font-medium'
@@ -669,31 +689,31 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                     </button>
                   );
                 })}
+              </div>
 
-                {/* Total Visible Counter Indicator */}
-                <div
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-bold shrink-0 whitespace-nowrap ${
+              {/* Total Visible Counter Indicator (below the grid) */}
+              <div
+                className={`mt-1 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-bold shrink-0 whitespace-nowrap w-fit ${
+                  selectedAreas.length > 0
+                    ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-400'
+                    : 'text-[var(--theme-text-secondary)]'
+                }`}
+                title={
+                  selectedAreas.length > 0
+                    ? `Total visible arrivals across [${selectedAreas.join(' + ')}]: ${filteredFlights.length} flights`
+                    : `Total visible arrivals: ${filteredFlights.length} flights`
+                }
+              >
+                <span className="uppercase tracking-wider">Total Visible:</span>
+                <span
+                  className={`px-1.5 py-0.2 rounded-full font-mono font-black text-[11px] ${
                     selectedAreas.length > 0
-                      ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-400'
-                      : 'text-[var(--theme-text-secondary)]'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'bg-[var(--theme-card)] text-[var(--theme-text)] border border-[var(--theme-border)]'
                   }`}
-                  title={
-                    selectedAreas.length > 0
-                      ? `Total visible arrivals across [${selectedAreas.join(' + ')}]: ${filteredFlights.length} flights`
-                      : `Total visible arrivals: ${filteredFlights.length} flights`
-                  }
                 >
-                  <span className="uppercase tracking-wider">Total Visible:</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full font-mono font-black text-[11px] ${
-                      selectedAreas.length > 0
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-[var(--theme-card)] text-[var(--theme-text)] border border-[var(--theme-border)]'
-                    }`}
-                  >
-                    {filteredFlights.length}
-                  </span>
-                </div>
+                  {filteredFlights.length}
+                </span>
               </div>
             </div>
           )}

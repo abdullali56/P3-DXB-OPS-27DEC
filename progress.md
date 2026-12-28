@@ -33,6 +33,12 @@
 - Runtime (Playwright, mocked feed while upstream returned 500): AOCC Overview CC=2, CA=2, badges Charlie CC/Charlie CA, no grid overflow (664/664); Arrivals Feed CC/CA filter same; legacy saved `['Alpha','Charlie']` migrated to Alpha + CC + CA.
 - Runtime (live feed, after upstream recovered): AOCC Overview ALL 206, CHARLIE CC 20, CHARLIE CA 10; selected CC rows all show Charlie CC badge; selected CA rows all show Charlie CA badge; 0 unexpected.
 
+## Session 5 (2026-12-28) — Arrivals Feed Arrival Area pair grid
+- `ArrivalsPanel.tsx`: standalone Arrivals Feed Arrival Area filter now uses `grid-cols-2 lg:grid-cols-4` with `STANDALONE_ARRIVAL_AREA_ORDER`: ALL+Alpha, Juliet+H1, Golf+Remote, Charlie CC+Charlie CA, Concourse D+Concourse F, Unmapped. Total Visible sits below the grid. No horizontal scroll. AOCC Overview unchanged.
+- Test `aoccOverviewFilters.test.ts`: standalone branch assertion updated to the pair grid.
+- Checks: `aoccOverviewFilters`, `charlieSubArea`, `multiAreaFilter`, `test:compliance` (8/8), `tsc`, `build` — pass.
+- Runtime (Playwright, live feed): 1440 px shows 4 buttons per row in the requested pair order (scrollWidth 1340 = clientWidth 1340); 390 px shows 2 per row (342 = 342); Total Visible below grid on both; toggle check CC 20 / CA 10; AOCC Overview order unchanged.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass
