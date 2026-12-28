@@ -241,8 +241,10 @@ assert(
   'ArrivalsPanel AOCC Overview Status branch uses AoccFilterGrid with grid-cols-2 lg:grid-cols-3 and zero overflow-x-auto'
 );
 assert(
-  !arrivalsStatusStandalone.includes('<AoccFilterGrid') && arrivalsStatusStandalone.includes('flex-wrap'),
-  'ArrivalsPanel standalone Status branch preserves original inline flex-wrap layout untouched'
+  arrivalsStatusStandalone.includes('<AoccFilterGrid') &&
+    arrivalsStatusStandalone.includes('grid-cols-2 lg:grid-cols-3') &&
+    !arrivalsStatusStandalone.includes('overflow-x-auto'),
+  'ArrivalsPanel standalone Status branch uses AoccFilterGrid with grid-cols-2 lg:grid-cols-3 and zero overflow-x-auto'
 );
 
 const departuresConcourseBlock = (departuresSrc.split('{isAoccOverview ? (')[1] || '').split('{/* Status Filter')[0];

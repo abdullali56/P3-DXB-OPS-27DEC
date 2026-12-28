@@ -39,6 +39,12 @@
 - Checks: `aoccOverviewFilters`, `charlieSubArea`, `multiAreaFilter`, `test:compliance` (8/8), `tsc`, `build` — pass.
 - Runtime (Playwright, live feed): 1440 px shows 4 buttons per row in the requested pair order (scrollWidth 1340 = clientWidth 1340); 390 px shows 2 per row (342 = 342); Total Visible below grid on both; toggle check CC 20 / CA 10; AOCC Overview order unchanged.
 
+## Session 6 (2026-12-28) — Arrivals Feed Status grid
+- `ArrivalsPanel.tsx`: standalone Arrivals Feed Status filter now uses `AoccFilterGrid` (same card grid, hover style, counts and multi-select as AOCC Overview). Old inline Status row removed. Arrival Area pair grid, Total Visible and T3 controls unchanged.
+- Test `aoccOverviewFilters.test.ts`: standalone Status assertion updated to AoccFilterGrid.
+- Checks: `aoccOverviewFilters`, `charlieSubArea`, `multiAreaFilter`, `test:compliance` (8/8), `tsc`, `build` — pass.
+- Runtime (Playwright, live feed): Arrivals Feed Status shows 3 columns at 1440 px and 2 at 390 px, no overflow (1340=1340, 342=342). Hover changes card background (rgb(21,27,35) -> rgb(24,43,70)). Multi-select Early 76 + Cancelled 3 = 79 rows; ALL clears (aria-pressed true). AOCC Overview Status grid unchanged.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass

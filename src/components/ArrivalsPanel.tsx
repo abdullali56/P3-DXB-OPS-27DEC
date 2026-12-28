@@ -718,7 +718,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
             </div>
           )}
 
-          {/* Row 2: Status Filter — Fixed Operational Multi-Select Grid on AOCC Overview | Inline Row on Standalone Arrivals Feed */}
+          {/* Row 2: Status Filter — Shared AoccFilterGrid card grid on AOCC Overview and standalone Arrivals Feed */}
           {isAoccOverview ? (
             <div
               data-design-id="arrivals-status-filter"
@@ -747,67 +747,31 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
               />
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-[var(--theme-border)]">
-              <span className="text-[11px] font-mono font-bold uppercase px-2.5 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 shadow-sm w-fit text-emerald-500 bg-emerald-500/10 border-emerald-500/30">
-                <Filter className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Status:</span>
-              </span>
-              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg border shadow-sm bg-[var(--theme-toolbar)] border-[var(--theme-border)]">
-                <button
-                  onClick={handleSelectAllStatuses}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selectedStatuses.length === 0
-                      ? 'bg-emerald-500 text-[var(--theme-on-warning)] font-bold shadow-sm'
-                      : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
-                  }`}
-                  title={`All flight statuses (${activeFlights.length} flights)`}
-                >
-                  <span>ALL</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                      selectedStatuses.length === 0
-                        ? 'bg-[var(--theme-card)] text-emerald-500 font-bold'
-                        : 'bg-[var(--theme-badge-bg)] text-[var(--theme-text-secondary)]'
-                    }`}
-                  >
-                    {activeFlights.length}
-                  </span>
-                </button>
-                {availableStatuses.map((st) => {
-                  const count = statusCounts[st] || 0;
-                  const isEarly = st.toLowerCase() === 'early';
-                  const isSelected = selectedStatuses.some((s) => s.toLowerCase() === st.toLowerCase());
-                  return (
-                    <button
-                      key={st}
-                      onClick={() => setSelectedStatuses([st])}
-                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
-                        isSelected
-                          ? isEarly
-                            ? 'bg-emerald-400 text-[var(--theme-on-warning)] font-black shadow-sm ring-1 ring-emerald-300'
-                            : 'bg-emerald-500 text-[var(--theme-on-warning)] font-bold shadow-sm'
-                          : isEarly
-                          ? 'text-emerald-500 border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20'
-                          : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
-                      }`}
-                      title={`Filter by ${st} (${count} flights)`}
-                    >
-                      <span>{st}</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                          isSelected
-                            ? 'bg-[var(--theme-card)] text-emerald-500 font-bold'
-                            : isEarly
-                            ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 font-bold'
-                            : 'bg-[var(--theme-badge-bg)] text-[var(--theme-text-secondary)]'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div
+              data-design-id="arrivals-status-filter"
+              data-design-name="Status Filter Card"
+              data-design-type="Card"
+              data-design-path="DXB OPS → Arrivals Module → Arrivals Live Feed → Status Filter Card"
+              className="pt-2 border-t border-[var(--theme-border)]"
+            >
+              <AoccFilterGrid
+                title="Status"
+                icon={<Filter className="w-3.5 h-3.5 text-emerald-500" />}
+                badgeTitle="Filter arrivals by flight status (multi-select supported)"
+                items={availableStatuses.map((st) => ({
+                  id: st,
+                  label: st,
+                  count: statusCounts[st] || 0,
+                  title: `Toggle Status: ${st} (${statusCounts[st] || 0} flights)`,
+                }))}
+                selectedIds={selectedStatuses}
+                allCount={activeFlights.length}
+                visibleCount={filteredFlights.length}
+                onSelectAll={handleSelectAllStatuses}
+                onToggleItem={toggleStatus}
+                columnsClassName="grid-cols-2 lg:grid-cols-3"
+                accentTone="emerald"
+              />
             </div>
           )}
 
