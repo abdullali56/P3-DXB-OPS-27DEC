@@ -27,7 +27,8 @@
     "test:placard-guide": "tsx src/tests/placardGuide.test.ts",
     "test:spreadsheet": "tsx src/tests/spreadsheetAndNotebook.test.ts",
     "test:flight-lookup": "tsx src/tests/flightLookupValidation.test.ts",
-    "test:action-plan-area": "tsx src/tests/actionPlanArrivalAreaFilter.test.ts"
+    "test:action-plan-area": "tsx src/tests/actionPlanArrivalAreaFilter.test.ts",
+    "test:charlie": "tsx src/tests/charlieSubArea.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

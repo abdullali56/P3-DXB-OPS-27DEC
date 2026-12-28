@@ -25,6 +25,14 @@
 - Live UI check: Paging Placard inbound 236 preview shows `I/B EK236/ORD` / `ARR A11` (current live shift).
 - Checks: `tsc`, `placardInboundAndManualDest`, `build` pass; live preview verified.
 
+## Session 4 (2026-12-28) — Charlie CC / CA Arrival Live Feed split
+- Added `src/utils/arrivalSubArea.ts`: exact gate classification from live `StandGateStore.arrivalMappings` (C01-C14 = Charlie CC, C16-C23 = Charlie CA; C12A, C15, C15A excluded). Zero-padding only (C1 = C01); suffixes kept (C12A != C12).
+- `ArrivalsPanel.tsx`: replaced Charlie button with Charlie CC and Charlie CA in AOCC Overview and standalone Arrivals Feed. Counts, filtering, sorting and Area badges use the split. Saved `Charlie` pref expands to CC + CA.
+- Tests: `charlieSubArea.test.ts` (new), `aoccOverviewFilters.test.ts`, `multiAreaFilter.test.ts` updated.
+- Checks: `tsc`, `test:compliance` (8/8), `test:remote-stands`, `test:placard`, `test:placard-guide` (50/50), `test:itt` (75/75), `test:flight-lookup`, `build` — pass.
+- Runtime (Playwright, mocked feed while upstream returned 500): AOCC Overview CC=2, CA=2, badges Charlie CC/Charlie CA, no grid overflow (664/664); Arrivals Feed CC/CA filter same; legacy saved `['Alpha','Charlie']` migrated to Alpha + CC + CA.
+- Runtime (live feed, after upstream recovered): AOCC Overview ALL 206, CHARLIE CC 20, CHARLIE CA 10; selected CC rows all show Charlie CC badge; selected CA rows all show Charlie CA badge; 0 unexpected.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/aoccOverviewFilters.test.ts` — pass

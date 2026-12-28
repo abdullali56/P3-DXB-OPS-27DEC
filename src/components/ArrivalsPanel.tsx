@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrivalArea, DxbRawFlight, ShiftType } from '../types/flight';
 import { ActiveViewFilterContext, compareFlightCountdown, getActualArrivalTime, getCountdownTierStyle, getFlightAfterShiftStatus, getFlightCountdown, getFlightOutOfViewReasons, getGateDisplay, getInboundArrivalClockBreakdown, getScheduledArrivalTime, getTerminalDisplay, parseDxbFlightDateTime, formatCustomCountdown, filterCompletedFlights, formatFlightStatusDisplay, getFlightGateConflict, sortFlightsByCountdown, cleanGateOrStand, isFlightEarly, getEarlyMinutes, formatFlightNumber } from '../utils/flightUtils';
 import { resolveArrivalMapping } from '../utils/standGateMapping';
+import { normalizeSelectedArrivalAreas, resolveArrivalDisplayArea, type ArrivalDisplayArea } from '../utils/arrivalSubArea';
 import { getFlightGateChangeIndicator, type GateChangeIndicatorLookup } from '../utils/gateChangeIndicators';
 import { GateChangedDot } from './GateChangedDot';
 import { StandGateStore, useStandGateStore } from '../utils/standGateStore';
@@ -41,8 +42,9 @@ interface ArrivalsPanelProps {
   activeSearchContext?: ActiveViewFilterContext;
 }
 
-export type SelectableArrivalArea = ArrivalArea | 'Unmapped';
+export type SelectableArrivalArea = ArrivalDisplayArea;
 // Arrival Area buttons with display label. Internal value for F stays 'Concourse F'.
+// Charlie is split into Charlie CC (C01-C14) and Charlie CA (C16-C23) in the feed.
 // Terminal 1 / Terminal 2 only in tooltip help text, as in Departures.
 export const ARRIVAL_AREA_LABELS: Record<SelectableArrivalArea, string> = {
   Alpha: 'Alpha',
@@ -50,6 +52,8 @@ export const ARRIVAL_AREA_LABELS: Record<SelectableArrivalArea, string> = {
   H1: 'H1',
   Juliet: 'Juliet',
   Charlie: 'Charlie',
+  'Charlie CC': 'Charlie CC',
+  'Charlie CA': 'Charlie CA',
   Remote: 'Remote',
   'Concourse D': 'Concourse D',
   'Concourse F': 'Concourse F',
@@ -69,21 +73,23 @@ export const ALL_SELECTABLE_ARRIVAL_AREAS: SelectableArrivalArea[] = [
   'Golf',
   'H1',
   'Juliet',
-  'Charlie',
+  'Charlie CC',
+  'Charlie CA',
   'Remote',
   'Concourse D',
   'Concourse F',
   'Unmapped',
 ];
 
-// AOCC Overview grid order: Row 1 [ALL, Alpha, Golf, Remote], Row 2 [H1, Juliet, Charlie, Concourse D], Row 3 [Concourse F, Unmapped]
+// AOCC Overview grid order: Row 1 [ALL, Alpha, Golf, Remote], Row 2 [H1, Juliet, Charlie CC, Charlie CA], Row 3 [Concourse D, Concourse F, Unmapped]
 export const AOCC_ARRIVAL_AREA_GRID_ORDER: SelectableArrivalArea[] = [
   'Alpha',
   'Golf',
   'Remote',
   'H1',
   'Juliet',
-  'Charlie',
+  'Charlie CC',
+  'Charlie CA',
   'Concourse D',
   'Concourse F',
   'Unmapped',
@@ -128,18 +134,34 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
   const [notesOpen, setNotesOpen] = useState<boolean>(() => { try { const v = localStorage.getItem('dxb_arrivals_notes_open'); return v === null ? true : v === '1'; } catch { return true; } });
   const toggleNotes = () => setNotesOpen((v) => { const n = !v; try { localStorage.setItem('dxb_arrivals_notes_open', n ? '1' : '0'); } catch {} return n; });
 
+  // Expand a saved legacy 'Charlie' selection into Charlie CC + Charlie CA.
+  const migrateSelectedAreas = (rawAreas: unknown, persist: boolean): SelectableArrivalArea[] => {
+    if (!Array.isArray(rawAreas)) return [];
+    const normalized = normalizeSelectedArrivalAreas(rawAreas as string[]);
+    const hadLegacyCharlie = (rawAreas as string[]).includes('Charlie');
+    if (persist && hadLegacyCharlie) {
+      UserPreferencesStore.setSelectedArrivalAreas(normalized, userId);
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(`dxb_arrivals_areas_${userId || 'guest'}`, JSON.stringify(normalized));
+        }
+      } catch {}
+    }
+    return normalized;
+  };
+
   // Multi-Area Selection State: empty array represents ALL areas visible
   const [selectedAreas, setSelectedAreas] = useState<SelectableArrivalArea[]>(() => {
     try {
-      const persisted = UserPreferencesStore.getSelectedArrivalAreas(userId) as SelectableArrivalArea[];
+      const persisted = UserPreferencesStore.getSelectedArrivalAreas(userId);
       if (Array.isArray(persisted) && persisted.length > 0) {
-        return persisted;
+        return migrateSelectedAreas(persisted, true);
       }
       if (typeof sessionStorage !== 'undefined') {
         const sessionSaved = sessionStorage.getItem(`dxb_arrivals_areas_${userId || 'guest'}`);
         if (sessionSaved) {
           const parsed = JSON.parse(sessionSaved);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) return migrateSelectedAreas(parsed, false);
         }
       }
     } catch {}
@@ -148,8 +170,8 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
 
   // Re-sync selected areas when active user session changes
   useEffect(() => {
-    const persisted = UserPreferencesStore.getSelectedArrivalAreas(userId) as SelectableArrivalArea[];
-    setSelectedAreas(persisted);
+    const persisted = UserPreferencesStore.getSelectedArrivalAreas(userId);
+    setSelectedAreas(migrateSelectedAreas(persisted, true));
   }, [userId]);
 
   const toggleArea = (area: SelectableArrivalArea) => {
@@ -261,14 +283,15 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
       H1: 0,
       Juliet: 0,
       Charlie: 0,
+      'Charlie CC': 0,
+      'Charlie CA': 0,
       Remote: 0,
       'Concourse D': 0,
       'Concourse F': 0,
       Unmapped: 0,
     };
     activeFlights.forEach((f) => {
-      const mapping = resolveArrivalMapping(f.aircraftParkingPosition, f.gateNumber, f.aircraftTerminal);
-      const area = (mapping.arrivalArea || 'Unmapped') as SelectableArrivalArea;
+      const area = resolveArrivalDisplayArea(f).area;
       if (counts[area] !== undefined) {
         counts[area]++;
       } else {
@@ -276,7 +299,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
       }
     });
     return counts;
-  }, [activeFlights]);
+  }, [activeFlights, store.lastUpdated]);
 
   // Filter by Multi-Selected Arrival Areas and Flight Status (including Early arrival filter)
   // Global Search bypasses local area & status filters while keeping the user's selections intact.
@@ -284,8 +307,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
     if (isSearching) return activeFlights;
     return activeFlights.filter((f) => {
       if (selectedAreas.length > 0) {
-        const mapping = resolveArrivalMapping(f.aircraftParkingPosition, f.gateNumber, f.aircraftTerminal);
-        const area = (mapping.arrivalArea || 'Unmapped') as SelectableArrivalArea;
+        const area = resolveArrivalDisplayArea(f).area;
         if (!selectedAreas.includes(area)) {
           return false;
         }
@@ -311,7 +333,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
       }
       return true;
     });
-  }, [activeFlights, selectedAreas, selectedStatuses, isSearching]);
+  }, [activeFlights, selectedAreas, selectedStatuses, isSearching, store.lastUpdated]);
 
   // Sort arrivals accurately - default by less countdown on top
   const sortedFlights = useMemo(() => {
@@ -339,8 +361,8 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
         return sortAsc ? sA.localeCompare(sB) : sB.localeCompare(sA);
       }
       if (sortField === 'area') {
-        const mapA = resolveArrivalMapping(a.aircraftParkingPosition, a.gateNumber, a.aircraftTerminal).arrivalArea || 'ZZZ';
-        const mapB = resolveArrivalMapping(b.aircraftParkingPosition, b.gateNumber, b.aircraftTerminal).arrivalArea || 'ZZZ';
+        const mapA = resolveArrivalDisplayArea(a).area || 'ZZZ';
+        const mapB = resolveArrivalDisplayArea(b).area || 'ZZZ';
         return sortAsc ? mapA.localeCompare(mapB) : mapB.localeCompare(mapA);
       }
       return 0;
@@ -931,6 +953,8 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
               const gate = getGateDisplay(flight);
               const terminal = getTerminalDisplay(flight);
               const mapping = resolveArrivalMapping(flight.aircraftParkingPosition, flight.gateNumber, flight.aircraftTerminal);
+              const displayAreaInfo = resolveArrivalDisplayArea(flight);
+              const displayArea = displayAreaInfo.area;
               const countdown = getFlightCountdown(flight, now);
               const conflict = getFlightGateConflict(flight, allFlights || flights);
               const gateChange = getFlightGateChangeIndicator(gateChangeIndicators, flight);
@@ -1019,9 +1043,12 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                         <div className="mt-1 flex items-center gap-1">
                           {mapping.arrivalArea ? (
                             <div className="flex items-center gap-1">
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold whitespace-nowrap bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
+                              <span
+                                title={displayAreaInfo.reviewRequired ? 'Mapping review: gate is not an authorized Charlie arrival gate' : undefined}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold whitespace-nowrap bg-emerald-500/10 text-emerald-500 border border-emerald-500/30"
+                              >
                                 <MapPin className="w-2.5 h-2.5 shrink-0" />
-                                {mapping.arrivalArea}
+                                {displayArea}
                               </span>
                               {onQuickMap && (
                                 <button
@@ -1295,6 +1322,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
           const sched = getScheduledArrivalTime(flight);
           const terminal = getTerminalDisplay(flight);
           const mapping = resolveArrivalMapping(flight.aircraftParkingPosition, flight.gateNumber, flight.aircraftTerminal);
+          const displayAreaInfo = resolveArrivalDisplayArea(flight);
           const countdown = getFlightCountdown(flight, now);
           const conflict = getFlightGateConflict(flight, allFlights || flights);
           const gateChange = getFlightGateChangeIndicator(gateChangeIndicators, flight);
@@ -1579,7 +1607,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                     fontScale === 'sm' ? 'text-[10px]' : fontScale === 'lg' ? 'text-sm font-black' : 'text-xs'
                   }`}>
                     <MapPin className={fontScale === 'sm' ? 'w-2.5 h-2.5 shrink-0' : fontScale === 'lg' ? 'w-3.5 h-3.5 shrink-0' : 'w-3 h-3 shrink-0'} />
-                    <span>{mapping.arrivalArea || 'Unmapped'}</span>
+                    <span title={displayAreaInfo.reviewRequired ? 'Mapping review: gate is not an authorized Charlie arrival gate' : undefined}>{displayAreaInfo.area || 'Unmapped'}</span>
                   </div>
                   <div className={`text-[var(--theme-text-secondary)] ${
                     fontScale === 'sm' ? 'text-[9px]' : fontScale === 'lg' ? 'text-xs font-semibold' : 'text-[10px]'

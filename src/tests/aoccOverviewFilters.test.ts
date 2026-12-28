@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { DepartureConcourse, DxbRawFlight } from '../types/flight';
 import { resolveArrivalMapping, resolveDepartureMapping } from '../utils/standGateMapping';
+import { resolveArrivalDisplayArea } from '../utils/arrivalSubArea';
 import { AOCC_ARRIVAL_AREA_GRID_ORDER, SelectableArrivalArea } from '../components/ArrivalsPanel';
 import { AOCC_DEPARTURE_CONCOURSE_GRID_ORDER } from '../components/DeparturesPanel';
 
@@ -23,25 +24,26 @@ console.log('\n======================================================');
 console.log('DXB OPS — AOCC OVERVIEW FILTER LAYOUT & LOGIC TESTS');
 console.log('======================================================\n');
 
-// 1. Validate AOCC Overview Arrival Area Grid Order (4 cols x 3 rows, ALL + 9 buttons)
+// 1. Validate AOCC Overview Arrival Area Grid Order (4 cols, ALL + 10 buttons)
 // Row 1: ALL, ALPHA, GOLF, REMOTE
-// Row 2: H1, JULIET, CHARLIE, CONCOURSE D
-// Row 3: CONCOURSE F, UNMAPPED
+// Row 2: H1, JULIET, CHARLIE CC, CHARLIE CA
+// Row 3: CONCOURSE D, CONCOURSE F, UNMAPPED
 const expectedArrivalGridOrder: SelectableArrivalArea[] = [
   'Alpha',
   'Golf',
   'Remote',
   'H1',
   'Juliet',
-  'Charlie',
+  'Charlie CC',
+  'Charlie CA',
   'Concourse D',
   'Concourse F',
   'Unmapped',
 ];
 assert(
-  AOCC_ARRIVAL_AREA_GRID_ORDER.length === 9 &&
+  AOCC_ARRIVAL_AREA_GRID_ORDER.length === 10 &&
     AOCC_ARRIVAL_AREA_GRID_ORDER.every((area, idx) => area === expectedArrivalGridOrder[idx]),
-  `Arrivals AOCC grid order matches Row 1 (ALL, Alpha, Golf, Remote) + Row 2 (H1, Juliet, Charlie, Concourse D) + Row 3 (Concourse F, Unmapped): [${AOCC_ARRIVAL_AREA_GRID_ORDER.join(', ')}]`
+  `Arrivals AOCC grid order matches Row 1 (ALL, Alpha, Golf, Remote) + Row 2 (H1, Juliet, Charlie CC, Charlie CA) + Row 3 (Concourse D, Concourse F, Unmapped): [${AOCC_ARRIVAL_AREA_GRID_ORDER.join(', ')}]`
 );
 
 // 2. Validate AOCC Overview Departure Concourse Grid Order (2 cols)
@@ -84,7 +86,8 @@ const mockArrivals: DxbRawFlight[] = [
   createArrivalFlight('EK003', 'G01', ''), // Remote
   createArrivalFlight('EK004', 'F19', 'B15'), // H1
   createArrivalFlight('EK005', 'B23', 'B24'), // Juliet
-  createArrivalFlight('EK006', 'F02', 'C01'), // Charlie
+  createArrivalFlight('EK006', 'F02', 'C01'), // Charlie CC
+  createArrivalFlight('EK012', 'B09', 'C16'), // Charlie CA
   createArrivalFlight('EK007', 'ZZZ99', 'Z99'), // Unmapped
   createArrivalFlight('EK008', 'J02', 'D08'), // Concourse D (Terminal 1)
   createArrivalFlight('EK009', 'J03', 'F04'), // Concourse F (Terminal 2) by gate fallback
@@ -95,18 +98,28 @@ const mockArrivals: DxbRawFlight[] = [
 function filterArrivals(flights: DxbRawFlight[], selectedAreas: SelectableArrivalArea[]): DxbRawFlight[] {
   return flights.filter((f) => {
     if (selectedAreas.length === 0) return true;
-    const mapping = resolveArrivalMapping(f.aircraftParkingPosition, f.gateNumber, f.aircraftTerminal);
-    const resolvedArea: SelectableArrivalArea =
-      !mapping.arrivalArea || (mapping.arrivalArea as string) === 'Unmapped'
-        ? 'Unmapped'
-        : (mapping.arrivalArea as SelectableArrivalArea);
+    const resolvedArea = resolveArrivalDisplayArea(f).area;
     return selectedAreas.includes(resolvedArea);
   });
 }
 
 assert(
-  filterArrivals(mockArrivals, []).length === 11,
-  'Arrivals ALL (empty selectedAreas) returns all 11 flights'
+  filterArrivals(mockArrivals, []).length === 12,
+  'Arrivals ALL (empty selectedAreas) returns all 12 flights'
+);
+assert(
+  filterArrivals(mockArrivals, ['Charlie CC']).length === 1 &&
+    filterArrivals(mockArrivals, ['Charlie CC'])[0].flightNumber === 'EK006',
+  'Arrivals single-select [Charlie CC] returns EK006 (C01)'
+);
+assert(
+  filterArrivals(mockArrivals, ['Charlie CA']).length === 1 &&
+    filterArrivals(mockArrivals, ['Charlie CA'])[0].flightNumber === 'EK012',
+  'Arrivals single-select [Charlie CA] returns EK012 (C16)'
+);
+assert(
+  filterArrivals(mockArrivals, ['Charlie CC', 'Charlie CA']).length === 2,
+  'Arrivals multi-select [Charlie CC + Charlie CA] returns both Charlie flights'
 );
 assert(
   filterArrivals(mockArrivals, ['Alpha', 'Remote', 'Unmapped']).length === 3,
