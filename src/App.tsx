@@ -1200,7 +1200,7 @@ function AppWorkspaceContent() {
         airlineFilter={airlineFilter}
         terminalFilter={terminalFilter}
         shiftFilter={shiftFilter}
-        compactInline={activeTab === 'all' || activeTab === 'arrivals' || activeTab === 'departures' || activeTab === 'action_plan'}
+        compactInline
       />
     </div>
   );

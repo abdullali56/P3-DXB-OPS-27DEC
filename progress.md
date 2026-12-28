@@ -78,6 +78,13 @@
 - Tests: new `src/tests/connectionAlertCenter.test.ts` (37 assertions). Checks: test pass, `test:compliance` 8/8, `tsc`, `build` pass.
 - Runtime (Playwright, live feed, 36 alerts): 1440 px overflow 0, no scale/shadow hover classes, header 167 px, countdown chips shown. Toggle off → chips 0 → reload → still off → Excel has no Countdown column (36 rows); toggle on → chips 36. PDF `%PDF-` 99,968 bytes. Filter Outbound + Critical → Showing 5 of 5, Excel 5 rows with Countdown. Search ZZZZ999 → Showing 0 of 0, PDF 6,011 bytes `%PDF-`. 390 px: 3 equal direction buttons (109 px each), cards 36, overflow 0. 1280 px overflow 0. Console errors 0.
 
+## Session 12 (2026-12-28) — Gate Change Monitor compact banner on every tab
+- Cause: `App.tsx` passed `compactInline` only for Overview, Arrivals, Departures and Action Plan. Alerts, Follow-Up & ECC, Control Settings and Chat got the large two-card grid with extra bottom padding.
+- Fix: `App.tsx` now always passes `compactInline` to `GateChangeMonitor`, so every tab shows the same one-row banner as the Action Plan page.
+- Test: `flightGateChangeHistory.test.ts` checks `App.tsx` uses the compact banner with no per-tab condition.
+- Checks: `flightGateChangeHistory`, `connectionAlertCenter`, `tsc`, `build` pass.
+- Runtime (Playwright, 33 pending gate changes): Action Plan, Alerts, Follow-Up, Control Settings and Overview all show the 56 px compact banner (0 big cards, overflow 0). 390 px Alerts: banner 154 px, overflow 0, console errors 0.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/connectionAlertCenter.test.ts` — pass (37/37)

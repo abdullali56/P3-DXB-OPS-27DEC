@@ -173,6 +173,11 @@ assert(
   monitorSrc.includes('resolveGateChangeDetails'),
   'Gate Change Monitor history also resolves gate details for stand-only changes'
 );
+const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf-8').replace(/\r\n/g, '\n');
+assert(
+  /<GateChangeMonitor[\s\S]*?\bcompactInline\b/.test(appSrc) && !appSrc.includes("compactInline={activeTab ==="),
+  'Gate Change Monitor uses the compact inline banner on every tab, including Alerts, Follow-Up and Settings'
+);
 assert(
   tabSrc.includes('Loading gate change history') &&
     tabSrc.includes('No gate or stand changes recorded today for this flight') &&
