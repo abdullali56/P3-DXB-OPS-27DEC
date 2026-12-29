@@ -106,6 +106,23 @@
 - New `src/tests/headerLayoutImprovement.test.ts` (20 assertions). Checks: `tsc`, new test 20/20, `test:compliance` 8/8, `build`, `headerNavigationLayout`, `flightGateChangeHistory` pass.
 - Runtime (Playwright, Edge): header height 73 -> 63 px at 1024, 1100, 1280, 1440, 1560; status pill one line 27 px; overflow 0 and clipped buttons 0 at 390, 640, 900, 1024, 1100, 1280, 1440, 1560. Simulated install button at 1024 with status `Disconnected`: header 63 px, free space 24 px, fits. At 1560 with install: refresh, SHIFT pill, `#cycle`, and `Install App` text all visible, free space 196 px. 390 and 900 unchanged (55 and 124 px).
 
+## Session 16 (2026-12-29) — Action Plan Excel Drag & Drop: inspected files, design + plan ready
+- Checked the 5 attached 29 Dec workbooks. EK files use the 18-column layout (one EK-FZ file has 17 columns, no Remarks). FZ files use a 52-column grouped layout with 5 header rows, merged cells, repeated title rows, Date-string connection times (`1899` epoch), truncated status (`MISCON`, `RUSHCON`) and mixed EK/FZ outbound flights.
+- Root cause of the FZ paste problem: `parseRawActionPlanText` maps fixed column positions, so the 52-column FZ paste lands in the wrong fields.
+- Wrote design `docs/superpowers/specs/2026-12-29-action-plan-excel-import-design.md` and plan `docs/superpowers/plans/2026-12-29-action-plan-excel-import.md` (Phase 1, Tasks 1-6; Phase 2 paste follow-up stays in Tasks 7-8, not started).
+- Phase 1 done with the Native option:
+  - Task 1 (`9aab35a`): `src/types/actionPlanImport.ts`, `src/utils/actionPlanWorkbookReader.ts` (ExcelJS only, 10 MB / 5000 row limits, merged-cell header detection, run-start column collapse, required-field ambiguity, reference date).
+  - Task 2 (`361c7b2`): `src/utils/actionPlanExcelParser.ts` (row extraction, inherited inbound flight, gate case, `/dd` dates, 1899 Date connection times, status map, warnings/errors).
+  - Task 3 (`edc1a86`): `src/utils/actionPlanImportPlanner.ts` (shared planner: `mode: 'always'` for paste, `'confirmed'` for Excel; NEW/UPDATE/DUPLICATE/CONFLICT/INVALID; gate derivation on update; export fingerprint), `ECCOperationsService.importActionPlan` now a thin wrapper, `previewActionPlanImport` added.
+  - Task 4 (`f41c35c`): `ECCOperationsService.importActionPlanStagedShared` re-fetches `/api/action-plans`, re-plans, compares `computeImportFingerprint(plan, version)`, and saves with `baseVersion`; stale -> `{ stale: true, snapshot }` with no save; POST 409 maps to stale.
+  - Task 5 (`faf79a7`): `src/components/operations/ActionPlanExcelImport.tsx` (drop zone, Browse, Replace/Clear, progress, sheet picker, mapping panel, counters, preview table, update checkbox, `Import Valid`/`Cancel`/`Clear`, stale refresh). `OperationsFollowUpCenter.tsx` import modal now has `Paste Action Plan` / `Drag & Drop Excel` tabs; paste content unchanged.
+  - Task 6: checks pass (see below). Runtime verified on an isolated server on port 3100 with a copied data dir and production build (`DXB_OPS_DATA_DIR`), so real `src/data/action-plans.json` stayed untouched (ap-v54, empty).
+- Runtime results (Playwright + Edge headless, 23/23 PASS): `.xls` shows `Legacy .xls is not supported. Save as .xlsx and try again.`; EK 18-col preview 3 new -> import `SAVED AND SYNCHRONIZED: 3 new` (ap-v55); re-import same file 0 new / 3 duplicate and `Import Valid` disabled; drag & drop of FZ 52-col workbook previews 2 new -> import ap-v56 with FZ -> EK and FZ -> FZ, gate `C32/C15a`, status `MISCONNECT`, pax 3/7, conn time `01:37`/`00:47`; EK-FZ 17-col previews 1 new and keeps gate `C32/C15a`; second browser context received the records through live sync with no reload; paste tab still imports (`5 new, 1 updated, 1 duplicates prevented`); after server restart API still held 11 records at ap-v58 with the FZ rows; 0 page errors in both sessions.
+- New test file `src/tests/actionPlanExcelImport.test.ts` (85 assertions) covers reader, parser, planner, staged commit, UI tab/source checks, and `ThemeComplianceScanner` (0 violations on the new component and `OperationsFollowUpCenter.tsx`).
+- Temporary scripts, fixture workbooks, and the isolated data copy were deleted after the run.
+- Final checks: `npx tsc --noEmit` pass; `npm run build` pass; `npm run test:compliance` 8/8; `actionPlanExcelImport` 85/85; `eccOperationsTests` pass; `tiActionPlanIntegration` pass; `actionPlanAndEk414Regression` pass.
+- Status: VERIFIED for Phase 1 Tasks 1-6. Phase 2 (paste with shared header detection, plan Tasks 7-8) is NOT DONE.
+
 ## Checks
 - `npx tsc --noEmit` — pass
 - `src/tests/connectionAlertCenter.test.ts` — pass (37/37)
