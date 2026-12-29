@@ -13,11 +13,8 @@ export interface PlacardPrintDiagnostic {
   renderMs: number;
   printRootEmpty: boolean;
   printRootHtmlLength: number;
-  userAgent: string;
-  devicePixelRatio: number;
-  screenSize: string;
-  printMediaActive: boolean;
   timedOut: boolean;
+  userAgent: string;
 }
 
 export class PlacardPrintService {
@@ -146,11 +143,8 @@ export class PlacardPrintService {
         renderMs: 0,
         printRootEmpty: true,
         printRootHtmlLength: 0,
-        userAgent: '',
-        devicePixelRatio: 1,
-        screenSize: '',
-        printMediaActive: false,
         timedOut: true,
+        userAgent: '',
       };
     }
     this.ensurePrintStyles();
@@ -186,38 +180,36 @@ export class PlacardPrintService {
     // Wait for React to render #placard-print-root before opening the print dialog.
     // On some PCs window.print() ran before the print root was ready and produced a blank page.
     const startedAt = Date.now();
-    const waitForPrintRoot = (): Promise<{ empty: boolean; htmlLength: number; timedOut: boolean }> =>
-      new Promise((resolve) => {
-        let timedOut = false;
-        const check = () => {
-          const root = document.getElementById('placard-print-root');
-          const htmlLength = root ? root.innerHTML.trim().length : 0;
-          const empty = htmlLength === 0;
-          if (!empty) {
-            // Give the browser two frames to finish layout and paint.
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve({ empty, htmlLength, timedOut })));
-            return;
-          }
-          if (Date.now() - startedAt > 1500) {
-            timedOut = true;
-            resolve({ empty, htmlLength, timedOut });
-            return;
-          }
-          setTimeout(check, 50);
-        };
-        check();
-      });
+    let printRootHtmlLength = 0;
+    let timedOut = false;
 
-    const result = await waitForPrintRoot();
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        const root = document.getElementById('placard-print-root');
+        printRootHtmlLength = root ? root.innerHTML.trim().length : 0;
+        if (printRootHtmlLength > 0) {
+          // Give the browser two frames to finish layout and paint.
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => resolve());
+          });
+          return;
+        }
+        if (Date.now() - startedAt > 1500) {
+          timedOut = true;
+          resolve();
+          return;
+        }
+        setTimeout(check, 50);
+      };
+      check();
+    });
+
     const diagnostic: PlacardPrintDiagnostic = {
       renderMs: Date.now() - startedAt,
-      printRootEmpty: result.empty,
-      printRootHtmlLength: result.htmlLength,
+      printRootEmpty: printRootHtmlLength === 0,
+      printRootHtmlLength,
+      timedOut,
       userAgent: navigator.userAgent,
-      devicePixelRatio: window.devicePixelRatio || 1,
-      screenSize: `${window.screen.width}x${window.screen.height}`,
-      printMediaActive: window.matchMedia ? window.matchMedia('print').matches : false,
-      timedOut: result.timedOut,
     };
 
     window.print();

@@ -1206,9 +1206,8 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                 <div className="font-bold text-[var(--theme-text)]">Print diagnostic</div>
                 <div>Print root: {printDiagnostic.printRootEmpty ? 'EMPTY' : 'has content'} ({printDiagnostic.printRootHtmlLength} chars){printDiagnostic.timedOut ? ' - timed out' : ''}</div>
                 <div>Render time: {printDiagnostic.renderMs} ms</div>
-                <div>Browser: DPR {printDiagnostic.devicePixelRatio}, screen {printDiagnostic.screenSize}, print media {printDiagnostic.printMediaActive ? 'active' : 'inactive'}</div>
-                <div>Expected print settings: A4 landscape, scale 100%, background graphics on</div>
-                <div className="break-all opacity-80">{printDiagnostic.userAgent}</div>
+                <div>Browser: {printDiagnostic.userAgent}</div>
+                <div>Expected: A4 landscape, scale 100%, background graphics on</div>
               </div>
             )}
           </div>
