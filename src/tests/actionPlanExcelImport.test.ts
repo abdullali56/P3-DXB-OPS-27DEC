@@ -16,6 +16,48 @@ import {
   parseActionPlanSheet,
 } from '../utils/actionPlanExcelParser';
 import { ActionPlanSheet } from '../types/actionPlanImport';
+import { ActionPlanRecord } from '../types/eccOperations';
+import { computeImportFingerprint, planActionPlanImport } from '../utils/actionPlanImportPlanner';
+import { ECCOperationsService } from '../services/eccOperationsService';
+
+function makePlan(overrides: Partial<ActionPlanRecord>): ActionPlanRecord {
+  return {
+    id: 'AP-TEST',
+    inboundFlight: 'EK0222',
+    outboundFlight: 'EK0502',
+    destination: 'BOM',
+    classF: 0,
+    classJ: 2,
+    classW: 0,
+    classY: 9,
+    paxCount: 11,
+    bags: 18,
+    connTime: '01:15',
+    rushPax: 0,
+    specialAssistance: 'CIP',
+    isIttEligible: false,
+    isEscortEligible: false,
+    status: 'VALID',
+    source: 'ACTION_PLAN',
+    date: '2026-12-29',
+    updatedAtGst: '2026-12-29 10:00:00 GST',
+    createdAtGst: '2026-12-29 10:00:00 GST',
+    sta: '12:15/29',
+    etaAta: '12:00/29',
+    inboundBayGate: 'D05/A12',
+    inboundStand: 'D05',
+    inboundGate: 'A12',
+    origin: 'DFW',
+    std: '13:15/29',
+    etdCtd: '13:15/29',
+    outboundBayGate: 'D07/A14',
+    outboundStand: 'D07',
+    outboundGate: 'A14',
+    statusText: 'CONNECT',
+    remarks: '',
+    ...overrides,
+  };
+}
 
 function makeSheet(header: string[], dataRows: CellInput[][]): ActionPlanSheet {
   const grid = [header, ...dataRows.map((row) => row.map((cell) => String(cell ?? '')))];
@@ -351,6 +393,55 @@ async function main() {
   ]);
   const mismatched = parseActionPlanSheet(mismatchedSheet, { referenceDate: '2026-12-29' })[0];
   assert('Leaf total that differs from F+J+W+Y only adds a warning', mismatched.record.paxCount === 3 && mismatched.record.classY === 3 && mismatched.warnings.some((w) => /total/i.test(w)), JSON.stringify(mismatched.warnings));
+
+  // --- Task 3: planner ---
+  const existingPlan = [makePlan({ id: 'AP-1', classF: 0, classJ: 2, classW: 0, classY: 9, paxCount: 11 })];
+  const plan1 = planActionPlanImport(ekStaging, existingPlan, { liveFlights: [], mode: 'confirmed', includeUpdates: false });
+  assert('Unchanged existing connection is DUPLICATE', plan1.items.find((i) => i.existingRecordId === 'AP-1')?.outcome === 'DUPLICATE' && plan1.counts.duplicates === 1, JSON.stringify(plan1.items.map((i) => [i.outcome, i.existingRecordId, i.changedFields, i.reasons])));
+  assert('New connections count as NEW', plan1.counts.new === 2, JSON.stringify(plan1.counts));
+
+  const plan2 = planActionPlanImport(ekStaging, [], { liveFlights: [], mode: 'confirmed', includeUpdates: false });
+  assert('First import plans 3 NEW records', plan2.counts.new === 3 && plan2.nextPlans.length === 3, JSON.stringify(plan2.counts));
+  const again = planActionPlanImport(ekStaging, plan2.nextPlans, { liveFlights: [], mode: 'confirmed', includeUpdates: false });
+  assert('Re-import of same file creates zero new records', again.counts.new === 0 && again.nextPlans.length === plan2.nextPlans.length && again.counts.duplicates === 3, JSON.stringify(again.counts));
+
+  const changed = [{ ...ekStaging[0], record: { ...ekStaging[0].record, classY: 40, paxCount: 40, bags: 44 } }];
+  const noConfirm = planActionPlanImport(changed, plan2.nextPlans, { liveFlights: [], mode: 'confirmed', includeUpdates: false });
+  assert('Changed existing record waits for confirmation', noConfirm.items[0].outcome === 'UPDATE' && noConfirm.counts.updates === 1 && noConfirm.items[0].changedFields.includes('classY') && noConfirm.items[0].changedFields.includes('bags'), JSON.stringify(noConfirm.items[0]));
+  assert('Unconfirmed update is not applied to nextPlans', noConfirm.nextPlans[0].classY === 9 && noConfirm.nextPlans[0].bags === 18, JSON.stringify({ y: noConfirm.nextPlans[0].classY, bags: noConfirm.nextPlans[0].bags }));
+  const confirmedUpdate = planActionPlanImport(changed, plan2.nextPlans, { liveFlights: [], mode: 'confirmed', includeUpdates: true });
+  assert('Confirmed update applies to nextPlans', confirmedUpdate.nextPlans[0].classY === 40 && confirmedUpdate.nextPlans[0].bags === 44 && confirmedUpdate.nextPlans[0].id === plan2.nextPlans[0].id, JSON.stringify(confirmedUpdate.nextPlans[0]));
+  assert('Update keeps lifecycle and history fields', confirmedUpdate.nextPlans[0].createdAtGst === plan2.nextPlans[0].createdAtGst && confirmedUpdate.nextPlans[0].lifecycleStatus === plan2.nextPlans[0].lifecycleStatus);
+
+  const gateChanged = [{ ...ekStaging[0], record: { ...ekStaging[0].record, outboundBayGate: 'A01/A1', outboundGate: 'A1', outboundStand: 'A01' } }];
+  const liveFlights: any[] = [{ flightNumber: 'EK0502', gateNumber: 'A09/A21', scheduledoffblockTime: '2026-12-29T09:15:00.000Z' }];
+  const conflict = planActionPlanImport(gateChanged, plan2.nextPlans, { liveFlights, mode: 'confirmed', includeUpdates: true });
+  assert('Live gate difference is a CONFLICT', conflict.items[0].outcome === 'CONFLICT' && conflict.items[0].reasons.some((r) => /Live gate for EK0502/.test(r)), JSON.stringify(conflict.items[0]));
+  assert('Conflicting record is not applied', conflict.nextPlans[0].outboundBayGate === 'D07/A14');
+  const noLive = planActionPlanImport(gateChanged, plan2.nextPlans, { liveFlights: [], mode: 'confirmed', includeUpdates: true });
+  assert('Gate change without a live gate is an UPDATE', noLive.items[0].outcome === 'UPDATE' && noLive.nextPlans[0].outboundGate === 'A1', JSON.stringify({ outcome: noLive.items[0].outcome, reasons: noLive.items[0].reasons, changed: noLive.items[0].changedFields, gate: noLive.nextPlans[0].outboundGate }));
+
+  const completedExisting = [{ ...plan2.nextPlans[0], id: 'AP-COMP', lifecycleStatus: 'COMPLETED' as const }];
+  const completedConflict = planActionPlanImport(changed, completedExisting, { liveFlights: [], mode: 'confirmed', includeUpdates: true });
+  assert('Completed record is a CONFLICT when values change', completedConflict.items[0].outcome === 'CONFLICT' && completedConflict.items[0].reasons.some((r) => /COMPLETED/.test(r)), JSON.stringify(completedConflict.items[0]));
+
+  const dupInFile = [ekStaging[2], { ...ekStaging[2], rowNumber: 99, record: { ...ekStaging[2].record, classY: 9, paxCount: 12 } }];
+  const dupFilePlan = planActionPlanImport(dupInFile, [], { liveFlights: [], mode: 'confirmed', includeUpdates: true });
+  assert('Same key twice in one file with different values is a CONFLICT', dupFilePlan.items[0].outcome === 'NEW' && dupFilePlan.items[1].outcome === 'CONFLICT' && dupFilePlan.items[1].reasons.some((r) => /twice in this file/.test(r)), JSON.stringify(dupFilePlan.items.map((i) => [i.outcome, i.reasons])));
+  const identicalInFile = [ekStaging[2], { ...ekStaging[2], rowNumber: 98 }];
+  const identicalPlan = planActionPlanImport(identicalInFile, [], { liveFlights: [], mode: 'confirmed', includeUpdates: true });
+  assert('Identical repeated row in one file is a DUPLICATE', identicalPlan.counts.new === 1 && identicalPlan.counts.duplicates === 1, JSON.stringify(identicalPlan.counts));
+
+  const bareStagingPlan = planActionPlanImport(bareStaging, [], { liveFlights: [], mode: 'confirmed', includeUpdates: true });
+  assert('Invalid staged row is excluded from Import Valid', bareStagingPlan.items[0].outcome === 'INVALID' && bareStagingPlan.counts.new === 0 && bareStagingPlan.nextPlans.length === 0, JSON.stringify(bareStagingPlan.items[0]));
+
+  const pasteDuplicate = planActionPlanImport(ekStaging.slice(0, 1), existingPlan, { liveFlights: [], mode: 'always', includeUpdates: true });
+  assert('Paste mode keeps duplicate-key updates', pasteDuplicate.items[0].outcome === 'UPDATE' && pasteDuplicate.counts.updates === 1 && pasteDuplicate.duplicateKeys.length === 1 && pasteDuplicate.nextPlans[0].classY === 9);
+
+  const fp1 = computeImportFingerprint(plan2, 'ap-v5');
+  const fp2 = computeImportFingerprint(plan2, 'ap-v6');
+  assert('Fingerprint changes with base version and with outcomes', fp1 !== fp2 && computeImportFingerprint(plan2, 'ap-v5') === fp1 && computeImportFingerprint(again, 'ap-v5') !== fp1);
+  assert('Service exposes previewActionPlanImport and importActionPlan', typeof (ECCOperationsService as any).previewActionPlanImport === 'function' && typeof ECCOperationsService.importActionPlan === 'function');
 
   console.log(`=== ACTION PLAN EXCEL IMPORT TESTS: ${passed} PASSED, ${failed} FAILED ===`);
   if (failed > 0) process.exit(1);

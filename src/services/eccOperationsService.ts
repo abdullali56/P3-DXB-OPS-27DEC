@@ -24,6 +24,8 @@ import {
   TIValidationReport,
 } from '../types/eccOperations';
 import { DxbRawFlight } from '../types/flight';
+import { ActionPlanImportPlan, ActionPlanStagingRecord } from '../types/actionPlanImport';
+import { planActionPlanImport } from '../utils/actionPlanImportPlanner';
 import {
   formatDxbTime,
   formatDxbDate,
@@ -2770,271 +2772,38 @@ export class ECCOperationsService {
     validationReport: ECCValidationReport;
     passengerSourceAudit: PassengerSourceAudit;
   } {
-    const existing = isReplace ? [] : this.getActionPlans();
-    const updatedList = [...existing];
-    let duplicatesPrevented = 0;
-    let newCreated = 0;
-    let recordsUpdated = 0;
-
-    const report: ECCValidationReport = {
-      id: `VR-${Date.now()}`,
-      generatedAtGst: getGstTimestamp(),
-      auditType: 'ACTION_PLAN',
-      totalEvaluated: records.length,
-      validRecords: 0,
-      warningRecords: 0,
-      invalidRecords: 0,
-      missingFlightNumbers: [],
-      invalidOutboundFlights: [],
-      invalidGates: [],
-      duplicateConnections: [],
-      missingPassengerCounts: [],
-      invalidConnectionTimes: [],
-      recommendations: [],
-    };
-
-    records.forEach((input, index) => {
-      const recordId = input.id || `AP-${Date.now()}-${index}`;
-      const inbound = normalizeFlightNumber(input.inboundFlight || '');
-      const outbound = normalizeFlightNumber(input.outboundFlight || '');
-      const date = input.date || new Date().toISOString().split('T')[0];
-      const destination = (input.destination || '').toUpperCase().trim();
-      const paxCount = Number(input.paxCount) || 0;
-      const rushPax = Number(input.rushPax) || 0;
-      const specialAssistance = input.specialAssistance || 'NONE';
-      const inboundGate = input.inboundGate || '';
-      const outboundGate = input.outboundGate || '';
-
-      const issues: string[] = [];
-
-      // 1. Missing Flight Numbers
-      if (!inbound) {
-        report.missingFlightNumbers.push({
-          recordId,
-          description: `Row ${index + 1}: Inbound flight number is empty or malformatted.`,
-        });
-        issues.push('Missing Inbound Flight Number');
-      }
-
-      // 2. Invalid Outbound Flights
-      if (!outbound) {
-        report.invalidOutboundFlights.push({
-          recordId,
-          flightNumber: '',
-          reason: `Row ${index + 1}: Outbound connecting flight number is missing.`,
-        });
-        issues.push('Missing Outbound Flight Number');
-      } else if (!/^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/.test(outbound)) {
-        report.invalidOutboundFlights.push({
-          recordId,
-          flightNumber: outbound,
-          reason: `Row ${index + 1}: Outbound flight "${outbound}" does not match IATA standard designator.`,
-        });
-        issues.push('Invalid Outbound Flight Format');
-      }
-
-      // 3. Invalid Gates
-      if (outboundGate && !isValidDxbGate(outboundGate)) {
-        report.invalidGates.push({
-          recordId,
-          flightNumber: outbound,
-          gate: outboundGate,
-          reason: `Outbound Gate "${outboundGate}" does not match recognized DXB terminal gate schemas (A, B, C, D, F, E).`,
-        });
-        issues.push(`Invalid Outbound Gate (${outboundGate})`);
-      }
-      if (inboundGate && !isValidDxbGate(inboundGate)) {
-        report.invalidGates.push({
-          recordId,
-          flightNumber: inbound,
-          gate: inboundGate,
-          reason: `Inbound Gate "${inboundGate}" does not match recognized DXB terminal gate schemas.`,
-        });
-        issues.push(`Invalid Inbound Gate (${inboundGate})`);
-      }
-
-      // 4. Missing Passenger Counts
-      if (paxCount <= 0) {
-        report.missingPassengerCounts.push({
-          recordId,
-          flightNumber: inbound,
-          details: `Row ${index + 1}: Passenger count is zero or unspecified.`,
-        });
-        issues.push('Missing Passenger Count');
-      }
-
-      // 5. Invalid Connection Times
-      let connectionMinutes = input.connectionMinutes;
-      if (!connectionMinutes && input.inboundEta && input.outboundEtd) {
-        const [inH, inM] = input.inboundEta.split(':').map(Number);
-        const [outH, outM] = input.outboundEtd.split(':').map(Number);
-        if (!isNaN(inH) && !isNaN(outH)) {
-          let diff = outH * 60 + outM - (inH * 60 + inM);
-          if (diff < 0) diff += 24 * 60; // Next day departure
-          connectionMinutes = diff;
-        }
-      }
-
-      if (connectionMinutes !== undefined) {
-        if (connectionMinutes < 45) {
-          report.invalidConnectionTimes.push({
-            recordId,
-            inbound,
-            outbound,
-            diffMinutes: connectionMinutes,
-            reason: `Connection window ${connectionMinutes}m is below DXB Minimum Connect Time (MCT 60m / Critical <45m).`,
-          });
-          issues.push(`Critical MCT Breach (${connectionMinutes}m)`);
-        } else if (connectionMinutes > 24 * 60) {
-          report.invalidConnectionTimes.push({
-            recordId,
-            inbound,
-            outbound,
-            diffMinutes: connectionMinutes,
-            reason: `Connection window exceeds maximum operational transit limit (24 hours).`,
-          });
-          issues.push(`Transit Exceeds 24 Hours`);
-        }
-      }
-
-      // 6. Duplicate Detection
-      const dupCheck = this.detectDuplicate(inbound, outbound, date, destination, updatedList);
-      if (dupCheck.isDuplicate && dupCheck.existingRecordId) {
-        duplicatesPrevented++;
-        report.duplicateConnections.push({
-          recordId,
-          key: dupCheck.key,
-          details: `Duplicate detected for key [${dupCheck.key}]. Duplicate prevented; existing record ${dupCheck.existingRecordId} updated with latest pax.`,
-        });
-
-        // Do NOT create duplicate. Update existing record instead.
-        const exIdx = updatedList.findIndex((r) => r.id === dupCheck.existingRecordId);
-        if (exIdx >= 0) {
-          const prev = updatedList[exIdx];
-          updatedList[exIdx] = {
-            ...prev,
-            sta: input.sta || prev.sta,
-            etaAta: input.etaAta || prev.etaAta,
-            inboundBayGate: input.inboundBayGate || prev.inboundBayGate,
-            std: input.std || prev.std,
-            etdCtd: input.etdCtd || prev.etdCtd,
-            outboundBayGate: input.outboundBayGate || prev.outboundBayGate,
-            classF: input.classF !== undefined ? input.classF : prev.classF,
-            classJ: input.classJ !== undefined ? input.classJ : prev.classJ,
-            classW: input.classW !== undefined ? input.classW : prev.classW,
-            classY: input.classY !== undefined ? input.classY : prev.classY,
-            paxCount: Math.max(prev.paxCount, paxCount),
-            bags: input.bags !== undefined ? input.bags : prev.bags,
-            connTime: input.connTime || prev.connTime,
-            statusText: input.statusText || prev.statusText,
-            remarks: input.remarks || prev.remarks,
-            rushPax: Math.max(prev.rushPax, rushPax),
-            specialAssistance: specialAssistance !== 'NONE' ? specialAssistance : prev.specialAssistance,
-            duplicatePreventedCount: (prev.duplicatePreventedCount || 0) + 1,
-            updatedAtGst: getGstTimestamp(),
-          };
-          recordsUpdated++;
-        }
-
-        this.logEvent(
-          'Duplicate Prevented',
-          `Duplicate connection prevented for ${inbound} -> ${outbound} (${destination}) on ${date}. Record updated in source of truth.`,
-          'WARNING',
-          inbound,
-          dupCheck.key
-        );
-        return;
-      }
-
-      // Check ITT and Escort Eligibility
-      const isItt =
-        isEchoGateOrStand(outboundGate, input.outboundStand) ||
-        (isAlphaGate(inboundGate) && !isAlphaGate(outboundGate)) ||
-        (!isAlphaGate(inboundGate) && isAlphaGate(outboundGate)) ||
-        outboundGate.startsWith('F') ||
-        inboundGate.startsWith('F');
-
-      const isEscort =
-        (connectionMinutes !== undefined && connectionMinutes <= 75) ||
-        rushPax > 0 ||
-        (input.remarks && input.remarks.toUpperCase().includes('HEAVY')) ||
-        ['VIP', 'CIP', 'WCHR', 'WCHS', 'WCHC', 'UM'].includes(specialAssistance.toUpperCase());
-
-      const status: 'VALID' | 'WARNING' | 'INVALID' =
-        issues.length === 0
-          ? 'VALID'
-          : report.missingFlightNumbers.some((m) => m.recordId === recordId) ||
-            report.invalidOutboundFlights.some((m) => m.recordId === recordId)
-          ? 'INVALID'
-          : 'WARNING';
-
-      if (status === 'VALID') report.validRecords++;
-      else if (status === 'WARNING') report.warningRecords++;
-      else report.invalidRecords++;
-
-      const newRecord: ActionPlanRecord = {
-        id: recordId,
-        inboundFlight: inbound,
-        date,
-        sta: input.sta || '',
-        etaAta: input.etaAta || '',
-        inboundBayGate: input.inboundBayGate || (input.inboundStand && inboundGate ? `${input.inboundStand}/${inboundGate}` : inboundGate || ''),
-        inboundStand: input.inboundStand,
-        inboundGate,
-        inboundEta: input.inboundEta,
-        origin: input.origin || 'DXB',
-        outboundFlight: outbound,
-        std: input.std || '',
-        etdCtd: input.etdCtd || '',
-        outboundBayGate: input.outboundBayGate || (input.outboundStand && outboundGate ? `${input.outboundStand}/${outboundGate}` : outboundGate || ''),
-        outboundStand: input.outboundStand,
-        outboundGate,
-        outboundEtd: input.outboundEtd,
-        destination: destination || 'DXB',
-        destinationName: input.destinationName || destination,
-        classF: input.classF || 0,
-        classJ: input.classJ || 0,
-        classW: input.classW || 0,
-        classY: input.classY || 0,
-        paxCount,
-        bags: input.bags || 0,
-        connTime: input.connTime || (connectionMinutes ? `${String(Math.floor(connectionMinutes / 60)).padStart(2, '0')}:${String(connectionMinutes % 60).padStart(2, '0')}` : ''),
-        connectionMinutes,
-        statusText: input.statusText || 'CONNECT',
-        remarks: input.remarks || '',
-        rushPax,
-        specialAssistance,
-        isIttEligible: isItt,
-        isEscortEligible: isEscort,
-        status,
-        validationIssues: issues,
-        source: 'ACTION_PLAN',
-        duplicatePreventedCount: 0,
-        createdAtGst: getGstTimestamp(),
-        updatedAtGst: getGstTimestamp(),
-      };
-
-      updatedList.push(newRecord);
-      newCreated++;
+    // Paste path: same planner as the Excel import, in "always update on duplicate" mode.
+    const staging: ActionPlanStagingRecord[] = records.map((record) => ({
+      origin: 'PASTE',
+      sheetName: '',
+      rowNumber: 0,
+      record,
+      errors: [],
+      warnings: [],
+      formatLabel: 'OTHER',
+    }));
+    const plan = planActionPlanImport(staging, this.getActionPlans(), {
+      liveFlights,
+      mode: 'always',
+      includeUpdates: true,
+      replaceExisting: isReplace,
     });
+    const updatedList = plan.nextPlans;
+    const newCreated = plan.counts.new;
+    const recordsUpdated = plan.counts.updates;
+    const duplicatesPrevented = plan.duplicateKeys.length;
+    const report = plan.validationReport;
 
     // Save updated operational source of truth
     this.saveActionPlans(updatedList);
 
-    // Generate ECC recommendations
-    if (report.invalidConnectionTimes.length > 0) {
-      report.recommendations.push(
-        `Dispatch priority ramp & gate escorts for ${report.invalidConnectionTimes.length} flights with connection windows under MCT (<60m).`
-      );
-    }
-    if (report.invalidGates.length > 0) {
-      report.recommendations.push(
-        `Synchronize ${report.invalidGates.length} unassigned or anomalous gate records with live AODB AOCC feed.`
-      );
-    }
-    if (duplicatesPrevented > 0) {
-      report.recommendations.push(
-        `ECC automatically suppressed ${duplicatesPrevented} duplicate passenger records to maintain single source of truth.`
+    for (const dup of plan.duplicateKeys) {
+      this.logEvent(
+        'Duplicate Prevented',
+        `Duplicate connection prevented for ${dup.inbound} -> ${dup.outbound} (${dup.destination}) on ${dup.date}. Record updated in source of truth.`,
+        'WARNING',
+        dup.inbound,
+        dup.key
       );
     }
 
@@ -3096,13 +2865,28 @@ export class ECCOperationsService {
       // ignore
     }
 
-      return {
+    return {
       importedCount: newCreated,
       updatedCount: recordsUpdated,
       duplicatesPrevented,
       validationReport: report,
       passengerSourceAudit,
     };
+  }
+
+  /**
+   * Pure preview of an Excel import (no save, no notify).
+   */
+  public static previewActionPlanImport(
+    records: ActionPlanStagingRecord[],
+    liveFlights: DxbRawFlight[] = [],
+    includeUpdates: boolean = false
+  ): ActionPlanImportPlan {
+    return planActionPlanImport(records, this.getActionPlans(), {
+      liveFlights,
+      mode: 'confirmed',
+      includeUpdates,
+    });
   }
 
   /**
