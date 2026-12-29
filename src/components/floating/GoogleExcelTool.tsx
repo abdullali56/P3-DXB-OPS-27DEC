@@ -1226,7 +1226,7 @@ export const GoogleExcelTool: React.FC<GoogleExcelToolProps> = ({
   tr { page-break-inside: avoid; }
 </style></head><body><h1>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>
 <table><thead><tr><th></th>${headHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>
-<script>window.onload = function(){ window.focus(); setTimeout(function(){ window.print(); }, 400); };</script>
+<script>function __dxbPrint(){ window.focus(); setTimeout(function(){ window.print(); }, 400); } if (document.readyState === 'complete') { __dxbPrint(); } else { window.onload = __dxbPrint; }</script>
 </body></html>`;
     const w = window.open('', '_blank', 'width=1100,height=800');
     if (!w) {
