@@ -5,10 +5,33 @@
 
 import ExcelJS from 'exceljs';
 import {
+  detectHeaderInGrid,
   detectWorkbookReferenceDate,
   isSupportedExcelFileName,
   readActionPlanWorkbook,
 } from '../utils/actionPlanWorkbookReader';
+import {
+  mapActionPlanStatus,
+  normalizeExcelConnTime,
+  parseActionPlanSheet,
+} from '../utils/actionPlanExcelParser';
+import { ActionPlanSheet } from '../types/actionPlanImport';
+
+function makeSheet(header: string[], dataRows: CellInput[][]): ActionPlanSheet {
+  const grid = [header, ...dataRows.map((row) => row.map((cell) => String(cell ?? '')))];
+  const detected = detectHeaderInGrid(grid)!;
+  return {
+    name: 'Sheet',
+    headerRowIndex: 0,
+    headerRows: [grid[0]],
+    rows: grid.slice(1),
+    rowNumbers: dataRows.map((_, i) => i + 2),
+    columns: detected.columns,
+    ambiguousFields: detected.ambiguousFields,
+    leafTotalColumn: detected.leafTotalColumn,
+    score: 1,
+  };
+}
 
 let passed = 0;
 let failed = 0;
@@ -280,6 +303,54 @@ async function main() {
   assert('Corrupted buffer gives an error, not a throw', (await readActionPlanWorkbook(new ArrayBuffer(64), 'broken.xlsx')).error !== undefined);
   assert('Unsupported extension is rejected', isSupportedExcelFileName('a.csv') === false && isSupportedExcelFileName('A.XLSM') === true && isSupportedExcelFileName('a.xlsx') === true);
   assert('Reference date from title without year uses current GST year', /^\d{4}-12-29$/.test(detectWorkbookReferenceDate([], 'FZ1690 Action Plan 29DEC') || ''));
+
+  // --- Task 2: record extraction ---
+  const ekStaging = parseActionPlanSheet(ekSheet, { referenceDate: '2026-12-29' });
+  assert('EK 18-col yields 3 records and skips footer rows', ekStaging.length === 3, `len=${ekStaging.length}`);
+  assert('Blank inbound row inherits inbound flight EK0222', ekStaging[1].record.inboundFlight === 'EK0222' && ekStaging[1].record.outboundFlight === 'EK0330', JSON.stringify(ekStaging[1].record));
+  assert('Inherited inbound keeps STA, ETA, gate and origin', ekStaging[1].record.sta === '12:15/29' && ekStaging[1].record.origin === 'DFW' && ekStaging[1].record.inboundBayGate === 'D05/A12');
+  assert('Date comes from day suffix with reference year and month', ekStaging[0].record.date === '2026-12-29', String(ekStaging[0].record.date));
+  assert('EK → EK label and flights kept', ekStaging[0].formatLabel === 'EK → EK' && ekStaging[0].record.inboundFlight === 'EK0222' && ekStaging[0].record.outboundFlight === 'EK0502');
+  assert('EK 18-col rows have no errors and footer rows are not parsed', ekStaging.every((s) => s.errors.length === 0) && ekStaging.every((s) => !/ACTION PLAN|Downloaded|Generated|LTA|Zeus/i.test(String(s.record.outboundFlight))), ekStaging.map((s) => s.errors.join(';')).join(' | '));
+
+  const fzStaging = parseActionPlanSheet(fzSheet, { referenceDate: '2026-12-29' });
+  assert('FZ 52-col yields 2 records (title, Zeus, LTA rows skipped)', fzStaging.length === 2, `len=${fzStaging.length}`);
+  assert('FZ inbound with EK outbound is labelled FZ → EK', fzStaging[0].formatLabel === 'FZ → EK' && fzStaging[0].record.inboundFlight === 'FZ1686' && fzStaging[0].record.outboundFlight === 'EK0019', JSON.stringify(fzStaging[0].record));
+  assert('FZ inbound with FZ outbound is labelled FZ → FZ and inherits FZ1686', fzStaging[1].formatLabel === 'FZ → FZ' && fzStaging[1].record.inboundFlight === 'FZ1686' && fzStaging[1].record.outboundFlight === 'FZ1839');
+  assert('Gate case and suffix C32/C15a are preserved', fzStaging[1].record.outboundBayGate === 'C32/C15a' && fzStaging[1].record.outboundGate === 'C15a' && fzStaging[1].record.outboundStand === 'C32', JSON.stringify(fzStaging[1].record));
+  assert('FZ pax come from leaf cabin columns: 0+0+0+3 = 3', fzStaging[0].record.classF === 0 && fzStaging[0].record.classY === 3 && fzStaging[0].record.paxCount === 3, JSON.stringify(fzStaging[0].record));
+  assert('FZ Date-string conn time becomes 01:37 and minutes 97', fzStaging[0].record.connTime === '01:37' && fzStaging[0].record.connectionMinutes === 97, `${fzStaging[0].record.connTime} ${fzStaging[0].record.connectionMinutes}`);
+  assert('Short conn time 0:47 becomes 00:47', fzStaging[1].record.connTime === '00:47');
+  assert('Status MISCON maps to MISCONNECT and remarks are kept', fzStaging[1].record.statusText === 'MISCONNECT' && fzStaging[1].record.remarks === 'EK191/30DEC', `${fzStaging[1].record.statusText} ${fzStaging[1].record.remarks}`);
+  assert('Inbound gate C31/ warns that the gate is missing', fzStaging[0].record.inboundBayGate === 'C31/' && fzStaging[0].warnings.some((w) => /Inbound gate is missing/.test(w)));
+  assert('FZ rows keep destinations and pax mix', fzStaging[0].record.destination === 'MAN' && fzStaging[1].record.destination === 'WAW' && fzStaging[1].record.paxCount === 7);
+
+  assert('1899 Date string conn time becomes 01:37', normalizeExcelConnTime('Sat Dec 30 1899 01:37:00 GMT+0000 (Coordinated Universal Time)')?.connTime === '01:37');
+  assert('Short conn time 0:32 becomes 00:32', normalizeExcelConnTime('0:32')?.connTime === '00:32');
+  assert('Negative conn time -0:06 is flagged', normalizeExcelConnTime('-0:06')?.warning !== undefined && normalizeExcelConnTime('-0:06')?.connTime === '-00:06');
+  assert('Status MISCON maps to MISCONNECT and RUSHCON to RUSH CON', mapActionPlanStatus('MISCON') === 'MISCONNECT' && mapActionPlanStatus('RUSHCON') === 'RUSH CON' && mapActionPlanStatus('CONNECT') === 'CONNECT');
+
+  const ekFzStaging = parseActionPlanSheet(ekFzSheet, { referenceDate: '2026-12-29' });
+  assert('EK-FZ 17-col parses EK0305 → FZ1715 with gate C32/C15a', ekFzStaging.length === 1 && ekFzStaging[0].formatLabel === 'EK → FZ' && ekFzStaging[0].record.outboundFlight === 'FZ1715' && ekFzStaging[0].record.outboundBayGate === 'C32/C15a', JSON.stringify(ekFzStaging[0]?.record));
+
+  const bareDigitsSheet = makeSheet(OFFICIAL_HEADERS, [
+    ['0022', '12:15/29', '12:00/29', 'D05/A12', 'DFW', 'EK0502', '13:15/29', '13:15/29', 'D07/A14', 'BOM', 0, 2, 0, 9, 18, '01:15', 'CONNECT', ''],
+  ]);
+  const bareStaging = parseActionPlanSheet(bareDigitsSheet, { referenceDate: '2026-12-29' });
+  assert('Outbound/inbound with no airline is rejected, not changed to EK', bareStaging[0].errors.some((e) => /no airline code/i.test(e)) && bareStaging[0].record.inboundFlight === '', JSON.stringify(bareStaging[0].errors));
+
+  const zeroCabinsSheet = makeSheet([...OFFICIAL_HEADERS, 'TOTAL'], [
+    ['EK0222', '12:15/29', '12:00/29', 'D05/A12', 'DFW', 'EK0502', '13:15/29', '13:15/29', 'D07/A14', 'BOM', 0, 0, 0, 0, 5, '01:15', 'CONNECT', '', 99],
+  ]);
+  const zeroCabins = parseActionPlanSheet(zeroCabinsSheet, { referenceDate: '2026-12-29' })[0];
+  assert('Row with zero in all four cabins stays paxCount 0 and gets an invalid reason', zeroCabins.record.paxCount === 0 && zeroCabins.errors.some((r) => /Missing passenger count/i.test(r)), JSON.stringify(zeroCabins));
+  assert('A total column never fills paxCount', zeroCabins.record.classY === 0 && zeroCabins.record.bags === 5);
+
+  const mismatchedSheet = makeSheet([...OFFICIAL_HEADERS, 'TOTAL'], [
+    ['EK0222', '12:15/29', '12:00/29', 'D05/A12', 'DFW', 'EK0502', '13:15/29', '13:15/29', 'D07/A14', 'BOM', 0, 0, 0, 3, 5, '01:15', 'CONNECT', '', 99],
+  ]);
+  const mismatched = parseActionPlanSheet(mismatchedSheet, { referenceDate: '2026-12-29' })[0];
+  assert('Leaf total that differs from F+J+W+Y only adds a warning', mismatched.record.paxCount === 3 && mismatched.record.classY === 3 && mismatched.warnings.some((w) => /total/i.test(w)), JSON.stringify(mismatched.warnings));
 
   console.log(`=== ACTION PLAN EXCEL IMPORT TESTS: ${passed} PASSED, ${failed} FAILED ===`);
   if (failed > 0) process.exit(1);
