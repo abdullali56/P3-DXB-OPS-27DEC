@@ -9,6 +9,7 @@ import { createServer as createViteServer } from 'vite';
 import { WebSocketServer, WebSocket } from 'ws';
 import { generateOperationalDxbFlights } from './src/data/dxbScheduleFallback';
 import { createGateChangeMonitor } from './src/services/GateChangeMonitorService';
+import { checkActionPlanClear, DEFAULT_ADMIN_PASSWORD } from './src/utils/actionPlanClearPolicy';
 import { airNavRadarService } from './src/services/airnavRadarService';
 import { buildGateChangeIndicators } from './src/utils/gateChangeIndicators';
 import ExcelJS from 'exceljs';
@@ -1595,6 +1596,18 @@ app.post('/api/action-plans/commit', (req: Request, res: Response) => {
         error: 'Action Plan updated concurrently by another controller. Latest shared manifest returned.',
         snapshot: getActionPlanSnapshot(),
       });
+    }
+
+    if (operation === 'clear') {
+      const configuredPassword = process.env.DXB_CLEAR_ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
+      const override = process.env.DXB_CLEAR_WINDOW_NOW;
+      const parsedNow = override ? new Date(override) : new Date();
+      const now = Number.isNaN(parsedNow.getTime()) ? new Date() : parsedNow;
+      const provided = typeof req.body?.adminPassword === 'string' ? req.body.adminPassword : undefined;
+      const decision = checkActionPlanClear(now, provided, configuredPassword);
+      if (!decision.allowed) {
+        return res.status(403).json({ success: false, locked: true, error: decision.error });
+      }
     }
 
     const nextVerNum = currentVerNum + 1;

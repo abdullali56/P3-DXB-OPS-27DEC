@@ -1,3 +1,10 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { spawn, type ChildProcess } from 'child_process';
+import { ThemeComplianceScanner } from '../utils/themeComplianceScanner';
+import { ECCOperationsService } from '../services/eccOperationsService';
 import {
   CLEAR_LOCKED_MESSAGE,
   CLEAR_WRONG_PASSWORD_MESSAGE,
@@ -5,6 +12,66 @@ import {
   checkActionPlanClear,
   isActionPlanClearWindowOpen,
 } from '../utils/actionPlanClearPolicy';
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+async function waitForServer(baseUrl: string, timeoutMs = 20000): Promise<void> {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const res = await fetch(`${baseUrl}/api/flight-routings`, { cache: 'no-store' });
+      if (res.ok) return;
+    } catch {
+      // Server still booting
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Server at ${baseUrl} did not become ready within ${timeoutMs}ms`);
+}
+
+function startTestServer(port: number, extraEnv: Record<string, string> = {}): { proc: ChildProcess; logs: string[] } {
+  const logs: string[] = [];
+  const tsxBin = path.resolve(ROOT_DIR, 'node_modules/.bin/tsx');
+  const proc = spawn(tsxBin, ['server.ts'], {
+    cwd: ROOT_DIR,
+    shell: true,
+    env: {
+      ...process.env,
+      PORT: String(port),
+      NODE_ENV: 'production',
+      ...extraEnv,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  proc.stdout?.on('data', (chunk) => logs.push(chunk.toString()));
+  proc.stderr?.on('data', (chunk) => logs.push(chunk.toString()));
+  return { proc, logs };
+}
+
+async function stopTestServer(proc: ChildProcess | null): Promise<void> {
+  if (!proc || proc.exitCode !== null) return;
+  if (process.platform === 'win32' && proc.pid) {
+    await new Promise<void>((resolve) => {
+      const killer = spawn('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' });
+      killer.once('exit', () => resolve());
+      killer.once('error', () => resolve());
+    });
+    return;
+  }
+  proc.kill('SIGTERM');
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      try {
+        proc.kill('SIGKILL');
+      } catch {}
+      resolve();
+    }, 3000);
+    proc.once('exit', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
 
 let passed = 0;
 let failed = 0;
@@ -52,8 +119,70 @@ function testPolicy(): void {
   assert('Configured password overrides default', configured.allowed === true && checkActionPlanClear(lockedNow, '2026', 'secret').allowed === false);
 }
 
+async function serverTest(): Promise<void> {
+  const LOCKED_NOW = '2026-12-29T10:00:00.000Z'; // 14:00 GST
+  const OPEN_NOW = '2026-12-29T12:30:00.000Z';   // 16:30 GST
+  const samplePlan = {
+    id: 'AP-LOCK-1', inboundFlight: 'EK0001', outboundFlight: 'EK0002', date: '2026-12-29',
+    destination: 'LHR', destinationName: 'LHR', classF: 0, classJ: 0, classW: 0, classY: 1,
+    paxCount: 1, bags: 1, connTime: '01:00', statusText: 'CONNECT', remarks: '',
+    origin: 'DXB', sta: '10:00', etaAta: '10:00', inboundBayGate: 'A01/A1', inboundStand: 'A01',
+    inboundGate: 'A1', std: '11:00', etdCtd: '11:00', outboundBayGate: 'B01/B1', outboundStand: 'B01',
+    outboundGate: 'B1', rushPax: 0, specialAssistance: 'NONE', isIttEligible: false,
+    isEscortEligible: false, status: 'VALID', validationIssues: [], source: 'ACTION_PLAN',
+    duplicatePreventedCount: 0, createdAtGst: '2026-12-29 10:00:00 GST', updatedAtGst: '2026-12-29 10:00:00 GST',
+  };
+  let nextPort = 4731;
+  const withServer = async (nowIso: string, body: (commit: (b: any) => Promise<{ status: number; data: any }>, baseUrl: string) => Promise<void>) => {
+    const port = nextPort++;
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const url = `${baseUrl}/api/action-plans/commit`;
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dxb-clear-lock-'));
+    const commit = async (payload: any) => {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      return { status: res.status, data: await res.json() };
+    };
+    const proc: ChildProcess | null = startTestServer(port, { DXB_OPS_DATA_DIR: dataDir, DXB_CLEAR_WINDOW_NOW: nowIso }).proc;
+    try {
+      await waitForServer(baseUrl);
+      await body(commit, baseUrl);
+    } finally {
+      await stopTestServer(proc);
+      try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch {}
+    }
+  };
+  const syncBody = (baseVersion: string) => ({ operation: 'sync', baseVersion, actionPlans: [samplePlan], clearedByUser: false, updatedBy: 'test' });
+
+  await withServer(LOCKED_NOW, async (commit, baseUrl) => {
+    const boot = await commit(syncBody('ap-v1'));
+    const bootVersion = boot.data.actionPlanVersion;
+    assert('Server boot sync stores one plan', boot.status === 200 && boot.data.snapshot.actionPlans.length === 1, JSON.stringify(boot.status));
+    const noPw = await commit({ operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true });
+    assert('Locked time, no password: clear returns 403 with locked message', noPw.status === 403 && noPw.data.locked === true && noPw.data.error === CLEAR_LOCKED_MESSAGE, `${noPw.status} ${JSON.stringify(noPw.data)}`);
+    const stillThere = await (await fetch(`${baseUrl}/api/action-plans`)).json();
+    assert('Rejected clear leaves plans unchanged', stillThere.actionPlans.length === 1 && stillThere.actionPlanVersion === bootVersion, `${stillThere.actionPlanVersion} vs ${bootVersion}`);
+    const wrongPw = await commit({ operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true, adminPassword: '0000' });
+    assert('Locked time, wrong password: 403 Incorrect admin password.', wrongPw.status === 403 && wrongPw.data.error === CLEAR_WRONG_PASSWORD_MESSAGE, `${wrongPw.status} ${JSON.stringify(wrongPw.data)}`);
+    const rightPw = await commit({ operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true, adminPassword: '2026' });
+    assert('Locked time, right password: clear succeeds once', rightPw.status === 200 && rightPw.data.snapshot.actionPlans.length === 0, `${rightPw.status} ${JSON.stringify(rightPw.data.error)}`);
+  });
+
+  await withServer('not-a-date', async (commit) => {
+    const boot = await commit(syncBody('ap-v1'));
+    const badClockClear = await commit({ operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true });
+    assert('Bad DXB_CLEAR_WINDOW_NOW falls back to the real clock without a crash', boot.status === 200 && [200, 403].includes(badClockClear.status), `${boot.status} ${badClockClear.status}`);
+  });
+
+  await withServer(OPEN_NOW, async (commit) => {
+    const boot = await commit(syncBody('ap-v1'));
+    const openClear = await commit({ operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true });
+    assert('Open window: clear succeeds without password', boot.status === 200 && openClear.status === 200 && openClear.data.snapshot.actionPlans.length === 0, `${openClear.status} ${JSON.stringify(openClear.data.error)}`);
+  });
+}
+
 async function main(): Promise<void> {
   testPolicy();
+  await serverTest();
   console.log(`=== ACTION PLAN CLEAR LOCK TESTS: ${passed} PASSED, ${failed} FAILED ===`);
   if (failed > 0) process.exit(1);
 }
