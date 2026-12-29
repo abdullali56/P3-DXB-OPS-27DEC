@@ -97,6 +97,7 @@ export const GlobalPrintPortal: React.FC = () => {
                 mode={printPayload?.mode || 'GRID_TABLE'}
                 state={pageState}
                 settings={stylingSettings}
+                compactHeader={printPayload?.compactHeader}
                 pageNumber={pageNum}
                 totalPages={maxAssignedPageNum}
                 destinationStartIndex={firstOrigIdx + 1}

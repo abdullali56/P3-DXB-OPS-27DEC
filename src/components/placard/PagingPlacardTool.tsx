@@ -680,10 +680,14 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
 
   // Print action invoking PlacardPrintService for clean printing
   const handlePrint = async () => {
-    const diag = await PlacardPrintService.printPlacard({
-      mode: currentMode,
-      state: activeState,
-    }, effectiveStylingSettings);
+    const diag = await PlacardPrintService.printPlacard(
+      {
+        mode: currentMode,
+        state: activeState,
+        compactHeader: hideHeaderDetails,
+      },
+      effectiveStylingSettings
+    );
     setPrintDiagnostic(diag);
   };
 
@@ -827,6 +831,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                 mode={currentMode}
                 state={paginatedState}
                 settings={effectiveStylingSettings}
+                compactHeader={hideHeaderDetails}
                 isEnlarged={isEnlargedPreview}
                 pageNumber={activePageNum}
                 totalPages={maxAssignedPageNum}

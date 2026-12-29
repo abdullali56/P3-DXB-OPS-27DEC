@@ -373,6 +373,7 @@ export interface PlacardPrintPayload {
   mode?: import('../types/placard').PlacardMode;
   state: import('../types/placard').PlacardFormState;
   settings?: import('../types/placard').PlacardStylingSettings;
+  compactHeader?: boolean;
 }
 
 let activePrintPayload: PlacardPrintPayload | null = null;

@@ -24,6 +24,7 @@ export interface PlacardPreviewProps {
   destinationStartIndex?: number;
   isPrintVersion?: boolean;
   liveFlights?: DxbRawFlight[];
+  compactHeader?: boolean;
 }
 
 export const formatPaxBadge = (info?: string): string => {
@@ -423,6 +424,7 @@ export const PlacardPreview: React.FC<PlacardPreviewProps> = ({
   destinationStartIndex = 1,
   isPrintVersion = false,
   liveFlights,
+  compactHeader = false,
 }) => {
   const storeLiveFlights = useGlobalLiveFlights();
   const activeLiveFlights = liveFlights ?? storeLiveFlights;
@@ -983,8 +985,12 @@ export const PlacardPreview: React.FC<PlacardPreviewProps> = ({
       <div
         ref={contentBodyRef}
         className={`flex-1 flex flex-col ${
-          shouldHideFrontFooter ? 'justify-around' : 'justify-center'
-        } py-1.5 sm:py-2.5 my-auto min-h-0 h-full`}
+          compactHeader
+            ? 'justify-start my-0'
+            : shouldHideFrontFooter
+            ? 'justify-around my-auto'
+            : 'justify-center my-auto'
+        } py-1.5 sm:py-2.5 min-h-0 h-full`}
       >
         {!hasAnyData ? (
           <div className="text-center py-10 text-neutral-400 font-mono text-sm">
