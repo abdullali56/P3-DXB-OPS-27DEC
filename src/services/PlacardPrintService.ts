@@ -9,6 +9,17 @@ import { setPlacardPrintPayload, PlacardPrintPayload } from '../utils/liveFlight
  * Excludes all surrounding UI: DXB Live Feed, title bars, borders, controls,
  * inputs, floating trays, and navigation elements.
  */
+export interface PlacardPrintDiagnostic {
+  renderMs: number;
+  printRootEmpty: boolean;
+  printRootHtmlLength: number;
+  userAgent: string;
+  devicePixelRatio: number;
+  screenSize: string;
+  printMediaActive: boolean;
+  timedOut: boolean;
+}
+
 export class PlacardPrintService {
   private static readonly PRINT_STYLE_ID = 'dxb-placard-print-styles';
 
@@ -126,11 +137,22 @@ export class PlacardPrintService {
    * Triggers the browser standard print dialog with only the placard visible.
    * Can be invoked from Floating Tools, Departures, Arrivals, or Control Settings.
    */
-  public static printPlacard(
+  public static async printPlacard(
     formOrPayload?: PlacardFormState | PlacardPrintPayload,
     customSettings?: PlacardStylingSettings
-  ): void {
-    if (typeof window === 'undefined') return;
+  ): Promise<PlacardPrintDiagnostic> {
+    if (typeof window === 'undefined') {
+      return {
+        renderMs: 0,
+        printRootEmpty: true,
+        printRootHtmlLength: 0,
+        userAgent: '',
+        devicePixelRatio: 1,
+        screenSize: '',
+        printMediaActive: false,
+        timedOut: true,
+      };
+    }
     this.ensurePrintStyles();
 
     const currentStyling = customSettings || WorkspaceSettingsService.loadPlacardStyling();
@@ -163,18 +185,22 @@ export class PlacardPrintService {
 
     // Wait for React to render #placard-print-root before opening the print dialog.
     // On some PCs window.print() ran before the print root was ready and produced a blank page.
-    const waitForPrintRoot = (): Promise<void> =>
+    const startedAt = Date.now();
+    const waitForPrintRoot = (): Promise<{ empty: boolean; htmlLength: number; timedOut: boolean }> =>
       new Promise((resolve) => {
-        const startedAt = Date.now();
+        let timedOut = false;
         const check = () => {
           const root = document.getElementById('placard-print-root');
-          if (root && root.childElementCount > 0 && root.innerHTML.trim().length > 0) {
+          const htmlLength = root ? root.innerHTML.trim().length : 0;
+          const empty = htmlLength === 0;
+          if (!empty) {
             // Give the browser two frames to finish layout and paint.
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve({ empty, htmlLength, timedOut })));
             return;
           }
           if (Date.now() - startedAt > 1500) {
-            resolve();
+            timedOut = true;
+            resolve({ empty, htmlLength, timedOut });
             return;
           }
           setTimeout(check, 50);
@@ -182,8 +208,19 @@ export class PlacardPrintService {
         check();
       });
 
-    waitForPrintRoot().then(() => {
-      window.print();
-    });
+    const result = await waitForPrintRoot();
+    const diagnostic: PlacardPrintDiagnostic = {
+      renderMs: Date.now() - startedAt,
+      printRootEmpty: result.empty,
+      printRootHtmlLength: result.htmlLength,
+      userAgent: navigator.userAgent,
+      devicePixelRatio: window.devicePixelRatio || 1,
+      screenSize: `${window.screen.width}x${window.screen.height}`,
+      printMediaActive: window.matchMedia ? window.matchMedia('print').matches : false,
+      timedOut: result.timedOut,
+    };
+
+    window.print();
+    return diagnostic;
   }
 }

@@ -31,7 +31,7 @@ import { PlacardSettingsPanel } from './PlacardSettingsPanel';
 
 import { PassengerNamePlacardForm } from './forms/PassengerNamePlacardForm';
 import { PlacardGridTableForm } from './forms/PlacardGridTableForm';
-import { PlacardPrintService } from '../../services/PlacardPrintService';
+import { PlacardPrintService, type PlacardPrintDiagnostic } from '../../services/PlacardPrintService';
 import { DestinationLookupService } from '../../services/DestinationLookupService';
 import { GateSynchronizationService } from '../../services/GateSynchronizationService';
 import { FlightNormalizationLookupService } from '../../services/FlightNormalizationLookupService';
@@ -672,12 +672,15 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
     setTouchStartX(null);
   };
 
+  const [printDiagnostic, setPrintDiagnostic] = useState<PlacardPrintDiagnostic | null>(null);
+
   // Print action invoking PlacardPrintService for clean printing
-  const handlePrint = () => {
-    PlacardPrintService.printPlacard({
+  const handlePrint = async () => {
+    const diag = await PlacardPrintService.printPlacard({
       mode: currentMode,
       state: activeState,
     }, stylingSettings);
+    setPrintDiagnostic(diag);
   };
 
   // Split classes based on user's positioning settings
@@ -1197,6 +1200,17 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                 <span>Print ({totalPages} {totalPages === 1 ? 'Page' : 'Pages'})</span>
               </button>
             </div>
+
+            {printDiagnostic && (
+              <div className="mt-2 w-full rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)] px-3 py-2 text-[10px] font-mono text-[var(--theme-text-secondary)]">
+                <div className="font-bold text-[var(--theme-text)]">Print diagnostic</div>
+                <div>Print root: {printDiagnostic.printRootEmpty ? 'EMPTY' : 'has content'} ({printDiagnostic.printRootHtmlLength} chars){printDiagnostic.timedOut ? ' - timed out' : ''}</div>
+                <div>Render time: {printDiagnostic.renderMs} ms</div>
+                <div>Browser: DPR {printDiagnostic.devicePixelRatio}, screen {printDiagnostic.screenSize}, print media {printDiagnostic.printMediaActive ? 'active' : 'inactive'}</div>
+                <div>Expected print settings: A4 landscape, scale 100%, background graphics on</div>
+                <div className="break-all opacity-80">{printDiagnostic.userAgent}</div>
+              </div>
+            )}
           </div>
         </div>
       )}
