@@ -6,6 +6,8 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { Bus, Search, RotateCcw, Play, Clock, History } from 'lucide-react';
 import { useActiveUserId } from '../../utils/userPreferencesStore';
 import { useIttBusTrips, releaseTrip, arriveTrip } from '../../utils/ittBusTripStore';
+import { getGlobalLiveFlights } from '../../utils/liveFlightsStore';
+import type { DxbRawFlight } from '../../types/flight';
 import {
   activeTripsForBus,
   filterTrips,
@@ -62,6 +64,7 @@ export default function IttBusOperationsScreen() {
   // Search & selection
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<IttTripFilter>('all');
+  const [shiftFilter, setShiftFilter] = useState<'current' | 'morning' | 'night' | 'all'>('current');
   const [searchAll, setSearchAll] = useState(true);
   const [selectedTripId, setSelectedTripId] = useState<string>('');
   const [historyLimit, setHistoryLimit] = useState(50);
@@ -72,6 +75,41 @@ export default function IttBusOperationsScreen() {
 
   const activeForBus = useMemo(() => activeTripsForBus(trips, busNumber), [trips, busNumber]);
 
+  const gstHour = (d: Date) => (d.getUTCHours() + 4) % 24;
+  const currentShift: 'morning' | 'night' = useMemo(() => {
+    const h = gstHour(new Date());
+    return h >= 5 && h < 17 ? 'morning' : 'night';
+  }, []);
+
+  const effectiveShift = shiftFilter === 'current' ? currentShift : shiftFilter;
+
+  const findFlight = useCallback((flightNo: string): DxbRawFlight | null => {
+    const clean = flightNo.trim().toUpperCase().replace(/\s+/g, '');
+    if (!clean) return null;
+    const flights = getGlobalLiveFlights();
+    return (
+      flights.find((f) => (f.flightNumber || '').trim().toUpperCase().replace(/\s+/g, '') === clean) || null
+    );
+  }, []);
+
+  const autoFillFromFlight = useCallback(
+    (flightNo: string, which: 'inbound' | 'outbound') => {
+      const f = findFlight(flightNo);
+      if (!f) return;
+      if (which === 'outbound') {
+        if (!destination) {
+          const dest = f.destinationName || f.destination_iata || '';
+          if (dest) setDestination(dest);
+        }
+        if (!gate) {
+          const g = f.gateNumber || '';
+          if (g) setGate(g);
+        }
+      }
+    },
+    [findFlight, destination, gate],
+  );
+
   const handleFromAreaChange = (v: string) => {
     setFromArea(v);
     setToArea(v === 'A' ? 'C' : 'A');
@@ -79,11 +117,21 @@ export default function IttBusOperationsScreen() {
 
   const filtered = useMemo(() => filterTrips(trips, filter, search), [trips, filter, search]);
 
+  const inShift = useCallback((t: IttBusTrip) => {
+    if (effectiveShift === 'all') return true;
+    const h = gstHour(new Date(t.releaseTimestamp));
+    const morning = h >= 5 && h < 17;
+    return effectiveShift === 'morning' ? morning : !morning;
+  }, [effectiveShift]);
+
   const boardTrips = useMemo(
-    () => (filter === 'all' && !searchAll ? filtered.filter((t) => t.status === 'In Transit') : filtered),
-    [filtered, filter, searchAll],
+    () => {
+      const base = filter === 'all' && !searchAll ? filtered.filter((t) => t.status === 'In Transit') : filtered;
+      return base.filter(inShift);
+    },
+    [filtered, filter, searchAll, inShift],
   );
-  const historyTrips = useMemo(() => filtered.filter((t) => t.status === 'Arrived'), [filtered]);
+  const historyTrips = useMemo(() => filtered.filter((t) => t.status === 'Arrived').filter(inShift), [filtered, inShift]);
 
   const selectedTrip = useMemo(
     () =>
@@ -182,6 +230,9 @@ export default function IttBusOperationsScreen() {
           <p className="text-[11px] text-[var(--theme-text-secondary)]">
             Every release generates a unique Trip ID; reusing a bus number never overwrites previous trips.
           </p>
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-bg)] text-[var(--theme-text)] whitespace-nowrap">
+            Shift: {currentShift === 'morning' ? 'Morning' : 'Night'} (GST)
+          </span>
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
@@ -206,8 +257,8 @@ export default function IttBusOperationsScreen() {
           <div className="flex flex-col gap-1 min-w-[180px] flex-[1.4]">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">Flight (I/B · O/B)</span>
             <div className="flex gap-1">
-              <input value={inboundFlight} onChange={(e) => setInboundFlight(e.target.value)} placeholder="Inbound" className={inputCls} />
-              <input value={outboundFlight} onChange={(e) => setOutboundFlight(e.target.value)} placeholder="Outbound" className={inputCls} />
+              <input value={inboundFlight} onChange={(e) => setInboundFlight(e.target.value)} onBlur={(e) => autoFillFromFlight(e.target.value, 'inbound')} placeholder="Inbound" className={inputCls} />
+              <input value={outboundFlight} onChange={(e) => setOutboundFlight(e.target.value)} onBlur={(e) => autoFillFromFlight(e.target.value, 'outbound')} placeholder="Outbound" className={inputCls} />
             </div>
           </div>
           <div className="flex flex-col gap-1 min-w-[170px] flex-[1.3]">
@@ -288,6 +339,17 @@ export default function IttBusOperationsScreen() {
                 );
               })}
             </div>
+            <select
+              value={shiftFilter}
+              onChange={(e) => setShiftFilter(e.target.value as 'current' | 'morning' | 'night' | 'all')}
+              className="px-2 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium bg-[var(--theme-bg)] text-[var(--theme-text)]"
+              title="Filter by shift"
+            >
+              <option value="current">Current shift ({currentShift})</option>
+              <option value="morning">Morning (05:00-17:00)</option>
+              <option value="night">Night (17:00-05:00)</option>
+              <option value="all">All shifts</option>
+            </select>
             <span className="text-[11px] text-[var(--theme-text-secondary)]">{boardTrips.length} matching trips</span>
           </div>
 
