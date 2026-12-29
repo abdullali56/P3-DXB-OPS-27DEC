@@ -1,12 +1,29 @@
 {
-  "actionPlanVersion": "ap-v54",
+  "actionPlanVersion": "ap-v56",
   "initialized": true,
   "clearedByUser": true,
-  "updatedAt": "2026-12-20T01:05:14.168Z",
-  "updatedBy": "AOCC Operator",
+  "updatedAt": "2026-12-29T08:43:56.203Z",
+  "updatedBy": "admin-local",
   "actionPlans": [],
   "processedTiSourceIds": [],
   "auditLogs": [
+    {
+      "id": "LOG-1798533836185-91vd",
+      "eventType": "Action Plan Cleared",
+      "details": "All active Action Plan and Connection records were permanently removed by operator.",
+      "timestampGst": "2026-12-29 12:43:56 GST",
+      "severity": "WARNING"
+    },
+    {
+      "id": "LOG-1798533532586-6m2k",
+      "eventType": "Action Plan Imported",
+      "details": "Action Plan Excel import completed: 33 new records, 0 updated, 0 duplicates skipped, 0 conflicts, 0 invalid. Central Connection Store updated.",
+      "timestampGst": "2026-12-29 12:38:52 GST",
+      "severity": "SUCCESS",
+      "meta": {
+        "reportId": "VR-1798533532503"
+      }
+    },
     {
       "id": "LOG-1797506839152-t4j6",
       "eventType": "Action Plan Imported",
@@ -2013,22 +2030,6 @@
       "eventType": "ITT Created",
       "details": "ITT Transfer Task dispatched for EK0858: Inter-Terminal connections active.",
       "flightNumber": "EK0858",
-      "timestampGst": "2026-12-13 09:34:21 GST",
-      "severity": "INFO"
-    },
-    {
-      "id": "LOG-1797140061736-gxne",
-      "eventType": "Connection Created",
-      "details": "Central Connection Store updated for EK0858: 1 connecting flight records ready for Paging Placard lookup.",
-      "flightNumber": "EK0858",
-      "timestampGst": "2026-12-13 09:34:21 GST",
-      "severity": "SUCCESS"
-    },
-    {
-      "id": "LOG-1797140061735-8g00",
-      "eventType": "Flight History Updated",
-      "details": "Flight History Journey for EK0724 synchronized with latest Action Plan manifest.",
-      "flightNumber": "EK0724",
       "timestampGst": "2026-12-13 09:34:21 GST",
       "severity": "INFO"
     }
