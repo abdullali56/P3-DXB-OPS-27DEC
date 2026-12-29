@@ -8,6 +8,9 @@ interface AdminAuthModalProps {
   onSuccess?: () => void;
   actionTitle?: string;
   actionDescription?: string;
+  mode?: 'session' | 'one-time';
+  submitLabel?: string;
+  onSubmitPassword?: (password: string) => Promise<{ success: boolean; error?: string }> | { success: boolean; error?: string };
 }
 
 export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
@@ -16,15 +19,45 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
   onSuccess,
   actionTitle = 'Admin Authorization Required',
   actionDescription = 'Enter the administrative password to modify, delete, or save changes to airport settings and mappings.',
+  mode = 'session',
+  submitLabel = 'Authorize Access',
+  onSubmitPassword,
 }) => {
   const [password, setPassword] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError(null);
+
+    if (mode === 'one-time') {
+      if (!onSubmitPassword) {
+        setError('Incorrect password.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const result = await onSubmitPassword(password);
+        if (result.success) {
+          setPassword('');
+          if (onSuccess) {
+            onSuccess();
+          }
+          onClose();
+        } else {
+          setError(result.error || 'Incorrect password.');
+        }
+      } catch (err: any) {
+        setError(String(err?.message || 'Incorrect password.'));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
 
     const result = AdminAuth.verifyAndLogin(password);
     if (result.success) {
@@ -101,16 +134,18 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] rounded-lg transition-colors"
+              disabled={busy}
+              className="px-4 py-2 text-xs font-semibold text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] rounded-lg transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-bold text-[var(--theme-on-warning)] bg-amber-500 hover:bg-amber-400 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm shadow-amber-500/20"
+              disabled={busy}
+              className="px-5 py-2 text-xs font-bold text-[var(--theme-on-warning)] bg-amber-500 hover:bg-amber-400 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm shadow-amber-500/20 disabled:opacity-60"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Authorize Access
+              {busy ? 'Checking…' : submitLabel}
             </button>
           </div>
         </form>

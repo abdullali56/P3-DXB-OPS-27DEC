@@ -26,6 +26,7 @@ import {
 import { DxbRawFlight } from '../types/flight';
 import { ActionPlanImportPlan, ActionPlanStagedImportResult, ActionPlanStagingRecord } from '../types/actionPlanImport';
 import { computeImportFingerprint, planActionPlanImport } from '../utils/actionPlanImportPlanner';
+import { CLEAR_LOCKED_MESSAGE, CLEAR_WRONG_PASSWORD_MESSAGE } from '../utils/actionPlanClearPolicy';
 import {
   formatDxbTime,
   formatDxbDate,
@@ -1725,6 +1726,7 @@ export class ECCOperationsService {
     eventType?: string;
     affectedIds?: string[];
     baseVersion?: string;
+    adminPassword?: string;
   }): Promise<{
     success: boolean;
     conflict?: boolean;
@@ -1751,6 +1753,7 @@ export class ECCOperationsService {
         updatedBy: payload.updatedBy || auth?.currentUser?.uid || 'AOCC Operator',
         eventType: payload.eventType || 'action_plan:updated',
         affectedIds: payload.affectedIds,
+        ...(payload.adminPassword !== undefined ? { adminPassword: payload.adminPassword } : {}),
       }),
     });
 
@@ -2896,7 +2899,7 @@ export class ECCOperationsService {
    * Shared multi-user Clear Action Plan commit.
    * Rolls back local cache if server commit fails so last server-verified dataset is preserved.
    */
-  public static async clearActionPlansShared(updatedBy?: string): Promise<{
+  public static async clearActionPlansShared(updatedBy?: string, adminPassword?: string): Promise<{
     success: boolean;
     actionPlanVersion: string;
     updatedAt: string;
@@ -2923,6 +2926,7 @@ export class ECCOperationsService {
         auditLogs: this.getAuditLogs(),
         updatedBy,
         eventType: 'action_plan:cleared',
+        adminPassword,
       });
       if (commit.conflict || !commit.success) {
         if (commit.conflict && commit.snapshot) {
@@ -2942,7 +2946,7 @@ export class ECCOperationsService {
         actionPlanVersion: commit.actionPlanVersion,
         updatedAt: commit.updatedAt,
       };
-    } catch {
+    } catch (err: any) {
       if (conflictSnapshot) {
         this.applyServerSnapshot(conflictSnapshot);
       } else {
@@ -2961,6 +2965,10 @@ export class ECCOperationsService {
         setStorageItem(STORAGE_KEYS.TI_PROCESSED_IDS, JSON.stringify(snapshotBefore.processedIds));
         setStorageItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(snapshotBefore.auditLogs));
         this.notify();
+      }
+      const message = String(err?.message || '');
+      if (message === CLEAR_LOCKED_MESSAGE || message === CLEAR_WRONG_PASSWORD_MESSAGE) {
+        throw new Error(message);
       }
       throw new Error('ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED');
     }

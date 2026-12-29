@@ -180,9 +180,49 @@ async function serverTest(): Promise<void> {
   });
 }
 
+async function testService(): Promise<void> {
+  const originalFetch = globalThis.fetch;
+  const bodies: any[] = [];
+  const snapshotPayload = { actionPlanVersion: 'ap-v9', initialized: true, clearedByUser: false, actionPlans: [], auditLogs: [], updatedAt: 't', updatedBy: 'test' };
+  try {
+    ECCOperationsService.resetSyncForTesting();
+    ECCOperationsService.applyServerSnapshot({ ...snapshotPayload, actionPlanVersion: 'ap-v8', clearedByUser: false } as any);
+    globalThis.fetch = (async (_url: any, init: any) => {
+      bodies.push(JSON.parse(init.body));
+      return { ok: false, status: 403, json: async () => ({ success: false, locked: true, error: CLEAR_WRONG_PASSWORD_MESSAGE }) } as any;
+    }) as any;
+    let wrongMsg = '';
+    try { await ECCOperationsService.clearActionPlansShared(undefined, '0000'); } catch (e: any) { wrongMsg = String(e?.message || ''); }
+    assert('Wrong admin password throws the server message', wrongMsg === CLEAR_WRONG_PASSWORD_MESSAGE, wrongMsg);
+    assert('Clear commit sends adminPassword only when provided', bodies[0]?.adminPassword === '0000', JSON.stringify(bodies[0]?.adminPassword));
+
+    bodies.length = 0;
+    globalThis.fetch = (async (_url: any, init: any) => {
+      bodies.push(JSON.parse(init.body));
+      return { ok: false, status: 500, json: async () => ({ success: false, error: 'boom' }) } as any;
+    }) as any;
+    let otherMsg = '';
+    try { await ECCOperationsService.clearActionPlansShared(); } catch (e: any) { otherMsg = String(e?.message || ''); }
+    assert('Other clear failures keep the generic message', otherMsg === 'ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED', otherMsg);
+    assert('Clear commit without password omits adminPassword', !('adminPassword' in (bodies[0] || {})), JSON.stringify(bodies[0]));
+
+    bodies.length = 0;
+    globalThis.fetch = (async (_url: any, init: any) => {
+      bodies.push(JSON.parse(init.body));
+      return { ok: true, status: 200, json: async () => ({ success: true, actionPlanVersion: 'ap-v9', updatedAt: 't', updatedBy: 'test', snapshot: snapshotPayload }) } as any;
+    }) as any;
+    const ok = await ECCOperationsService.clearActionPlansShared(undefined, '2026');
+    assert('Right password clear succeeds and sends password', ok.success === true && bodies[0]?.adminPassword === '2026', JSON.stringify(bodies[0]?.adminPassword));
+  } finally {
+    globalThis.fetch = originalFetch;
+    ECCOperationsService.resetSyncForTesting();
+  }
+}
+
 async function main(): Promise<void> {
   testPolicy();
   await serverTest();
+  await testService();
   console.log(`=== ACTION PLAN CLEAR LOCK TESTS: ${passed} PASSED, ${failed} FAILED ===`);
   if (failed > 0) process.exit(1);
 }
