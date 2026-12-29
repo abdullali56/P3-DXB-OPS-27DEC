@@ -1181,10 +1181,16 @@ export const GoogleExcelTool: React.FC<GoogleExcelToolProps> = ({
     if (isArrivalSyncSheet(activeSheet)) {
       const html = buildArrivalSyncPrintHtml(activeSheet, workbook.name);
       if (html) {
-        const w = window.open('', '_blank', 'width=1100,height=800');
+        const w = window.open('', '_blank');
         if (!w) {
           notify('Print window was blocked by the browser.', 'warn');
           return;
+        }
+        try {
+          w.moveTo(0, 0);
+          w.resizeTo(screen.availWidth, screen.availHeight);
+        } catch {
+          // Ignore: some browsers block window resizing.
         }
         w.document.open();
         w.document.write(html);
@@ -1228,10 +1234,16 @@ export const GoogleExcelTool: React.FC<GoogleExcelToolProps> = ({
 <table><thead><tr><th></th>${headHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>
 <script>window.onload = function(){ window.focus(); setTimeout(function(){ window.print(); }, 100); };</script>
 </body></html>`;
-    const w = window.open('', '_blank', 'width=1100,height=800');
+    const w = window.open('', '_blank');
     if (!w) {
       notify('Print window was blocked by the browser.', 'warn');
       return;
+    }
+    try {
+      w.moveTo(0, 0);
+      w.resizeTo(screen.availWidth, screen.availHeight);
+    } catch {
+      // Ignore: some browsers block window resizing.
     }
     w.document.open();
     w.document.write(html);
