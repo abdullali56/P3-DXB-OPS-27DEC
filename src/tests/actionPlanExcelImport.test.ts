@@ -625,6 +625,16 @@ async function main() {
   const fzSplitDetection = detectActionPlanColumns(splitDelimitedText(fzSplitTsv), { collapseAdjacentDuplicates: true })!;
   assert('New header overlap blocks reading, never guesses', fzSplitDetection.ambiguousFields.includes('classF') && parseActionPlanPastedText(fzSplitTsv) === null, JSON.stringify(fzSplitDetection.ambiguousFields));
 
+  // Real FZ sheets put the destination in the second cell of the merged Dest header range.
+  const destHeader = OFFICIAL_HEADERS.flatMap((h) => (h === 'Destination' ? ['Dest', 'Dest'] : [h]));
+  const destDataRow: CellInput[] = ['EK0700', '12:00/29', '12:05/29', 'D05/A12', 'DFW', 'EK0701', '14:00/29', '14:00/29', 'D07/A14', '', 'BOM', 0, 0, 0, 5, 5, '02:00', 'CONNECT', ''];
+  const destSheet = makeSheet(destHeader, [destDataRow]);
+  const destParsed = parseActionPlanSheet(destSheet, { referenceDate: '2026-12-29' });
+  assert('Destination in the second cell of the Dest header range is read (sheet)', destParsed.length === 1 && destParsed[0].record.destination === 'BOM', JSON.stringify(destParsed[0]?.record.destination));
+  const destTsv = `${destHeader.join('\t')}\r\n${destDataRow.map((c) => String(c ?? '')).join('\t')}`;
+  const destPasted = parseActionPlanPastedText(destTsv, { referenceDate: '2026-12-29' });
+  assert('Destination in the second cell of the Dest header range is read (paste)', destPasted !== null && destPasted.length === 1 && destPasted[0].record.destination === 'BOM', JSON.stringify(destPasted?.[0]?.record.destination));
+
   // --- Task 8: FZ paste routed through the shared reader ---
   const oldParserSource = fs.readFileSync(path.resolve(process.cwd(), 'src/services/eccOperationsService.ts'), 'utf-8');
   assert('Paste handler uses the shared pasted-text reader before the old parser result', followUpSource.includes('parseActionPlanPastedText(importText') && followUpSource.includes('shouldUseDetectedPasteLayout('));

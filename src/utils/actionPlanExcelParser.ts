@@ -11,6 +11,7 @@ import {
   ActionPlanStagingRecord,
 } from '../types/actionPlanImport';
 import { FlightNormalizationLookupService } from '../services/FlightNormalizationLookupService';
+import { normalizeHeaderLabel } from './actionPlanHeaderDetection';
 import { parseConnTimeMinutes } from '../services/eccOperationsService';
 
 export interface ParseActionPlanSheetOptions {
@@ -179,10 +180,33 @@ export function parseActionPlanSheet(
   const yearMonth = referenceDate.slice(0, 8);
   const sheetName = options.sheetName ?? sheet.name;
 
+  const mappedCols = new Set<number>(
+    Object.values(columns).filter((index) => typeof index === 'number' && index >= 0)
+  );
+  const headerLabelAt = (col: number): string => {
+    for (const headerRow of sheet.headerRows) {
+      const label = normalizeHeaderLabel(headerRow[col] || '');
+      if (label) return label;
+    }
+    return '';
+  };
   const read = (row: string[], field: ActionPlanField): string => {
     const index = columns[field];
     if (index === undefined || index < 0) return '';
-    return (row[index] ?? '').toString().trim();
+    const direct = (row[index] ?? '').toString().trim();
+    if (direct) return direct;
+    // A merged header range can hold values in any of its columns (the FZ sheets
+    // put Dest in the second cell of AB:AC). Read the rest of the same label run,
+    // but never step into a column that maps to another field.
+    const ownLabel = headerLabelAt(index);
+    if (!ownLabel) return '';
+    for (let c = index + 1; c < row.length; c++) {
+      if (mappedCols.has(c)) break;
+      if (headerLabelAt(c) !== ownLabel) break;
+      const value = (row[c] ?? '').toString().trim();
+      if (value) return value;
+    }
+    return '';
   };
 
   let lastInbound = { inboundFlight: '', sta: '', etaAta: '', inboundBayGate: '', origin: '' };
