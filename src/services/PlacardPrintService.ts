@@ -161,8 +161,29 @@ export class PlacardPrintService {
 
     setPlacardPrintPayload(payload);
 
-    setTimeout(() => {
+    // Wait for React to render #placard-print-root before opening the print dialog.
+    // On some PCs window.print() ran before the print root was ready and produced a blank page.
+    const waitForPrintRoot = (): Promise<void> =>
+      new Promise((resolve) => {
+        const startedAt = Date.now();
+        const check = () => {
+          const root = document.getElementById('placard-print-root');
+          if (root && root.childElementCount > 0 && root.innerHTML.trim().length > 0) {
+            // Give the browser two frames to finish layout and paint.
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            return;
+          }
+          if (Date.now() - startedAt > 1500) {
+            resolve();
+            return;
+          }
+          setTimeout(check, 50);
+        };
+        check();
+      });
+
+    waitForPrintRoot().then(() => {
       window.print();
-    }, 250);
+    });
   }
 }
