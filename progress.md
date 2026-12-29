@@ -137,6 +137,8 @@
   - Paste results: FZ1690 = 5 and FZ1XXX = 33, identical keys to drag & drop; EK-FZ = 16, identical. EK 0600-1100 paste = 11 and EK 1100-1659 paste = 140: the old `parseRawActionPlanText` path (kept for the plain 18-column layout) adds 2 footer rows (`Downloaded by`, `Generated Date`) as rows with empty outbound flight (EK0605 / EK0315). This is pre-existing old-parser behavior, not changed by Phase 2.
   - Repeat checks (FZ1XXX): paste same text again = `0 new, 33 updated, 33 duplicates prevented`, count stayed 33; drop same file again = preview Duplicate 33, new 0, `Import Valid` disabled.
   - Real FZ checks: FZ1686 -> EK0019 MAN Y3 01:37; FZ1690 -> EK0358 CGK Y2 -00:06 MISCONNECT; lowercase gate suffixes kept (C32/C15a, C30/C12a); dates 2026-12-29. 0 page errors.
+- EK 18-column paste footer fix (`9452ffd`): `parseRawActionPlanText` skips lines that start with `Downloaded by` or `Generated Date`, so tabs in these footer lines no longer create rows with an empty outbound flight. Other paste counts and messages are the same. Test assertions added (actionPlanExcelImport 108/108): legacy EK 18-col TSV returns 3 rows with no empty outbound flight; shorthand parser count unchanged.
+  - Real 29 Dec EK workbooks retest (isolated production server on 3100 with copied data dir): EK 0600-1100 paste = `SAVED AND SYNCHRONIZED: 9 new, 0 updated, 0 duplicates prevented`, 9 rows, same keys as drag & drop (9); EK 1100-1659 paste = 138 new, 138 rows, same keys as drag & drop (138); EK-FZ 1200-1800 paste = 16 new, 16 rows, same keys as drag & drop (16); 0 rows with empty outbound flight, 0 page errors. Shorthand sample paste still `5 new, 1 updated, 1 duplicates prevented`; official EK sample paste still 20 new.
 
 ## Checks
 - `npx tsc --noEmit` — pass
