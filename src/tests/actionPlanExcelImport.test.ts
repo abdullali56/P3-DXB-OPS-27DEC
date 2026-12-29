@@ -30,7 +30,7 @@ import {
 import { ActionPlanSheet } from '../types/actionPlanImport';
 import { ActionPlanRecord } from '../types/eccOperations';
 import { computeImportFingerprint, planActionPlanImport } from '../utils/actionPlanImportPlanner';
-import { ECCOperationsService } from '../services/eccOperationsService';
+import { ECCOperationsService, parseRawActionPlanText } from '../services/eccOperationsService';
 
 function makePlan(overrides: Partial<ActionPlanRecord>): ActionPlanRecord {
   return {
@@ -634,6 +634,12 @@ async function main() {
   const destTsv = `${destHeader.join('\t')}\r\n${destDataRow.map((c) => String(c ?? '')).join('\t')}`;
   const destPasted = parseActionPlanPastedText(destTsv, { referenceDate: '2026-12-29' });
   assert('Destination in the second cell of the Dest header range is read (paste)', destPasted !== null && destPasted.length === 1 && destPasted[0].record.destination === 'BOM', JSON.stringify(destPasted?.[0]?.record.destination));
+
+  // EK 18-column paste keeps the old parser, but footer lines are not flight rows.
+  const legacyEkRows = parseRawActionPlanText(ek18Tsv);
+  assert('Legacy EK 18-col parser returns 3 rows and skips Downloaded by / Generated Date footers', legacyEkRows.length === 3 && legacyEkRows.every((r) => !!r.outboundFlight), JSON.stringify(legacyEkRows.map((r) => [r.inboundFlight, r.outboundFlight])));
+  const legacyShorthandRows = parseRawActionPlanText('EK001,EK414,SYD,32,A14,WCHR\nEK001,EK077,NCE,16,C28,VIP');
+  assert('Legacy shorthand parser counts are unchanged', legacyShorthandRows.length === 2 && legacyShorthandRows[0].inboundFlight === 'EK001' && legacyShorthandRows[0].outboundFlight === 'EK414');
 
   // --- Task 8: FZ paste routed through the shared reader ---
   const oldParserSource = fs.readFileSync(path.resolve(process.cwd(), 'src/services/eccOperationsService.ts'), 'utf-8');

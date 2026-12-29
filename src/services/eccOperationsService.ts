@@ -439,6 +439,8 @@ export function parseRawActionPlanText(text: string): Partial<ActionPlanRecord>[
     if (/ACTION\s*PLAN/i.test(line)) continue;
     // Skip column headers
     if (/InboundFlt|OutboundFlt|Bay\/Gate/i.test(line)) continue;
+    // Skip exported report footers (they have tabs but no flight data)
+    if (/^(Downloaded\s+by|Generated\s+Date)\b/i.test(line.trim())) continue;
 
     let parts: string[] = [];
     if (line.includes('\t')) {
