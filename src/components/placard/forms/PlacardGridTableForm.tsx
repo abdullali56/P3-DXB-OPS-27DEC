@@ -28,6 +28,7 @@ import { CentralConnectionRecord } from '../../../types/eccOperations';
 import { AdminAuthModal } from '../../AdminAuthModal';
 import { ACTION_PLAN_CLEAR_WINDOW_TEXT, isActionPlanClearWindowOpen } from '../../../utils/actionPlanClearPolicy';
 import { useGlobalLiveFlights } from '../../../utils/liveFlightsStore';
+import { resolvePlacardInboundHeaderInfo } from '../../../utils/placardInboundResolver';
 import { useDXBTheme } from '../../../utils/themeSystem';
 import { AirlineCodeSelector } from '../AirlineCodeSelector';
 import { PlacardAreaTag } from '../PlacardGuide';
@@ -583,6 +584,10 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
   const showGateField = !isMisconnect;
   const globalLiveFlights = useGlobalLiveFlights();
   const flightsToScan = liveFlights && liveFlights.length > 0 ? liveFlights : globalLiveFlights;
+  const inboundHeaderInfo = useMemo(
+    () => resolvePlacardInboundHeaderInfo(state.inboundFlight, flightsToScan),
+    [state.inboundFlight, flightsToScan]
+  );
 
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [saveToast, setSaveToast] = useState<string | null>(null);
@@ -2097,7 +2102,7 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                 </span>
               );
             })()}
-            <label className="flex items-center gap-1 text-[10px] font-mono font-bold text-[var(--theme-text-secondary)] whitespace-nowrap cursor-pointer">
+            <label className="flex items-center gap-2 px-2 py-1 rounded-md text-xs sm:text-sm font-mono font-bold text-[var(--theme-text-secondary)] whitespace-nowrap cursor-pointer hover:bg-[var(--theme-hover)]">
               <input
                 type="checkbox"
                 checked={state.flights.length > 0 && state.flights.every((flight) => flight.showEtd)}
@@ -2115,9 +2120,9 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                   });
                 }}
                 aria-label="Show ETD for all flights"
-                className="accent-amber-500"
+                className="w-4 h-4 accent-amber-500 cursor-pointer"
               />
-              All ETD
+              <span>All ETD</span>
             </label>
           </div>
 
@@ -3005,6 +3010,14 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                       </div>
                     </div>
                   )}
+                  <div className="ml-auto flex shrink-0 flex-col items-start leading-tight whitespace-nowrap">
+                    <span className="text-sm font-black font-mono text-[var(--theme-text)] uppercase">
+                      {inboundHeaderInfo.line1}
+                    </span>
+                    <span className="text-xs font-bold font-mono text-[var(--theme-text-secondary)] uppercase">
+                      {inboundHeaderInfo.line2}
+                    </span>
+                  </div>
                 </div>
                 {inboundError && (
                   <span className="block text-[10px] font-mono font-semibold text-rose-500 leading-tight pt-0.5">

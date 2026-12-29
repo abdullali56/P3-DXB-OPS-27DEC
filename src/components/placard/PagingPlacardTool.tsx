@@ -39,6 +39,7 @@ import { FlightRoutingService } from '../../services/FlightRoutingService';
 import { WorkspaceSettingsService } from '../../services/WorkspaceSettingsService';
 import { ECCOperationsService } from '../../services/eccOperationsService';
 import { useDXBTheme } from '../../utils/themeSystem';
+import { applyCompactPlacardHeader } from '../../utils/placardHeaderVisibility';
 import {
   usePlacardPrefillFlight,
   usePlacardPrefillArrangement,
@@ -675,13 +676,14 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
 
   const [printDiagnostic, setPrintDiagnostic] = useState<PlacardPrintDiagnostic | null>(null);
   const [showPrintDiagnostic, setShowPrintDiagnostic] = useState(false);
+  const [hideHeaderDetails, setHideHeaderDetails] = useState(false);
 
   // Print action invoking PlacardPrintService for clean printing
   const handlePrint = async () => {
     const diag = await PlacardPrintService.printPlacard({
       mode: currentMode,
       state: activeState,
-    }, stylingSettings);
+    }, effectiveStylingSettings);
     setPrintDiagnostic(diag);
   };
 
@@ -704,6 +706,11 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
       preview: 'w-1/2 flex-1',
     };
   };
+
+  const effectiveStylingSettings = useMemo(
+    () => applyCompactPlacardHeader(stylingSettings, hideHeaderDetails),
+    [stylingSettings, hideHeaderDetails]
+  );
 
   const ratioClasses = getSplitRatioClasses();
 
@@ -819,7 +826,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
               <PlacardPreview
                 mode={currentMode}
                 state={paginatedState}
-                settings={stylingSettings}
+                settings={effectiveStylingSettings}
                 isEnlarged={isEnlargedPreview}
                 pageNumber={activePageNum}
                 totalPages={maxAssignedPageNum}
@@ -1193,6 +1200,16 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                 guideEnabled={guideOn}
                 active={activeGuideArea === 'print-button'}
               />
+              <button
+                type="button"
+                onClick={() => setHideHeaderDetails((value) => !value)}
+                className="flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] transition-colors"
+                title={hideHeaderDetails ? 'Show header details' : 'Hide header details'}
+                aria-label={hideHeaderDetails ? 'Show header details' : 'Hide header details'}
+                aria-pressed={hideHeaderDetails}
+              >
+                {hideHeaderDetails ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+              </button>
               <button
                 type="button"
                 onClick={handlePrint}
