@@ -98,6 +98,10 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
   onClose,
 }) => {
   const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [batchMode, setBatchMode] = useState<boolean>(false);
+  const [batchStaging, setBatchStaging] = useState<ActionPlanStagingRecord[] | null>(null);
+  const [batchPlan, setBatchPlan] = useState<ActionPlanImportPlan | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState<string>('');
   const [error, setError] = useState<string>('');
@@ -135,20 +139,21 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
     };
   }, []);
 
-  const fileFromDataTransfer = (dt: DataTransfer | null): File | null => {
-    if (!dt) return null;
-    if (dt.files && dt.files.length > 0) return dt.files[0];
+  const filesFromDataTransfer = (dt: DataTransfer | null): File[] => {
+    if (!dt) return [];
+    if (dt.files && dt.files.length > 0) return Array.from(dt.files);
     // Safari/Firefox fallback: files may only be exposed via items.
+    const out: File[] = [];
     if (dt.items && dt.items.length > 0) {
       for (let i = 0; i < dt.items.length; i++) {
         const item = dt.items[i];
         if (item.kind === 'file') {
           const f = item.getAsFile();
-          if (f) return f;
+          if (f) out.push(f);
         }
       }
     }
-    return null;
+    return out;
   };
 
   const sheets = readResult?.sheets || [];
@@ -196,9 +201,16 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
     });
   }, [staging, selectedSheet, effectiveColumns, unresolvedFields.length, liveFlights, includeUpdates, refreshTick]);
 
+  const activePlan = batchMode ? batchPlan : plan;
+  const activeStaging = batchMode ? (batchStaging || []) : staging;
+
   const resetAll = () => {
     runIdRef.current++;
     setFile(null);
+    setFiles([]);
+    setBatchMode(false);
+    setBatchStaging(null);
+    setBatchPlan(null);
     setPhase('idle');
     setProgress('');
     setError('');
@@ -212,7 +224,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
     if (inputRef.current) inputRef.current.value = '';
   };
 
-  const handleFile = async (picked: File | null) => {
+  const handleSingleFile = async (picked: File | null) => {
     if (!picked) return;
     setNotice('');
     setError('');
@@ -248,19 +260,20 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
   };
 
   const handleImport = async () => {
-    if (!plan || busy || !selectedSheet) return;
-    const canImport = plan.counts.new > 0 || (includeUpdates && plan.counts.updates > 0);
+    if (!activePlan || busy) return;
+    if (!batchMode && !selectedSheet) return;
+    const canImport = activePlan.counts.new > 0 || (includeUpdates && activePlan.counts.updates > 0);
     if (!canImport) {
       setNoticeType('info');
-      setNotice('Nothing to import: there are no valid new records' + (plan.counts.updates > 0 && !includeUpdates ? ' and updates are not confirmed.' : '.'));
+      setNotice('Nothing to import: there are no valid new records' + (activePlan.counts.updates > 0 && !includeUpdates ? ' and updates are not confirmed.' : '.'));
       return;
     }
     const expectedVersion = ECCOperationsService.getActionPlanVersion();
-    const expectedFingerprint = computeImportFingerprint(plan, expectedVersion);
+    const expectedFingerprint = computeImportFingerprint(activePlan, expectedVersion);
     setBusy(true);
     setNotice('');
     try {
-      const res = await ECCOperationsService.importActionPlanStagedShared(staging, liveFlights, {
+      const res = await ECCOperationsService.importActionPlanStagedShared(activeStaging, liveFlights, {
         includeUpdates,
         expectedVersion,
         expectedFingerprint,
@@ -284,13 +297,91 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
     }
   };
 
+  const handleFiles = async (picked: File[]) => {
+    if (!picked || picked.length === 0) return;
+    setNotice('');
+    setError('');
+    if (picked.length === 1) {
+      setBatchMode(false);
+      setBatchStaging(null);
+      setBatchPlan(null);
+      setFiles([]);
+      await handleSingleFile(picked[0]);
+      return;
+    }
+    // Batch mode: read every workbook and aggregate its best sheet.
+    setBatchMode(true);
+    setFile(null);
+    setReadResult(null);
+    setSelectedSheetName('');
+    setOperatorMapping({});
+    setIncludeUpdates(false);
+    setFiles(picked);
+    setPhase('reading');
+    setProgress('Reading workbooks…');
+    const runId = ++runIdRef.current;
+    const allStaging: ActionPlanStagingRecord[] = [];
+    const collectedErrors: string[] = [];
+    const collectedWarnings: string[] = [];
+    for (const f of picked) {
+      if (runId !== runIdRef.current) return;
+      setProgress(`Reading ${f.name}…`);
+      try {
+        const buffer = await f.arrayBuffer();
+        const result = await readActionPlanWorkbook(buffer, f.name);
+        if (result.error) {
+          collectedErrors.push(`${f.name}: ${result.error}`);
+          continue;
+        }
+        const sheet = result.sheets && result.sheets.length > 0 ? result.sheets[0] : null;
+        if (!sheet) {
+          collectedErrors.push(`${f.name}: no Action Plan sheet found.`);
+          continue;
+        }
+        const staging = parseActionPlanSheet(
+          { ...sheet, columns: sheet.columns, ambiguousFields: [] },
+          { referenceDate: result.referenceDate || getCurrentDxbDateString() }
+        );
+        for (const s of staging) {
+          s.sheetName = `${f.name} · ${s.sheetName}`;
+        }
+        allStaging.push(...staging);
+        if (result.warnings && result.warnings.length > 0) {
+          collectedWarnings.push(...result.warnings.map((w) => `${f.name}: ${w}`));
+        }
+      } catch {
+        collectedErrors.push(`${f.name}: could not be read.`);
+      }
+    }
+    if (runId !== runIdRef.current) return;
+    if (allStaging.length === 0) {
+      setPhase('error');
+      setError(collectedErrors.join(' ') || 'No readable Action Plan sheets found.');
+      return;
+    }
+    const plan = planActionPlanImport(allStaging, ECCOperationsService.getActionPlans(), {
+      liveFlights,
+      mode: 'confirmed',
+      includeUpdates: false,
+    });
+    setBatchStaging(allStaging);
+    setBatchPlan(plan);
+    setPhase('ready');
+    if (collectedErrors.length > 0 || collectedWarnings.length > 0) {
+      setNoticeType(collectedErrors.length > 0 ? 'error' : 'info');
+      setNotice([...collectedErrors, ...collectedWarnings].join(' '));
+    }
+  };
+
   const openPicker = () => inputRef.current?.click();
 
   const phaseLabel =
     phase === 'reading'
       ? progress || 'Reading workbook…'
-      : phase === 'ready' && plan && unresolvedFields.length === 0
-      ? `Validated: ${plan.counts.total} record${plan.counts.total === 1 ? '' : 's'} detected.`
+      : phase === 'ready' && activePlan && (batchMode || unresolvedFields.length === 0)
+      ? batchMode
+        ? `Validated: ${activePlan.counts.total} record${activePlan.counts.total === 1 ? '' : 's'} from ${files.length} file${files.length === 1 ? '' : 's'}.`
+        : `Validated: ${activePlan.counts.total} record${activePlan.counts.total === 1 ? '' : 's'} detected.`
       : '';
 
   const mappingColumnOptions = selectedSheet
@@ -303,10 +394,11 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         ref={inputRef}
         type="file"
         accept=".xlsx,.xlsm"
+        multiple
         className="hidden"
         onChange={(e) => {
-          const picked = e.target.files && e.target.files[0] ? e.target.files[0] : null;
-          void handleFile(picked);
+          const picked = e.target.files ? Array.from(e.target.files) : [];
+          void handleFiles(picked);
         }}
       />
 
@@ -334,9 +426,9 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
           e.stopPropagation();
           dragCounterRef.current = 0;
           setDragOver(false);
-          const picked = fileFromDataTransfer(e.dataTransfer);
-          if (!picked) return;
-          void handleFile(picked);
+          const picked = filesFromDataTransfer(e.dataTransfer);
+          if (picked.length === 0) return;
+          void handleFiles(picked);
         }}
         className={`rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${
           dragOver
@@ -364,14 +456,22 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         </div>
       </div>
 
-      {file && (
+      {(file || batchMode) && (
         <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)]">
           <div className="flex items-center gap-2 min-w-0">
             <FileSpreadsheet className="w-4 h-4 text-amber-300 shrink-0" />
             <div className="min-w-0">
-              <div className="text-[var(--theme-text)] font-bold truncate">{file.name}</div>
+              {batchMode ? (
+                <div className="text-[var(--theme-text)] font-bold truncate">
+                  {files.length} Excel file{files.length === 1 ? '' : 's'} selected
+                </div>
+              ) : (
+                <div className="text-[var(--theme-text)] font-bold truncate">{file?.name}</div>
+              )}
               <div className="text-[10px] text-[var(--theme-text-secondary)]">
-                {formatSize(file.size)}
+                {batchMode
+                  ? `${files.map((f) => f.name).join(', ')}`
+                  : file ? formatSize(file.size) : ''}
                 {phaseLabel ? ` · ${phaseLabel}` : ''}
               </div>
             </div>
@@ -429,7 +529,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         </div>
       )}
 
-      {phase === 'ready' && sheets.length > 1 && (
+      {phase === 'ready' && !batchMode && sheets.length > 1 && (
         <div className="p-3 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] space-y-2">
           <div className="text-amber-300 font-bold uppercase text-[11px]">
             Choose the Action Plan worksheet ({sheets.length} candidates)
@@ -456,7 +556,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         </div>
       )}
 
-      {phase === 'ready' && selectedSheet && unresolvedFields.length > 0 && (
+      {phase === 'ready' && !batchMode && selectedSheet && unresolvedFields.length > 0 && (
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-2">
           <div className="text-amber-300 font-bold flex items-center gap-1.5 uppercase text-[11px]">
             <AlertTriangle className="w-3.5 h-3.5" />
@@ -491,18 +591,18 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         </div>
       )}
 
-      {phase === 'ready' && selectedSheet && unresolvedFields.length === 0 && plan && (
+      {phase === 'ready' && ((batchMode && batchPlan) || (!batchMode && selectedSheet && unresolvedFields.length === 0 && plan)) && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            {operatorMappedFields.length > 0 && (
+            {!batchMode && operatorMappedFields.length > 0 && (
               <span className="px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[10px]">
                 Mapped by operator: {operatorMappedFields.map((f) => `${FIELD_LABELS[f]} → ${columnLetter(effectiveColumns ? effectiveColumns[f] : 0)}`).join(', ')}
               </span>
             )}
             <span className="px-2 py-1 rounded-lg bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] text-[var(--theme-text-secondary)] text-[10px]">
-              Sheet: {selectedSheet.name}
+              {batchMode ? `Files: ${files.length}` : `Sheet: ${selectedSheet?.name}`}
             </span>
-            {readResult?.referenceDate && (
+            {!batchMode && readResult?.referenceDate && (
               <span className="px-2 py-1 rounded-lg bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] text-[var(--theme-text-secondary)] text-[10px]">
                 Operational date base: {readResult.referenceDate}
               </span>
@@ -512,27 +612,27 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
             <div className="p-2 rounded-lg bg-[var(--theme-card)] border border-[var(--theme-border)]">
               <span className="block text-[10px] text-[var(--theme-text-secondary)]">Total</span>
-              <strong className="text-sm text-[var(--theme-text)]">{plan.counts.total}</strong>
+              <strong className="text-sm text-[var(--theme-text)]">{activePlan!.counts.total}</strong>
             </div>
             <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
               <span className="block text-[10px] text-emerald-300">Valid (new)</span>
-              <strong className="text-sm text-emerald-300">{plan.counts.new}</strong>
+              <strong className="text-sm text-emerald-300">{activePlan!.counts.new}</strong>
             </div>
             <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30">
               <span className="block text-[10px] text-amber-300">Updates</span>
-              <strong className="text-sm text-amber-300">{plan.counts.updates}</strong>
+              <strong className="text-sm text-amber-300">{activePlan!.counts.updates}</strong>
             </div>
             <div className="p-2 rounded-lg bg-sky-500/10 border border-sky-500/30">
               <span className="block text-[10px] text-sky-300">Duplicate</span>
-              <strong className="text-sm text-sky-300">{plan.counts.duplicates}</strong>
+              <strong className="text-sm text-sky-300">{activePlan!.counts.duplicates}</strong>
             </div>
             <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30">
               <span className="block text-[10px] text-rose-300">Conflicts</span>
-              <strong className="text-sm text-rose-300">{plan.counts.conflicts}</strong>
+              <strong className="text-sm text-rose-300">{activePlan!.counts.conflicts}</strong>
             </div>
             <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30">
               <span className="block text-[10px] text-rose-300">Invalid</span>
-              <strong className="text-sm text-rose-300">{plan.counts.invalid}</strong>
+              <strong className="text-sm text-rose-300">{activePlan!.counts.invalid}</strong>
             </div>
           </div>
 
@@ -554,7 +654,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {plan.items.map((item, idx) => {
+                {activePlan!.items.map((item, idx) => {
                   const r = item.staging.record;
                   return (
                     <tr key={idx} className="border-t border-[var(--theme-border)] align-top">
@@ -602,7 +702,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
             <span className="text-[11px] text-[var(--theme-text)]">
               <strong>Update existing records</strong>
               <span className="block text-[var(--theme-text-secondary)]">
-                Applies {plan.counts.updates} changed existing record{plan.counts.updates === 1 ? '' : 's'}. Without this, only new
+                Applies {activePlan!.counts.updates} changed existing record{activePlan!.counts.updates === 1 ? '' : 's'}. Without this, only new
                 records are imported. Conflicting updates (live gate or completed record) stay blocked.
               </span>
             </span>
@@ -619,7 +719,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
       )}
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-        {phase === 'ready' && plan && unresolvedFields.length === 0 && plan.counts.total > 0 && (
+        {phase === 'ready' && activePlan && (batchMode || unresolvedFields.length === 0) && activePlan!.counts.total > 0 && (
           <span className="mr-auto text-[10px] text-[var(--theme-text-secondary)] flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             Nothing is saved until you press Import Valid.
@@ -647,9 +747,9 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
           disabled={
             busy ||
             phase !== 'ready' ||
-            !plan ||
-            unresolvedFields.length > 0 ||
-            (plan.counts.new === 0 && !(includeUpdates && plan.counts.updates > 0))
+            !activePlan ||
+            (!batchMode && unresolvedFields.length > 0) ||
+            (activePlan!.counts.new === 0 && !(includeUpdates && activePlan!.counts.updates > 0))
           }
           className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[var(--theme-on-warning)] font-black transition-colors shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
         >
