@@ -4,12 +4,7 @@
  */
 
 import ExcelJS from 'exceljs';
-import {
-  ActionPlanColumnMap,
-  ActionPlanField,
-  ActionPlanSheet,
-  ActionPlanWorkbookReadResult,
-} from '../types/actionPlanImport';
+import { ActionPlanSheet, ActionPlanWorkbookReadResult } from '../types/actionPlanImport';
 import {
   ActionPlanHeaderDetection,
   countHeaderTokens,
@@ -123,17 +118,14 @@ function buildSheet(name: string, grid: string[][]): ActionPlanSheet | null {
     rowNumbers.push(r + 1);
   }
 
-  const columns: ActionPlanColumnMap = detected.columns;
-  const ambiguousFields: ActionPlanField[] = detected.ambiguousFields;
-
   return {
     name,
     headerRowIndex: detected.headerRowIndex,
     headerRows,
     rows,
     rowNumbers,
-    columns,
-    ambiguousFields,
+    columns: detected.columns,
+    ambiguousFields: detected.ambiguousFields,
     leafTotalColumn: detected.leafTotalColumn,
     score,
   };

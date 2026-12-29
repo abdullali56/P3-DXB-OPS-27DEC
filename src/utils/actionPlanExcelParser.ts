@@ -5,7 +5,6 @@
 
 import { ActionPlanRecord } from '../types/eccOperations';
 import {
-  ACTION_PLAN_FIELDS,
   ActionPlanField,
   ActionPlanSheet,
   ActionPlanSourceFormat,
@@ -347,9 +346,4 @@ export function parseActionPlanSheet(
   }
 
   return results;
-}
-
-/** Exposed for tests and callers that need the field list of a sheet. */
-export function mappedFieldCount(sheet: ActionPlanSheet): number {
-  return ACTION_PLAN_FIELDS.filter((field) => sheet.columns[field] >= 0).length;
 }

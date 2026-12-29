@@ -29,7 +29,6 @@ export interface PlanActionPlanImportOptions {
   includeUpdates: boolean;
   /** Replace all existing records (paste "replace" mode). */
   replaceExisting?: boolean;
-  nowMs?: () => number;
 }
 
 const CHANGED_FIELDS = [
@@ -113,7 +112,6 @@ export function planActionPlanImport(
   const duplicateKeys: ActionPlanImportPlan['duplicateKeys'] = [];
   const report = emptyReport();
   report.totalEvaluated = records.length;
-  const now = options.nowMs || Date.now;
   let duplicatesPrevented = 0;
   let newCreated = 0;
   let recordsUpdated = 0;
@@ -124,10 +122,10 @@ export function planActionPlanImport(
   for (let index = 0; index < records.length; index++) {
     const staging = records[index];
     const input = staging.record;
-    const recordId = input.id || `AP-${now()}-${index}`;
+    const recordId = input.id || `AP-${Date.now()}-${index}`;
     const inbound = normalizeFlightNumber(input.inboundFlight || '');
     const outbound = normalizeFlightNumber(input.outboundFlight || '');
-    const date = input.date || new Date(now()).toISOString().split('T')[0];
+    const date = input.date || new Date().toISOString().split('T')[0];
     const destination = (input.destination || '').toUpperCase().trim();
     const paxCount = Number(input.paxCount) || 0;
     const rushPax = Number(input.rushPax) || 0;

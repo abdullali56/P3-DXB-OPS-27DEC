@@ -22,12 +22,7 @@ import {
   ActionPlanStagingRecord,
   ActionPlanWorkbookReadResult,
 } from '../../types/actionPlanImport';
-import {
-  MAX_EXCEL_FILE_BYTES,
-  isSupportedExcelFileName,
-  normalizeHeaderLabel,
-  readActionPlanWorkbook,
-} from '../../utils/actionPlanWorkbookReader';
+import { normalizeHeaderLabel, readActionPlanWorkbook } from '../../utils/actionPlanWorkbookReader';
 import { parseActionPlanSheet } from '../../utils/actionPlanExcelParser';
 import { computeImportFingerprint, planActionPlanImport } from '../../utils/actionPlanImportPlanner';
 import { ECCOperationsService } from '../../services/eccOperationsService';
@@ -189,29 +184,6 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
     if (!picked) return;
     setNotice('');
     setError('');
-    const lower = picked.name.toLowerCase();
-    if (lower.endsWith('.xls')) {
-      setFile(picked);
-      setPhase('error');
-      setReadResult(null);
-      setError('Legacy .xls is not supported. Save as .xlsx and try again.');
-      return;
-    }
-    if (!isSupportedExcelFileName(picked.name)) {
-      setFile(picked);
-      setPhase('error');
-      setReadResult(null);
-      setError('Unsupported file type. Use .xlsx or .xlsm.');
-      return;
-    }
-    if (picked.size > MAX_EXCEL_FILE_BYTES) {
-      setFile(picked);
-      setPhase('error');
-      setReadResult(null);
-      setError('File is larger than 10 MB.');
-      return;
-    }
-
     const runId = ++runIdRef.current;
     setFile(picked);
     setPhase('reading');
@@ -226,6 +198,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
       if (runId !== runIdRef.current) return;
       if (result.error) {
         setPhase('error');
+        setProgress('');
         setError(result.error);
         return;
       }
@@ -640,5 +613,3 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
     </div>
   );
 };
-
-export default ActionPlanExcelImport;
