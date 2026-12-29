@@ -165,7 +165,7 @@ const ADMIN_PASSWORD = DEFAULT_ADMIN_PASSWORD;
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `npx tsx src/tests/actionPlanClearLock.test.ts && npx tsc --noEmit`
-Expected: `ACTION PLAN CLEAR LOCK TESTS: 15 PASSED, 0 FAILED`, tsc exit 0.
+Expected: `ACTION PLAN CLEAR LOCK TESTS: 16 PASSED, 0 FAILED`, tsc exit 0.
 
 - [ ] **Step 5: Commit**
 
@@ -204,7 +204,7 @@ if (operation === 'clear') {
 
 - [ ] **Step 1: Write the failing server test**
 
-Append to `src/tests/actionPlanClearLock.test.ts` (imports at top: `fs`, `os`, `path`, `spawn`, `type ChildProcess`, `fileURLToPath`; `ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')`). Use the server start pattern from `src/tests/actionPlanAndEk414Regression.test.ts:51-85` (`startTestServer`, `waitForServer`, `stopTestServer`) with `NODE_ENV: 'production'`, `DXB_OPS_DATA_DIR: mkdtempSync(...)`, and extra env `DXB_CLEAR_WINDOW_NOW`. Add this async section before the final summary:
+Append to `src/tests/actionPlanClearLock.test.ts`. Add top imports: `fs`, `os`, `path`, `spawn`, `type ChildProcess` from `child_process`, and `fileURLToPath` from `url`. Copy the `startTestServer`, `waitForServer`, and `stopTestServer` helpers from `src/tests/actionPlanAndEk414Regression.test.ts` (lines 40-95), set `ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')`, and keep `NODE_ENV: 'production'` in `startTestServer`. Add this async section before the final summary:
 
 ```ts
 const LOCKED_NOW = '2026-12-29T10:00:00.000Z'; // 14:00 GST
@@ -229,60 +229,50 @@ const samplePlan = {
 };
 
 async function serverTest(): Promise<void> {
-  const tsxBin = path.resolve(ROOT_DIR, 'node_modules/.bin/tsx');
   const port = 4731;
-  const url = `http://127.0.0.1:${port}/api/action-plans/commit`;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const url = `${baseUrl}/api/action-plans/commit`;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dxb-clear-lock-'));
-  const start = (nowIso: string, extra: Record<string, string> = {}) => spawn(tsxBin, ['server.ts'], {
-    cwd: ROOT_DIR, shell: true, stdio: 'ignore',
-    env: { ...process.env, PORT: String(port), NODE_ENV: 'production', DXB_OPS_DATA_DIR: dataDir, DXB_CLEAR_WINDOW_NOW: nowIso, ...extra },
-  });
-  const waitUp = async () => {
-    for (let i = 0; i < 60; i++) {
-      try { if ((await fetch(`http://127.0.0.1:${port}/api/flight-routings`)).ok) return; } catch {}
-      await new Promise((r) => setTimeout(r, 250));
-    }
-    throw new Error('server did not start');
-  };
   const commit = async (body: any) => {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return { status: res.status, data: await res.json() };
   };
 
-  let proc: ChildProcess | null = start(LOCKED_NOW);
+  let proc: ChildProcess | null = startTestServer(port, { DXB_OPS_DATA_DIR: dataDir, DXB_CLEAR_WINDOW_NOW: LOCKED_NOW }).proc;
   try {
-    await waitUp();
+    await waitForServer(baseUrl);
     const boot = await commit({ operation: 'sync', baseVersion: 'ap-v1', actionPlans: [samplePlan], clearedByUser: false, updatedBy: 'test' });
-    assert('Server boot sync stores one plan', boot.status === 200 && boot.data.actionPlans.length === 1, JSON.stringify(boot.status));
+    assert('Server boot sync stores one plan', boot.status === 200 && boot.data.snapshot.actionPlans.length === 1, JSON.stringify(boot.status));
     const noPw = await commit({ ...base(samplePlan), operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true });
     assert('Locked time, no password: clear returns 403 with locked message', noPw.status === 403 && noPw.data.locked === true && noPw.data.error === CLEAR_LOCKED_MESSAGE, `${noPw.status} ${JSON.stringify(noPw.data)}`);
-    const stillThere = await (await fetch(`http://127.0.0.1:${port}/api/action-plans`)).json();
+    const stillThere = await (await fetch(`${baseUrl}/api/action-plans`)).json();
     assert('Rejected clear leaves plans unchanged', stillThere.actionPlans.length === 1 && stillThere.actionPlanVersion === 'ap-v2', JSON.stringify(stillThere.actionPlanVersion));
     const wrongPw = await commit({ ...base(samplePlan), operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true, adminPassword: '0000' });
     assert('Locked time, wrong password: 403 Incorrect admin password.', wrongPw.status === 403 && wrongPw.data.error === CLEAR_WRONG_PASSWORD_MESSAGE, `${wrongPw.status} ${JSON.stringify(wrongPw.data)}`);
     const rightPw = await commit({ ...base(samplePlan), operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true, adminPassword: '2026' });
-    assert('Locked time, right password: clear succeeds once', rightPw.status === 200 && rightPw.data.actionPlans.length === 0, `${rightPw.status} ${JSON.stringify(rightPw.data.error)}`);
+    assert('Locked time, right password: clear succeeds once', rightPw.status === 200 && rightPw.data.snapshot.actionPlans.length === 0, `${rightPw.status} ${JSON.stringify(rightPw.data.error)}`);
   } finally {
-    proc.kill('SIGTERM');
+    await stopTestServer(proc);
   }
 
-  proc = start('not-a-date', { DXB_CLEAR_WINDOW_NOW: 'not-a-date' });
+  proc = startTestServer(port, { DXB_OPS_DATA_DIR: dataDir, DXB_CLEAR_WINDOW_NOW: 'not-a-date' }).proc;
   try {
-    await waitUp();
+    await waitForServer(baseUrl);
     const boot = await commit({ operation: 'sync', baseVersion: 'ap-v1', actionPlans: [samplePlan], clearedByUser: false, updatedBy: 'test' });
-    assert('Bad DXB_CLEAR_WINDOW_NOW falls back to the real clock without a crash', [200, 403].includes(boot.status), String(boot.status));
+    const badClockClear = await commit({ ...base(samplePlan), operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true });
+    assert('Bad DXB_CLEAR_WINDOW_NOW falls back to the real clock without a crash', boot.status === 200 && [200, 403].includes(badClockClear.status), `${boot.status} ${badClockClear.status}`);
   } finally {
-    proc.kill('SIGTERM');
+    await stopTestServer(proc);
   }
 
-  proc = start(OPEN_NOW);
+  proc = startTestServer(port, { DXB_OPS_DATA_DIR: dataDir, DXB_CLEAR_WINDOW_NOW: OPEN_NOW }).proc;
   try {
-    await waitUp();
+    await waitForServer(baseUrl);
     await commit({ operation: 'sync', baseVersion: 'ap-v1', actionPlans: [samplePlan], clearedByUser: false, updatedBy: 'test' });
     const openClear = await commit({ ...base(samplePlan), operation: 'clear', baseVersion: 'ap-v2', actionPlans: [], clearedByUser: true });
-    assert('Open window: clear succeeds without password', openClear.status === 200 && openClear.data.actionPlans.length === 0, `${openClear.status} ${JSON.stringify(openClear.data.error)}`);
+    assert('Open window: clear succeeds without password', openClear.status === 200 && openClear.data.snapshot.actionPlans.length === 0, `${openClear.status} ${JSON.stringify(openClear.data.error)}`);
   } finally {
-    proc.kill('SIGTERM');
+    await stopTestServer(proc);
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 }
@@ -438,11 +428,9 @@ git commit -m "feat: allow one-time admin password on clear commit"
 
 Append to `src/tests/actionPlanClearLock.test.ts`:
 
-```ts
-import fs from 'fs';
-import path from 'path';
-import { ThemeComplianceScanner } from '../utils/themeComplianceScanner';
+Add `import { ThemeComplianceScanner } from '../utils/themeComplianceScanner';` to the top imports (`fs` and `path` are already imported in Task 2), then append:
 
+```ts
 function testSources(): void {
   const followUpPath = 'src/components/operations/OperationsFollowUpCenter.tsx';
   const placardPath = 'src/components/placard/forms/PlacardGridTableForm.tsx';
@@ -452,7 +440,7 @@ function testSources(): void {
   assert('Action Plan page uses shared window policy', followUp.includes("from '../../utils/actionPlanClearPolicy'") && followUp.includes('isActionPlanClearWindowOpen(gstNow)'));
   assert('Action Plan password modal is one-time and sends password', followUp.includes('mode="one-time"') && followUp.includes('clearActionPlansShared(undefined, adminPassword)'));
   assert('Action Plan locked label and at-window timer remain', followUp.includes('Clear Current (Locked)') && followUp.includes('setGstNow(new Date())'));
-  assert('Placard clear uses shared policy and one-time modal', placard.includes("from '../../../utils/actionPlanClearPolicy'") && placard.includes('Clear Action Plan (Locked)') && placard.includes('mode="one-time"') && placard.includes('handleClearActionPlan(adminPassword)'));
+  assert('Placard clear uses shared policy and one-time modal', placard.includes("from '../../../utils/actionPlanClearPolicy'") && placard.includes('Clear Action Plan (Locked)') && placard.includes('mode="one-time"') && placard.includes('clearActionPlansShared(undefined, adminPassword)'));
   const followUpViolations = ThemeComplianceScanner.scanFileContent(followUpPath, followUp);
   assert('OperationsFollowUpCenter passes ThemeComplianceScanner', followUpViolations.violations.length === 0, JSON.stringify(followUpViolations.violations.slice(0, 3)));
   const placardViolations = ThemeComplianceScanner.scanFileContent(placardPath, placard);
