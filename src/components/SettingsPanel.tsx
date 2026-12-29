@@ -106,6 +106,60 @@ export interface SettingsPanelProps {
   onOpenDeveloperTool?: () => void;
 }
 
+type SettingsTab = {
+  id: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string | ((store: ReturnType<typeof useStandGateStore>) => string);
+  badge?: string;
+  iconClass?: string;
+  badgeClassName?: string;
+};
+
+type SettingsTabGroup = {
+  label: string;
+  tabs: SettingsTab[];
+};
+
+const SETTING_TAB_GROUPS: SettingsTabGroup[] = [
+  {
+    label: 'Operations',
+    tabs: [
+      { id: 'flight_routing', icon: Route, label: 'Flight Routing Manager', badge: 'EK652 = CMB/MLE', iconClass: 'text-amber-400', badgeClassName: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+      { id: 'mappings', icon: Database, label: (store) => `Stand ↔ Gate Mappings (${store.arrivalMappings.length})` },
+      { id: 'remote', icon: Radio, label: (store) => `Remote Stands (${store.remoteArrivalStands.length}) & Remote Gates (${store.remoteDepartureGates.length})` },
+      { id: 'operational', icon: Sliders, label: 'Operational Preferences & MCT' },
+    ],
+  },
+  {
+    label: 'Placard',
+    tabs: [
+      { id: 'placard_designer', icon: IdCard, label: 'Auto-Adjusting Placard Layouts', badge: '1, 2, 3, 4, 5+ Dest', iconClass: 'text-amber-400', badgeClassName: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+    ],
+  },
+  {
+    label: 'People',
+    tabs: [
+      { id: 'operator', icon: User, label: 'Operator Callsign & Chat' },
+    ],
+  },
+  {
+    label: 'Appearance',
+    tabs: [
+      { id: 'ux', icon: Palette, label: 'UX, Themes, Fonts & Countdowns' },
+      { id: 'theme_auditor', icon: Palette, label: 'Theme Auditor', badge: 'System Architecture', iconClass: 'text-amber-400', badgeClassName: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+      { id: 'theme_compliance', icon: ShieldCheck, label: 'Theme Compliance Center', badge: 'Automated Audit', iconClass: 'text-emerald-400', badgeClassName: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+    ],
+  },
+  {
+    label: 'System',
+    tabs: [
+      { id: 'components', icon: Layers, label: 'Components & Modules Registry' },
+      { id: 'backup', icon: Download, label: 'Backup & Export' },
+      { id: 'developer_diagnostics', icon: Cpu, label: 'Developer Diagnostics', badge: 'Self-Diagnosing', iconClass: 'text-amber-400 animate-pulse', badgeClassName: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+    ],
+  },
+];
+
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   currentUser,
   hasJoined = false,
@@ -941,154 +995,39 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       )}
 
       {/* Sub-Navigation Tabs */}
-      <div className="border-b border-[var(--theme-border)] bg-[var(--theme-bg)]/40 px-3 sm:px-6 flex items-center gap-2 overflow-x-auto scrollbar-none">
-        <button
-          onClick={() => setActiveTab('flight_routing')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'flight_routing'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Route className="w-3.5 h-3.5 text-amber-400" />
-          <span>Flight Routing Manager</span>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
-            EK652 = CMB/MLE
-          </span>
-        </button>
-        <button
-          onClick={() => setActiveTab('placard_designer')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'placard_designer'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <IdCard className="w-3.5 h-3.5 text-amber-400" />
-          <span>Auto-Adjusting Placard Layouts</span>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
-            1, 2, 3, 4, 5+ Dest
-          </span>
-        </button>
-        <button
-          onClick={() => setActiveTab('operator')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'operator'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/5 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <User className="w-3.5 h-3.5" />
-          <span>Operator Callsign & Chat</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('ux')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'ux'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/5 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Palette className="w-3.5 h-3.5" />
-          <span>UX, Themes, Fonts & Countdowns</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('theme_auditor')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'theme_auditor'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Palette className="w-3.5 h-3.5 text-amber-400" />
-          <span>Theme Auditor</span>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-            System Architecture
-          </span>
-        </button>
-        <button
-          onClick={() => setActiveTab('theme_compliance')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'theme_compliance'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Theme Compliance Center</span>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-            Automated Audit
-          </span>
-        </button>
-        <button
-          onClick={() => setActiveTab('components')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'components'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/5 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5" />
-          <span>Components & Modules Registry</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('mappings')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'mappings'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/5 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Database className="w-3.5 h-3.5" />
-          <span>Stand ↔ Gate Mappings ({store.arrivalMappings.length})</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('remote')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'remote'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/5 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Radio className="w-3.5 h-3.5" />
-          <span>Remote Stands ({store.remoteArrivalStands.length}) & Remote Gates ({store.remoteDepartureGates.length})</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('operational')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'operational'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/5 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Sliders className="w-3.5 h-3.5" />
-          <span>Operational Preferences & MCT</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('backup')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'backup'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/5 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Backup & Export</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('developer_diagnostics')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'developer_diagnostics'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
-          }`}
-        >
-          <Cpu className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-          <span>Developer Diagnostics</span>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
-            Self-Diagnosing
-          </span>
-        </button>
+      <div className="border-b border-[var(--theme-border)] bg-[var(--theme-bg)]/40 px-3 sm:px-6 py-2 flex items-start gap-4 overflow-x-auto scrollbar-none">
+        {SETTING_TAB_GROUPS.map((group) => (
+          <div key={group.label} className="flex flex-col gap-1 shrink-0">
+            <span className="px-1 text-[9px] font-bold uppercase tracking-wider text-[var(--theme-text-secondary)]">
+              {group.label}
+            </span>
+            <div className="flex items-center gap-2">
+              {group.tabs.map((tab) => {
+                const Icon = tab.icon;
+                const label = typeof tab.label === 'function' ? tab.label(store) : tab.label;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id as any)}
+                    className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                      activeTab === tab.id
+                        ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
+                        : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${tab.iconClass ?? ''}`.trim()} />
+                    <span>{label}</span>
+                    {tab.badge && (
+                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border ${tab.badgeClassName ?? ''}`.trim()}>
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Global Status Banner */}
