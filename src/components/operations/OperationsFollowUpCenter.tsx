@@ -6,6 +6,11 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { ActionPlanConnectionDetailModal } from './ActionPlanConnectionDetailModal';
 import { ActionPlanExcelImport } from './ActionPlanExcelImport';
+import {
+  exportActionPlanExcel,
+  buildActionPlanTsv,
+  buildActionPlanExportFilename,
+} from '../../services/actionPlanExport';
 import { detectActionPlanColumns } from '../../utils/actionPlanHeaderDetection';
 import {
   parseActionPlanPastedText,
@@ -94,6 +99,7 @@ import {
   PlaneLanding,
   Users,
   Copy,
+  Download,
   Info,
   ExternalLink,
   Plus,
@@ -1769,6 +1775,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
     message: string;
     type: 'success' | 'warning' | 'info' | 'error';
   } | null>(null);
+  const [exportingActionPlan, setExportingActionPlan] = useState<'xlsx' | 'copy' | null>(null);
 
   // TI Data input & Action Plan Integration State
   const [tiInputText, setTiInputText] = useState<string>(
@@ -1981,6 +1988,52 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
     () => filteredPlanItems.map((item) => item.plan),
     [filteredPlanItems]
   );
+
+  const handleDownloadActionPlanExcel = async (scope: 'all' | 'filtered') => {
+    const records = scope === 'all' ? enrichedActionPlans.map((item) => item.plan) : filteredPlans;
+    if (records.length === 0) {
+      setImportNotification({ message: 'No records to export', type: 'warning' });
+      return;
+    }
+    setExportingActionPlan('xlsx');
+    try {
+      await exportActionPlanExcel(records, scope, Date.now());
+      setImportNotification({ message: `Downloaded ${records.length} record(s)`, type: 'success' });
+    } catch {
+      setImportNotification({ message: 'Download failed', type: 'error' });
+    } finally {
+      setExportingActionPlan(null);
+    }
+  };
+
+  const handleCopyActionPlanAll = async (scope: 'all' | 'filtered') => {
+    const records = scope === 'all' ? enrichedActionPlans.map((item) => item.plan) : filteredPlans;
+    if (records.length === 0) {
+      setImportNotification({ message: 'No records to copy', type: 'warning' });
+      return;
+    }
+    setExportingActionPlan('copy');
+    try {
+      const tsv = buildActionPlanTsv(records);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(tsv);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = tsv;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      setImportNotification({ message: `Copied ${records.length} record(s)`, type: 'success' });
+    } catch {
+      setImportNotification({ message: 'Copy failed', type: 'error' });
+    } finally {
+      setExportingActionPlan(null);
+    }
+  };
 
   // Evaluate connection lifecycles reactively when action plans or live flights change
   useEffect(() => {
@@ -3262,6 +3315,27 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                     )}
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadActionPlanExcel('all')}
+                    disabled={exportingActionPlan !== null}
+                    title="Download all Action Plan records as Excel"
+                    className="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] hover:bg-[var(--theme-hover)] disabled:opacity-50 text-[var(--theme-text)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download Excel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyActionPlanAll('all')}
+                    disabled={exportingActionPlan !== null}
+                    title="Copy all Action Plan records"
+                    className="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] hover:bg-[var(--theme-hover)] disabled:opacity-50 text-[var(--theme-text)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy All</span>
+                  </button>
+
                   <div className="relative flex-1 sm:flex-none">
                     <button
                       type="button"
@@ -3331,6 +3405,30 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                                 ? 'Clear Current Plan'
                                 : 'Clear Current (Locked)'}
                           </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActionPlanActionsMenuOpen(false);
+                            void handleDownloadActionPlanExcel('filtered');
+                          }}
+                          disabled={exportingActionPlan !== null}
+                          className="w-full px-2.5 py-2 rounded-lg hover:bg-[var(--theme-hover)] disabled:opacity-50 text-[var(--theme-text)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-2 cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                          <span>Download Filtered (Excel)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActionPlanActionsMenuOpen(false);
+                            void handleCopyActionPlanAll('filtered');
+                          }}
+                          disabled={exportingActionPlan !== null}
+                          className="w-full px-2.5 py-2 rounded-lg hover:bg-[var(--theme-hover)] disabled:opacity-50 text-[var(--theme-text)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-2 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                          <span>Copy Filtered</span>
                         </button>
                         <button
                           type="button"
