@@ -8,6 +8,7 @@ import { OperatorQrSyncModal } from './OperatorQrSyncModal';
 import { OperatorProfileModal } from './OperatorProfileModal';
 import { OPERATIONAL_SHIFTS, normalizeOperationalShift } from '../utils/shiftDirectory';
 import { DxbRawFlight } from '../types/flight';
+import { resolveChatFlightTags } from '../utils/chatFlightTagResolver';
 import { useDXBTheme } from '../utils/themeSystem';
 import {
   Radio,
@@ -138,12 +139,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [flightTag, setFlightTag] = useState('');
   const [standTag, setStandTag] = useState('');
   const [gateTag, setGateTag] = useState('');
+  const [autoTaggedFlight, setAutoTaggedFlight] = useState('');
   const [showFlightPicker, setShowFlightPicker] = useState(false);
   const [flightSearch, setFlightSearch] = useState('');
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [isQrSyncOpen, setIsQrSyncOpen] = useState(false);
   const [qrSyncInitialMode, setQrSyncInitialMode] = useState<'generate' | 'scan'>('generate');
   const [showOnlineSidebar, setShowOnlineSidebar] = useState(true);
+  const [showOperationalChannels, setShowOperationalChannels] = useState(true);
+  const [showShiftTeams, setShowShiftTeams] = useState(true);
+  const [showDirectMessages, setShowDirectMessages] = useState(true);
   const [profileUser, setProfileUser] = useState<ChatUser | null>(null);
 
   // Group renaming and custom channels state
@@ -311,11 +316,25 @@ export const ChatView: React.FC<ChatViewProps> = ({
     setFlightTag('');
     setStandTag('');
     setGateTag('');
+    setAutoTaggedFlight('');
     onSetTyping(false);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputText(e.target.value);
+    const value = e.target.value;
+    setInputText(value);
+
+    const resolved = resolveChatFlightTags(value, liveFlights);
+    if (resolved.flightTag) {
+      if (!flightTag || flightTag === autoTaggedFlight) {
+        setFlightTag(resolved.flightTag);
+        if (resolved.standTag) setStandTag(resolved.standTag);
+        if (resolved.gateTag) setGateTag(resolved.gateTag);
+      }
+      setAutoTaggedFlight(resolved.flightTag);
+    } else {
+      setAutoTaggedFlight('');
+    }
 
     // Typing status throttle
     onSetTyping(true);
@@ -391,7 +410,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
         {/* Channels List */}
         <div className="p-2 space-y-1 flex-1 overflow-y-auto">
           <div className="px-2 py-1 text-[10px] font-bold text-[var(--theme-text-secondary)] uppercase font-mono tracking-wider flex items-center justify-between">
-            <span>Operational Channels</span>
+            <button
+              type="button"
+              onClick={() => setShowOperationalChannels((value) => !value)}
+              className="flex items-center gap-1 cursor-pointer"
+              title={showOperationalChannels ? 'Collapse operational channels' : 'Expand operational channels'}
+            >
+              <ChevronDown className={`w-3 h-3 transition-transform ${showOperationalChannels ? '' : '-rotate-90'}`} />
+              <span>Operational Channels</span>
+            </button>
             <button
               onClick={handleCreateNewGroup}
               className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40 text-[10px] font-mono font-bold flex items-center gap-0.5 cursor-pointer"
@@ -401,7 +428,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <span>New Group</span>
             </button>
           </div>
-          {allOperationalChannels.map((ch) => {
+          {showOperationalChannels && allOperationalChannels.map((ch) => {
             const isSelected = ch.id === currentChannel;
             const displayName = channelNames[ch.id] || ch.name;
             const channelMsgCount = allMessages.filter((m) => m.channel === ch.id).length;
@@ -449,10 +476,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
             {/* Shift Team Channels Section */}
             <div className="pt-3 border-t border-[var(--theme-border)]/60 mt-2">
               <div className="px-2 py-1 text-[10px] font-bold text-[var(--theme-text-secondary)] uppercase font-mono tracking-wider flex items-center justify-between">
-                <span>Shift Teams</span>
+                <button
+                  type="button"
+                  onClick={() => setShowShiftTeams((value) => !value)}
+                  className="flex items-center gap-1 cursor-pointer"
+                  title={showShiftTeams ? 'Collapse shift teams' : 'Expand shift teams'}
+                >
+                  <ChevronDown className={`w-3 h-3 transition-transform ${showShiftTeams ? '' : '-rotate-90'}`} />
+                  <span>Shift Teams</span>
+                </button>
                 <span className="text-[9px] text-[var(--theme-text-secondary)]">4 SHIFTS</span>
               </div>
-              {OPERATIONAL_SHIFTS.map((sh) => {
+              {showShiftTeams && OPERATIONAL_SHIFTS.map((sh) => {
                 const channelId = sh.channelId;
                 const isSelected = currentChannel === channelId;
                 const onlineCount = users.filter((u) => normalizeOperationalShift(u.shift) === sh.id).length;
@@ -497,10 +532,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
             {/* Direct Messages Section */}
             <div className="pt-3 border-t border-[var(--theme-border)]/60 mt-2">
               <div className="px-2 py-1 text-[10px] font-bold text-[var(--theme-text-secondary)] uppercase font-mono tracking-wider flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowDirectMessages((value) => !value)}
+                  className="flex items-center gap-1.5 cursor-pointer"
+                  title={showDirectMessages ? 'Collapse direct messages' : 'Expand direct messages'}
+                >
+                  <ChevronDown className={`w-3 h-3 transition-transform ${showDirectMessages ? '' : '-rotate-90'}`} />
                   <Lock className="w-3 h-3 text-amber-400" />
                   <span>Private Direct Messages</span>
-                </span>
+                </button>
                 {directMessages.length > 0 && (
                   <span className="text-[10px] font-mono text-amber-400/90 bg-amber-500/10 px-1.5 py-0.2 rounded border border-amber-500/30">
                     {directMessages.length}
@@ -508,7 +549,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 )}
               </div>
 
-              {directMessages.length === 0 ? (
+              {showDirectMessages && (directMessages.length === 0 ? (
                 <div className="px-2.5 py-2 text-[11px] text-[var(--theme-text-secondary)] font-sans leading-tight">
                   Click any online operator in the roster to start a private 1-on-1 chat.
                 </div>
@@ -584,7 +625,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     );
                   })}
               </div>
-            )}
+            ))}
             </div>
         </div>
 
@@ -1000,7 +1041,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       )}
 
                       {/* Message Action Toolbar on Hover */}
-                      <div className="flex items-center gap-1.5 mt-2 pt-1 border-t border-[var(--theme-border)]/40 opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-mono">
+                      <div className="flex items-center gap-1.5 mt-2 pt-1 border-t border-[var(--theme-border)]/40 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-[10px] font-mono">
                         <button
                           type="button"
                           onClick={() => setReplyingTo({ id: m.id, userName: m.userName, text: m.text })}
@@ -1109,8 +1150,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
           )}
 
           <form onSubmit={handleSend} className="flex items-center gap-1.5 sm:gap-2">
-            {/* Tag / Flight Selector Button */}
-            <div className="relative">
+            {/* Compact Tag and Urgent Controls */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="relative">
               <button
                 type="button"
                 onClick={() => setShowFlightPicker(!showFlightPicker)}
@@ -1148,6 +1190,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                           setFlightTag(f.flightNumber);
                           if (f.aircraftParkingPosition) setStandTag(f.aircraftParkingPosition);
                           if (f.gateNumber) setGateTag(f.gateNumber);
+                          setAutoTaggedFlight(f.flightNumber);
                           setShowFlightPicker(false);
                         }}
                         className="w-full p-1.5 rounded text-left hover:bg-[var(--theme-card-secondary)] flex items-center justify-between text-xs group"
@@ -1180,6 +1223,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <Flame className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Urgent</span>
             </button>
+            </div>
 
             {/* Main Text Input (text-sm / 16px font size to prevent iOS zoom) */}
             <input
