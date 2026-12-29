@@ -1,0 +1,291 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import ExcelJS from 'exceljs';
+import {
+  detectWorkbookReferenceDate,
+  isSupportedExcelFileName,
+  readActionPlanWorkbook,
+} from '../utils/actionPlanWorkbookReader';
+
+let passed = 0;
+let failed = 0;
+
+function assert(name: string, condition: boolean, detail?: string): void {
+  if (condition) {
+    console.log(`  PASS: ${name}`);
+    passed++;
+  } else {
+    console.error(`  FAIL: ${name}${detail ? ` -> ${detail}` : ''}`);
+    failed++;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fixture builders (copy the shapes of the 29 Dec workbooks; no real file is committed)
+// ---------------------------------------------------------------------------
+
+type CellInput = string | number | null | undefined;
+
+interface SheetFixture {
+  name: string;
+  rows: CellInput[][];
+  merges?: string[];
+}
+
+async function buildWorkbook(sheets: SheetFixture[]): Promise<ArrayBuffer> {
+  const wb = new ExcelJS.Workbook();
+  for (const sheet of sheets) {
+    const ws = wb.addWorksheet(sheet.name);
+    for (const row of sheet.rows) {
+      ws.addRow(row.map((cell) => (cell === undefined ? null : cell)));
+    }
+    for (const range of sheet.merges || []) {
+      ws.mergeCells(range);
+    }
+  }
+  const data: any = await wb.xlsx.writeBuffer();
+  if (data instanceof ArrayBuffer) return data;
+  return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+}
+
+const OFFICIAL_HEADERS = [
+  'InboundFlt', 'STA', 'ETA/ATA', 'Bay/Gate', 'Origin', 'OutboundFlt', 'STD', 'ETD/ATD',
+  'Bay/Gate', 'Destination', 'F', 'J', 'W', 'Y', 'Bags', 'Conn Time', 'Status', 'Remarks',
+];
+
+async function buildOfficial18ColWorkbook(): Promise<ArrayBuffer> {
+  const rows: CellInput[][] = [
+    ['', '', '', '', '', 'EK Action Plan 29Dec (1100 - 1659) Part 1'],
+    [],
+    OFFICIAL_HEADERS,
+    ['EK0222', '12:15/29', '12:00/29', 'D05/A12', 'DFW', 'EK0502', '13:15/29', '13:15/29', 'D07/A14', 'BOM', 0, 2, 0, 9, 18, '01:15', 'CONNECT', ''],
+    ['', '', '', '', '', 'EK0330', '13:25/29', '13:25/29', 'F09/C17', 'MNL', 0, 0, 0, 1, 1, '01:25', 'CONNECT', ''],
+    ['EK0505', '12:10/29', '12:19/29', 'D03/A10', 'BOM', 'EK0041', '13:45/29', '13:45/29', 'B17/B12', 'LHR', 0, 1, 0, 1, 3, '01:26', 'CONNECT', ''],
+    ['Downloaded by : S381677'],
+    ['Generated Date : 29-12-2026 09:05'],
+  ];
+  return buildWorkbook([{ name: 'Action Plan', rows, merges: ['F1:I1'] }]);
+}
+
+async function buildEkFz17ColWorkbook(): Promise<ArrayBuffer> {
+  const headers = [
+    'InboundFlt', 'STA', 'ETA/ATA', 'Bay/Gate', 'Origin', 'OutboundFlt', 'STD', 'ETD/ATD',
+    'Bay/Gate', 'Destination', 'F', 'J', 'W', 'Y', 'Bags', 'Conn Time', 'Status',
+  ];
+  const rows: CellInput[][] = [
+    ['', '', '', '', '', 'EK-FZ Action Plan 29DEC (1200-1800) PART 1'],
+    [],
+    headers,
+    ['EK0305', '12:05/29', '12:07/29', 'B27/B31', 'PVG', 'FZ1715', '14:10/29', '14:10/29', 'C32/C15a', 'MSQ', 0, 0, 0, 1, 2, '02:03', 'CONNECT'],
+  ];
+  return buildWorkbook([{ name: 'Action Plan', rows, merges: ['F1:J1'] }]);
+}
+
+interface FzFixtureOptions {
+  dropLeafLabel?: 'F' | 'J' | 'W' | 'Y';
+  leafTotalColumn?: number;
+  splitF?: boolean;
+  noTitle?: boolean;
+}
+
+// 0-based columns of the 52-column FZ layout.
+const FZ_COLS = {
+  inbound: 0,
+  sta: 2,
+  eta: 4,
+  lta: 9,
+  inboundBayGate: 12,
+  origin: 14,
+  outbound: 16,
+  std: 18,
+  etd: 20,
+  airborne: 22,
+  outboundBayGate: 25,
+  destination: 27,
+  paxGroup: 29,
+  classF: 29,
+  classJ: 31,
+  classW: 32,
+  classY: 33,
+  bags: 36,
+  connTime: 40,
+  status: 44,
+  remarks: 47,
+};
+
+async function buildFzGroupedWorkbook(options: FzFixtureOptions = {}): Promise<ArrayBuffer> {
+  const width = 52;
+  const blank = (): CellInput[] => new Array(width).fill('');
+  const set = (row: CellInput[], col: number, value: CellInput) => {
+    row[col] = value;
+  };
+
+  const rows: CellInput[][] = [];
+  const merges: string[] = [];
+
+  // Row 1: 'Zeus' banner
+  const zeus = blank();
+  if (!options.noTitle) set(zeus, 8, 'Zeus');
+  rows.push(zeus);
+  if (!options.noTitle) merges.push('I1:P1');
+
+  // Rows 2-3: repeated title rows
+  for (let i = 0; i < 2; i++) {
+    const title = blank();
+    if (!options.noTitle) set(title, 8, 'FZ1XXX Action Plan 29Dec (1200-1800) Part 1');
+    rows.push(title);
+    if (!options.noTitle) merges.push(`I${rows.length}:AO${rows.length}`);
+  }
+
+  // Row 4: LTA band
+  const lta = blank();
+  set(lta, 0, 'LTA: From 29/12/2026 12:48:00 To 29/12/2026 14:04:00 & ETD Difference 180Mins');
+  rows.push(lta);
+  merges.push(`A${rows.length}:AZ${rows.length}`);
+
+  // Row 5: Pax group heading
+  const paxGroup = blank();
+  set(paxGroup, FZ_COLS.paxGroup, 'Pax');
+  rows.push(paxGroup);
+  merges.push(`AD${rows.length}:AH${rows.length}`);
+
+  // Row 6: main header labels
+  const headers = blank();
+  set(headers, 0, 'Flt#');
+  set(headers, 2, 'STA');
+  set(headers, 4, 'ETA');
+  set(headers, 9, 'LTA');
+  set(headers, 12, 'Bay/Gate');
+  set(headers, 14, 'Org');
+  set(headers, 16, 'Flt#');
+  set(headers, 18, 'STD');
+  set(headers, 20, 'ETD');
+  set(headers, 22, 'AIRBORNE');
+  set(headers, 25, 'BAY/GATE');
+  set(headers, 27, 'Dest');
+  set(headers, 40, 'Conn Time');
+  set(headers, 44, 'Status');
+  if (!options.noTitle) set(headers, 47, 'Remarks');
+  if (options.leafTotalColumn !== undefined) set(headers, options.leafTotalColumn, 'TOTAL');
+  rows.push(headers);
+  const h = rows.length;
+  merges.push(`A${h}:B${h}`, `E${h}:G${h}`, `J${h}:L${h}`, `M${h}:N${h}`, `O${h}:P${h}`, `Q${h}:R${h}`, `U${h}:V${h}`, `W${h}:X${h}`, `Z${h}:AA${h}`, `AO${h}:AR${h}`, `AS${h}:AT${h}`, `AV${h}:AX${h}`);
+
+  // Row 7: leaf labels F / J / W / Y
+  const leaves = blank();
+  if (options.dropLeafLabel !== 'F') set(leaves, FZ_COLS.classF, 'F');
+  if (options.dropLeafLabel !== 'J') set(leaves, FZ_COLS.classJ, 'J');
+  if (options.dropLeafLabel !== 'W') set(leaves, FZ_COLS.classW, 'W');
+  if (options.dropLeafLabel !== 'Y') set(leaves, FZ_COLS.classY, 'Y');
+  if (options.splitF) set(leaves, 35, 'F');
+  rows.push(leaves);
+  const l = rows.length;
+  if (options.dropLeafLabel !== 'F') merges.push(`AD${l}:AE${l}`);
+
+  // Data row 1: FZ1686 -> EK0019
+  const d1 = blank();
+  set(d1, FZ_COLS.inbound, 'FZ1686');
+  set(d1, FZ_COLS.sta, '12:20/29');
+  set(d1, FZ_COLS.eta, '12:48/29');
+  set(d1, FZ_COLS.inboundBayGate, 'C31/');
+  set(d1, FZ_COLS.origin, 'ZNZ');
+  set(d1, FZ_COLS.outbound, 'EK0019');
+  set(d1, FZ_COLS.std, '14:25/29');
+  set(d1, FZ_COLS.etd, '14:25/29');
+  set(d1, FZ_COLS.outboundBayGate, 'D09/A16');
+  set(d1, FZ_COLS.destination, 'MAN');
+  set(d1, FZ_COLS.classF, 0);
+  set(d1, FZ_COLS.classJ, 0);
+  set(d1, FZ_COLS.classW, 0);
+  set(d1, FZ_COLS.classY, 3);
+  set(d1, FZ_COLS.bags, 3);
+  set(d1, FZ_COLS.connTime, 'Sat Dec 30 1899 01:37:00 GMT+0000 (Coordinated Universal Time)');
+  set(d1, FZ_COLS.status, 'CONNECT');
+  rows.push(d1);
+
+  // Data row 2: blank inbound (inherits FZ1686) -> FZ1839
+  const d2 = blank();
+  set(d2, FZ_COLS.outbound, 'FZ1839');
+  set(d2, FZ_COLS.std, '15:45/29');
+  set(d2, FZ_COLS.etd, '15:45/29');
+  set(d2, FZ_COLS.outboundBayGate, 'C32/C15a');
+  set(d2, FZ_COLS.destination, 'WAW');
+  set(d2, FZ_COLS.classF, 0);
+  set(d2, FZ_COLS.classJ, 0);
+  set(d2, FZ_COLS.classW, 0);
+  set(d2, FZ_COLS.classY, 7);
+  set(d2, FZ_COLS.bags, 7);
+  set(d2, FZ_COLS.connTime, '0:47');
+  set(d2, FZ_COLS.status, 'MISCON');
+  set(d2, FZ_COLS.remarks, 'EK191/30DEC');
+  rows.push(d2);
+
+  return buildWorkbook([{ name: 'Action Plan', rows, merges }]);
+}
+
+async function main() {
+  console.log('=== ACTION PLAN EXCEL IMPORT TESTS ===');
+
+  const ek18 = await buildOfficial18ColWorkbook();
+  const fz52 = await buildFzGroupedWorkbook();
+  const ekFz17 = await buildEkFz17ColWorkbook();
+
+  const ekResult = await readActionPlanWorkbook(ek18, 'EK Action Plan 29Dec (1100 - 1659) Part 1.xlsx');
+  const fzResult = await readActionPlanWorkbook(fz52, 'FZ1XXX Action Plan 29Dec (1200-1800) Part 1.xlsx');
+  const ekFzResult = await readActionPlanWorkbook(ekFz17, 'EK-FZ Action Plan 29DEC (1200-1800) PART 1.xlsx');
+
+  // --- Task 1: workbook reader ---
+  assert('18-col workbook has one candidate sheet', ekResult.sheets.length === 1 && ekResult.sheets[0].name === 'Action Plan');
+  const ekSheet = ekResult.sheets[0];
+  assert('18-col columns map inbound to col 0 and outbound to col 5', ekSheet.columns.inboundFlight === 0 && ekSheet.columns.outboundFlight === 5, JSON.stringify(ekSheet.columns));
+  assert('18-col remarks maps to col 17', ekSheet.columns.remarks === 17);
+  assert('18-col rows start after the header row and include footer rows', ekSheet.rows.length === 5 && ekSheet.rowNumbers[0] === 4);
+  assert('18-col workbook reference date comes from Generated Date', ekResult.referenceDate === '2026-12-29', String(ekResult.referenceDate));
+
+  const fzSheet = fzResult.sheets[0];
+  assert('FZ grouped sheet is read', !!fzSheet && fzResult.error === undefined, String(fzResult.error));
+  assert('FZ grouped sheet maps outbound Flt# to the second Flt# column (16)', fzSheet.columns.outboundFlight === FZ_COLS.outbound, JSON.stringify(fzSheet.columns));
+  assert('FZ grouped sheet maps Remarks after Status (47) and Dest (27)', fzSheet.columns.remarks === FZ_COLS.remarks && fzSheet.columns.destination === FZ_COLS.destination, JSON.stringify(fzSheet.columns));
+  assert('FZ grouped sheet maps inbound gate/outbound gate by order', fzSheet.columns.inboundBayGate === FZ_COLS.inboundBayGate && fzSheet.columns.outboundBayGate === FZ_COLS.outboundBayGate, JSON.stringify(fzSheet.columns));
+  assert('FZ grouped sheet maps FZ workbook reference date from the title', fzResult.referenceDate === '2026-12-29', String(fzResult.referenceDate));
+  assert('Merged header copies collapse to one field (no duplicate claims)', fzSheet.ambiguousFields.length === 0, fzSheet.ambiguousFields.join(','));
+  assert('FZ Pax group heading is not mapped to any field', fzSheet.columns.classF === FZ_COLS.classF && fzSheet.columns.classJ === FZ_COLS.classJ && fzSheet.columns.classW === FZ_COLS.classW && fzSheet.columns.classY === FZ_COLS.classY, JSON.stringify(fzSheet.columns));
+  assert('FZ merged F (cols 29-30) collapses to its master column 29', fzSheet.columns.classF !== 30);
+  assert('No field points at the repeated F copy in column 30', !Object.values(fzSheet.columns).includes(30));
+  assert('No field points at the Pax group or a total column', !Object.values(fzSheet.columns).includes(34));
+  assert('FZ data rows start below the header band (first row is data 8, Excel row 8)', fzSheet.rowNumbers[0] === 8, `rowNumbers=${fzSheet.rowNumbers.slice(0, 3).join(',')}`);
+
+  const ekFzSheet = ekFzResult.sheets[0];
+  assert('EK-FZ 17-col sheet maps remarks to -1', ekFzSheet.columns.remarks === -1, JSON.stringify(ekFzSheet.columns));
+  assert('EK-FZ 17-col sheet maps FZ1715 gate column', ekFzSheet.columns.outboundBayGate === 8 && ekFzSheet.columns.destination === 9);
+
+  const noLeafY = await readActionPlanWorkbook(await buildFzGroupedWorkbook({ dropLeafLabel: 'Y' }), 'fz.xlsx');
+  const noLeafYSheet = noLeafY.sheets[0];
+  assert('Missing leaf label Y makes classY ambiguous, not guessed', noLeafYSheet.ambiguousFields.includes('classY') && noLeafYSheet.columns.classY === -1, JSON.stringify(noLeafYSheet.columns));
+
+  const leafTotal = await readActionPlanWorkbook(await buildFzGroupedWorkbook({ leafTotalColumn: 34 }), 'fz.xlsx');
+  const leafTotalSheet = leafTotal.sheets[0];
+  assert('A leaf PAX/Total column is not mapped to any cabin', leafTotalSheet.columns.classF === FZ_COLS.classF && leafTotalSheet.columns.classY === FZ_COLS.classY && !Object.values(leafTotalSheet.columns).includes(34));
+  assert('A leaf total column is kept only as optional cross-check', leafTotalSheet.leafTotalColumn === 34, String(leafTotalSheet.leafTotalColumn));
+
+  const duplicateF = await readActionPlanWorkbook(await buildFzGroupedWorkbook({ splitF: true }), 'fz.xlsx');
+  assert('Two separate F leaf ranges make classF ambiguous', duplicateF.sheets[0].ambiguousFields.includes('classF') && duplicateF.sheets[0].columns.classF === -1, JSON.stringify(duplicateF.sheets[0].ambiguousFields));
+
+  const xlsResult = await readActionPlanWorkbook(new ArrayBuffer(8), 'old.xls');
+  assert('.xls is rejected', xlsResult.error?.includes('Legacy .xls') === true, String(xlsResult.error));
+  assert('Empty buffer gives an error, not a throw', (await readActionPlanWorkbook(new ArrayBuffer(0), 'a.xlsx')).error !== undefined);
+  assert('Corrupted buffer gives an error, not a throw', (await readActionPlanWorkbook(new ArrayBuffer(64), 'broken.xlsx')).error !== undefined);
+  assert('Unsupported extension is rejected', isSupportedExcelFileName('a.csv') === false && isSupportedExcelFileName('A.XLSM') === true && isSupportedExcelFileName('a.xlsx') === true);
+  assert('Reference date from title without year uses current GST year', /^\d{4}-12-29$/.test(detectWorkbookReferenceDate([], 'FZ1690 Action Plan 29DEC') || ''));
+
+  console.log(`=== ACTION PLAN EXCEL IMPORT TESTS: ${passed} PASSED, ${failed} FAILED ===`);
+  if (failed > 0) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error('Test crashed:', err);
+  process.exit(1);
+});
