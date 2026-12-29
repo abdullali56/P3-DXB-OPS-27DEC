@@ -110,6 +110,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
   const [busy, setBusy] = useState<boolean>(false);
   const [refreshTick, setRefreshTick] = useState<number>(0);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  const dragCounterRef = useRef<number>(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const runIdRef = useRef<number>(0);
 
@@ -118,6 +119,37 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
       runIdRef.current++;
     };
   }, []);
+
+  // Prevent the browser from opening a dropped file when it lands outside the drop zone.
+  useEffect(() => {
+    const prevent = (e: DragEvent) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('dragover', prevent);
+    document.addEventListener('drop', prevent);
+    return () => {
+      document.removeEventListener('dragover', prevent);
+      document.removeEventListener('drop', prevent);
+    };
+  }, []);
+
+  const fileFromDataTransfer = (dt: DataTransfer | null): File | null => {
+    if (!dt) return null;
+    if (dt.files && dt.files.length > 0) return dt.files[0];
+    // Safari/Firefox fallback: files may only be exposed via items.
+    if (dt.items && dt.items.length > 0) {
+      for (let i = 0; i < dt.items.length; i++) {
+        const item = dt.items[i];
+        if (item.kind === 'file') {
+          const f = item.getAsFile();
+          if (f) return f;
+        }
+      }
+    }
+    return null;
+  };
 
   const sheets = readResult?.sheets || [];
   const selectedSheet = useMemo(
@@ -279,15 +311,30 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
       />
 
       <div
-        onDragOver={(e) => {
+        onDragEnter={(e) => {
           e.preventDefault();
+          e.stopPropagation();
+          dragCounterRef.current += 1;
           setDragOver(true);
         }}
-        onDragLeave={() => setDragOver(false)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+          setDragOver(true);
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+          if (dragCounterRef.current === 0) setDragOver(false);
+        }}
         onDrop={(e) => {
           e.preventDefault();
+          e.stopPropagation();
+          dragCounterRef.current = 0;
           setDragOver(false);
-          const picked = e.dataTransfer?.files && e.dataTransfer.files[0] ? e.dataTransfer.files[0] : null;
+          const picked = fileFromDataTransfer(e.dataTransfer);
           if (!picked) return;
           void handleFile(picked);
         }}
