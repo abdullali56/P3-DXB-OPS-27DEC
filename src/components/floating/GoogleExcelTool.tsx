@@ -1216,7 +1216,8 @@ export const GoogleExcelTool: React.FC<GoogleExcelToolProps> = ({
       .join('');
     const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title>
 <style>
-  @page { size: A4 landscape; margin: 10mm; }
+  @page { size: A4 landscape; margin: 0; }
+  html, body { width: 297mm; }
   body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; padding: 12px; }
   h1 { font-size: 14px; margin: 0 0 8px; }
   table { border-collapse: collapse; width: 100%; font-size: 10px; }
@@ -1225,7 +1226,7 @@ export const GoogleExcelTool: React.FC<GoogleExcelToolProps> = ({
   tr { page-break-inside: avoid; }
 </style></head><body><h1>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>
 <table><thead><tr><th></th>${headHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>
-<script>window.onload = function(){ window.focus(); window.print(); };</script>
+<script>window.onload = function(){ window.focus(); setTimeout(function(){ window.print(); }, 400); };</script>
 </body></html>`;
     const w = window.open('', '_blank', 'width=1100,height=800');
     if (!w) {

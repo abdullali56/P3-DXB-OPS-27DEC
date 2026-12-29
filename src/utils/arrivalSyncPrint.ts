@@ -93,7 +93,8 @@ export function buildArrivalSyncPrintHtml(
 
   return `<!doctype html><html><head><meta charset="utf-8"/><title>${esc(title)}</title>
 <style>
-  @page { size: A4 landscape; margin: 10mm; }
+  @page { size: A4 landscape; margin: 0; }
+  html, body { width: 297mm; }
   body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; padding: 12px; }
   h1 { font-size: 15px; margin: 0 0 4px; }
   .filters { font-size: 10px; color: #444; margin: 0 0 8px; }
@@ -113,6 +114,6 @@ export function buildArrivalSyncPrintHtml(
 <div class="summary">${summaryHtml}</div>
 <table><thead><tr>${headHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>
 <div class="count">${dataRows.length} row${dataRows.length === 1 ? '' : 's'}</div>
-<script>window.onload = function(){ window.focus(); window.print(); };</script>
+<script>window.onload = function(){ window.focus(); setTimeout(function(){ window.print(); }, 400); };</script>
 </body></html>`;
 }
