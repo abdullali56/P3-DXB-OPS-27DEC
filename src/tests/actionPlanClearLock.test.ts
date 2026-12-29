@@ -219,10 +219,33 @@ async function testService(): Promise<void> {
   }
 }
 
+function testSources(): void {
+  const followUpPath = 'src/components/operations/OperationsFollowUpCenter.tsx';
+  const placardPath = 'src/components/placard/forms/PlacardGridTableForm.tsx';
+  const modalPath = 'src/components/AdminAuthModal.tsx';
+  const followUp = fs.readFileSync(path.resolve(process.cwd(), followUpPath), 'utf-8');
+  const placard = fs.readFileSync(path.resolve(process.cwd(), placardPath), 'utf-8');
+  const modal = fs.readFileSync(path.resolve(process.cwd(), modalPath), 'utf-8');
+  assert('Action Plan clear no longer uses global admin login', !/canClearCurrent\s*=\s*isClearWindowOpen\s*\|\|\s*isAdminAuthorized/.test(followUp) && !followUp.includes('useAdminAuth'));
+  assert('Action Plan page uses shared window policy', followUp.includes("from '../../utils/actionPlanClearPolicy'") && followUp.includes('isActionPlanClearWindowOpen(gstNow)'));
+  assert('Action Plan password modal is one-time and sends password', followUp.includes('mode="one-time"') && followUp.includes('clearActionPlansShared(undefined, adminPassword)'));
+  assert('Action Plan locked label and at-window timer remain', followUp.includes('Clear Current (Locked)') && followUp.includes('setGstNow(new Date())'));
+  assert('Placard clear uses shared policy and one-time modal', placard.includes("from '../../../utils/actionPlanClearPolicy'") && placard.includes('Clear Action Plan (Locked)') && placard.includes('mode="one-time"') && placard.includes('clearActionPlansShared(undefined, adminPassword)'));
+  assert('One-time modal never stores a session login', modal.includes("mode = 'session'") && modal.includes('onSubmitPassword') && modal.includes("mode === 'one-time'") && modal.includes('submitLabel'));
+  const followUpViolations = ThemeComplianceScanner.scanFileContent(followUpPath, followUp);
+  assert('OperationsFollowUpCenter passes ThemeComplianceScanner', followUpViolations.violations.length === 0, JSON.stringify(followUpViolations.violations.slice(0, 3)));
+  const placardViolations = ThemeComplianceScanner.scanFileContent(placardPath, placard);
+  // PlacardGridTableForm has 39 legacy print/preview color violations; this change must add none.
+  assert('PlacardGridTableForm adds no new ThemeComplianceScanner violations', placardViolations.violations.length <= 39, String(placardViolations.violations.length));
+  const modalViolations = ThemeComplianceScanner.scanFileContent(modalPath, modal);
+  assert('AdminAuthModal passes ThemeComplianceScanner', modalViolations.violations.length === 0, JSON.stringify(modalViolations.violations.slice(0, 3)));
+}
+
 async function main(): Promise<void> {
   testPolicy();
   await serverTest();
   await testService();
+  testSources();
   console.log(`=== ACTION PLAN CLEAR LOCK TESTS: ${passed} PASSED, ${failed} FAILED ===`);
   if (failed > 0) process.exit(1);
 }

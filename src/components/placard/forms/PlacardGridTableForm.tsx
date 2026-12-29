@@ -25,6 +25,8 @@ import {
   RAW_SAMPLE_EK_ACTION_PLAN_TSV,
 } from '../../../services/eccOperationsService';
 import { CentralConnectionRecord } from '../../../types/eccOperations';
+import { AdminAuthModal } from '../../AdminAuthModal';
+import { ACTION_PLAN_CLEAR_WINDOW_TEXT, isActionPlanClearWindowOpen } from '../../../utils/actionPlanClearPolicy';
 import { useGlobalLiveFlights } from '../../../utils/liveFlightsStore';
 import { useDXBTheme } from '../../../utils/themeSystem';
 import { AirlineCodeSelector } from '../AirlineCodeSelector';
@@ -53,6 +55,7 @@ import {
   CornerDownLeft,
   AlertTriangle,
   RefreshCw,
+  Lock,
 } from 'lucide-react';
 
 interface PlacardGridTableFormProps {
@@ -602,6 +605,12 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
   const [isActionPlanReplaceMode, setIsActionPlanReplaceMode] = useState<boolean>(false);
   const [isActionPlanDropdownOpen, setIsActionPlanDropdownOpen] = useState<boolean>(false);
   const [actionPlanPasteText, setActionPlanPasteText] = useState<string>('');
+  const [isClearAdminModalOpen, setIsClearAdminModalOpen] = useState<boolean>(false);
+  const [clearWindowOpen, setClearWindowOpen] = useState<boolean>(() => isActionPlanClearWindowOpen(new Date()));
+  useEffect(() => {
+    const timer = window.setInterval(() => setClearWindowOpen(isActionPlanClearWindowOpen(new Date())), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [actionPlanPreviewInbound, setActionPlanPreviewInbound] = useState<string>('');
   const [actionPlanConnections, setActionPlanConnections] = useState<CentralConnectionRecord[]>([]);
   const [selectedConnectionIds, setSelectedConnectionIds] = useState<Set<string>>(new Set());
@@ -2020,6 +2029,23 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
     setIsActionPlanPreviewOpen(false);
     setSaveToast(`✓ Inserted ${mappedFlights.length} Controlled Connection(s) into Paging Placard for I/B ${actionPlanPreviewInbound}`);
     setTimeout(() => setSaveToast(null), 3500);
+  };
+
+  const handleClearActionPlan = async (adminPassword?: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await ECCOperationsService.clearActionPlansShared(undefined, adminPassword);
+      setActionPlanPasteText('');
+      setSaveToast(`✓ SAVED AND SYNCHRONIZED: Action Plan cleared (${res.actionPlanVersion}).`);
+      setTimeout(() => setSaveToast(null), 3500);
+      return { success: true };
+    } catch (err: any) {
+      const message = String(err?.message || '');
+      if (adminPassword === undefined) {
+        setSaveToast('⚠️ ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED');
+        setTimeout(() => setSaveToast(null), 3500);
+      }
+      return { success: false, error: message || 'ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED' };
+    }
   };
 
   const hasLookupGateMismatch = Boolean(
@@ -3483,21 +3509,18 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={async () => {
-                    try {
-                      const res = await ECCOperationsService.clearActionPlansShared();
-                      setActionPlanPasteText('');
-                      setSaveToast(`✓ SAVED AND SYNCHRONIZED: Action Plan cleared (${res.actionPlanVersion}).`);
-                    } catch {
-                      setSaveToast('⚠️ ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED');
+                  onClick={() => {
+                    if (!clearWindowOpen) {
+                      setIsClearAdminModalOpen(true);
+                      return;
                     }
-                    setTimeout(() => setSaveToast(null), 3500);
+                    void handleClearActionPlan();
                   }}
                   className="px-3 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-rose-500/15 text-rose-500 text-xs font-bold transition-colors cursor-pointer border border-[var(--theme-border)] flex items-center gap-1.5"
-                  title="Clear Action Plan Dataset, Connections, and Preview"
+                  title={clearWindowOpen ? 'Clear Action Plan Dataset, Connections, and Preview' : `Locked. Clear is available ${ACTION_PLAN_CLEAR_WINDOW_TEXT}. Enter the admin password to clear now.`}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Clear Action Plan</span>
+                  {clearWindowOpen ? <Trash2 className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                  <span>{clearWindowOpen ? 'Clear Action Plan' : 'Clear Action Plan (Locked)'}</span>
                 </button>
                 <button
                   type="button"
@@ -3939,6 +3962,21 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
             {/* Modal Footer */}
             <div className="px-5 py-3.5 bg-[var(--theme-toolbar)] border-t border-[var(--theme-border)] flex items-center justify-between flex-wrap gap-3 shrink-0">
               <div className="flex items-center gap-3 text-xs font-mono">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!clearWindowOpen) {
+                      setIsClearAdminModalOpen(true);
+                      return;
+                    }
+                    void handleClearActionPlan();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-rose-500/15 text-rose-500 text-xs font-bold transition-colors cursor-pointer border border-[var(--theme-border)] flex items-center gap-1.5"
+                  title={clearWindowOpen ? 'Clear Action Plan Dataset, Connections, and Preview' : `Locked. Clear is available ${ACTION_PLAN_CLEAR_WINDOW_TEXT}. Enter the admin password to clear now.`}
+                >
+                  {clearWindowOpen ? <Trash2 className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                  <span>{clearWindowOpen ? 'Clear Action Plan' : 'Clear Action Plan (Locked)'}</span>
+                </button>
                 <span className="text-[var(--theme-text-secondary)]">Total Selected Passengers:</span>
                 <strong className="text-amber-400 font-black text-sm bg-[var(--theme-card-secondary)] px-2.5 py-0.5 rounded border border-[var(--theme-border)]">
                   {actionPlanConnections
@@ -3975,6 +4013,16 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
           </div>
         </div>
       )}
+
+      <AdminAuthModal
+        isOpen={isClearAdminModalOpen}
+        onClose={() => setIsClearAdminModalOpen(false)}
+        mode="one-time"
+        submitLabel="Authorize and Clear"
+        onSubmitPassword={(password) => handleClearActionPlan(password)}
+        actionTitle="Admin Unlock: Clear Action Plan"
+        actionDescription={`Clear Action Plan is locked. Available ${ACTION_PLAN_CLEAR_WINDOW_TEXT}. Enter the admin password to clear now.`}
+      />
     </div>
   );
 };

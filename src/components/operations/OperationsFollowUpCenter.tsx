@@ -14,7 +14,7 @@ import {
 } from '../../utils/actionPlanDelimitedText';
 import { ActionPlanFlightSearchDropdown } from './ActionPlanFlightSearchDropdown';
 import { AdminAuthModal } from '../AdminAuthModal';
-import { useAdminAuth } from '../../utils/adminAuth';
+import { ACTION_PLAN_CLEAR_WINDOW_TEXT, isActionPlanClearWindowOpen } from '../../utils/actionPlanClearPolicy';
 import {
   ActionPlanRecord,
   CentralConnectionRecord,
@@ -106,20 +106,6 @@ import {
   FileText,
   Lock,
 } from 'lucide-react';
-
-/**
- * CLEAR CURRENT is open only 16:00-17:00 and 04:00-05:00 Gulf Standard Time.
- * Admin authorization unlocks it at any time.
- */
-export function isActionPlanClearWindowOpen(date: Date = new Date()): boolean {
-  const hourText = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Dubai',
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).format(date);
-  const hour = Number(hourText);
-  return hour === 16 || hour === 4;
-}
 
 // Gate to Arrival Area Mapping Helper (delegates strictly to StandGateStore approved mapping)
 export function getArrivalAreaForGate(gateOrStand?: string): ActionPlanArrivalAreaKey {
@@ -1750,7 +1736,6 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
   const [isReplaceMode, setIsReplaceMode] = useState<boolean>(false);
   const [importText, setImportText] = useState<string>('');
   const [isActionPlanSaving, setIsActionPlanSaving] = useState<boolean>(false);
-  const { isAuthorized: isAdminAuthorized } = useAdminAuth();
   const [isClearAdminModalOpen, setIsClearAdminModalOpen] = useState<boolean>(false);
   const [gstNow, setGstNow] = useState<Date>(() => new Date());
   const actionPlanNowMs = gstNow.getTime();
@@ -1778,7 +1763,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
     return () => document.removeEventListener('mousedown', handlePointerDown);
   }, [actionPlanSearchDropdownOpen]);
   const isClearWindowOpen = isActionPlanClearWindowOpen(gstNow);
-  const canClearCurrent = isClearWindowOpen || isAdminAuthorized;
+  const canClearCurrent = isClearWindowOpen;
   const [actionPlanVersion, setActionPlanVersion] = useState<string>(() => ECCOperationsService.getActionPlanVersion());
   const [importNotification, setImportNotification] = useState<{
     message: string;
@@ -2584,11 +2569,11 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
     </div>
   );
 
-  const handleClearCurrentActionPlan = async () => {
-    if (isActionPlanSaving) return;
+  const handleClearCurrentActionPlan = async (adminPassword?: string): Promise<{ success: boolean; error?: string }> => {
+    if (isActionPlanSaving) return { success: false, error: 'Action Plan is busy.' };
     setIsActionPlanSaving(true);
     try {
-      const res = await ECCOperationsService.clearActionPlansShared();
+      const res = await ECCOperationsService.clearActionPlansShared(undefined, adminPassword);
       setSearchQuery('');
       setConnectionStatusFilter('ALL');
       setConnectionLifecycleTab('ACTIVE');
@@ -2601,11 +2586,17 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
       });
       setTiResult(null);
       setActiveReport(null);
-    } catch {
+      return { success: true };
+    } catch (err: any) {
+      const message = String(err?.message || '');
+      if (adminPassword !== undefined) {
+        return { success: false, error: message || 'ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED' };
+      }
       setImportNotification({
         message: 'ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED',
         type: 'error',
       });
+      return { success: false, error: message || 'ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED' };
     } finally {
       setIsActionPlanSaving(false);
     }
@@ -3324,7 +3315,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                           title={
                             canClearCurrent
                               ? 'Clear the current Action Plan for all users'
-                              : 'Locked. Clear is available 16:00-17:00 and 04:00-05:00 GST. Admin can unlock at any time.'
+                              : `Locked. Clear is available ${ACTION_PLAN_CLEAR_WINDOW_TEXT}. Enter the admin password to clear now.`
                           }
                           className="w-full px-2.5 py-2 rounded-lg hover:bg-[var(--theme-hover)] disabled:opacity-50 text-rose-500 text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-2 cursor-pointer"
                         >
@@ -4912,11 +4903,11 @@ Query: "${query}"
       <AdminAuthModal
         isOpen={isClearAdminModalOpen}
         onClose={() => setIsClearAdminModalOpen(false)}
-        onSuccess={() => {
-          void handleClearCurrentActionPlan();
-        }}
+        mode="one-time"
+        submitLabel="Authorize and Clear"
+        onSubmitPassword={(password) => handleClearCurrentActionPlan(password)}
         actionTitle="Admin Unlock: Clear Current Action Plan"
-        actionDescription="CLEAR CURRENT is locked outside 16:00-17:00 and 04:00-05:00 GST. Enter the admin password to unlock and clear now."
+        actionDescription={`CLEAR CURRENT is locked. Available ${ACTION_PLAN_CLEAR_WINDOW_TEXT}. Enter the admin password to clear now.`}
       />
     </div>
   );
