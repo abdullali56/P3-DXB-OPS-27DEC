@@ -114,6 +114,6 @@ export function buildArrivalSyncPrintHtml(
 <div class="summary">${summaryHtml}</div>
 <table><thead><tr>${headHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>
 <div class="count">${dataRows.length} row${dataRows.length === 1 ? '' : 's'}</div>
-<script>function __dxbPrint(){ window.focus(); setTimeout(function(){ window.print(); }, 400); } if (document.readyState === 'complete') { __dxbPrint(); } else { window.onload = __dxbPrint; }</script>
+<script>window.onload = function(){ window.focus(); setTimeout(function(){ window.print(); }, 100); };</script>
 </body></html>`;
 }
