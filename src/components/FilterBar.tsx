@@ -277,9 +277,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     >
       <div className="w-full max-w-full flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-3 min-w-0">
         {/* Top Section on Mobile / Right Section on Desktop: Search Bar & Counters */}
-        <div className="order-2 lg:order-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:flex-none lg:w-[420px] lg:max-w-[45%] lg:justify-end min-w-0 w-full">
+        <div className="order-2 lg:order-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:flex-none lg:w-[540px] lg:max-w-[58%] lg:justify-end min-w-0 w-full">
           {/* Search Box with High-Contrast Border & Icon (Top on mobile) */}
-          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[170px] sm:max-w-xs">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[260px] sm:max-w-md lg:min-w-[290px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--theme-accent)] pointer-events-none" />
             <input
               type="text"
