@@ -132,9 +132,8 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         e.preventDefault();
       }
     };
-    // Capture phase so we can cancel the browser's default open-file behavior even when a
-    // child component stops propagation. Only file drags are affected; internal row drags use
-    // text/plain data and are left alone.
+    // Capture phase: cancel the browser's default open-file behavior for file drags even when
+    // a child stops propagation. Internal row drags (text/plain) are ignored.
     document.addEventListener('dragover', prevent, true);
     document.addEventListener('drop', prevent, true);
     return () => {
@@ -310,7 +309,6 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
       setBatchMode(false);
       setBatchStaging(null);
       setBatchPlan(null);
-      setBatchFileStatus([]);
       setFiles([]);
       await handleSingleFile(picked[0]);
       return;

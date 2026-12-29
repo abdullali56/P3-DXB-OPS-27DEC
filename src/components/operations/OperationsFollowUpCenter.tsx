@@ -4574,7 +4574,7 @@ Query: "${query}"
 
       {/* Action Plan Import Modal */}
       {isImportModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[var(--theme-overlay)] backdrop-blur-md p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-[var(--theme-overlay)] backdrop-blur-md p-4 animate-in fade-in duration-200">
           <div className="max-w-4xl w-full bg-[var(--theme-modal)] border border-[var(--theme-border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-[var(--theme-border)] bg-[var(--theme-toolbar)] flex items-center justify-between">
