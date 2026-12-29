@@ -102,7 +102,7 @@ export function buildArrivalSyncPrintHtml(
   .sum-item { display: inline-flex; gap: 4px; }
   .sum-label { font-weight: 700; color: #374151; }
   .sum-value { font-weight: 700; color: #111; }
-  table { border-collapse: collapse; width: 100%; font-size: 9.5px; }
+  table { border-collapse: collapse; width: auto; table-layout: auto; font-size: 9.5px; }
   th, td { border: 1px solid #999; padding: 2px 4px; text-align: left; vertical-align: top; white-space: nowrap; }
   th { background: #e5e7eb; font-weight: bold; }
   tr { page-break-inside: avoid; }

@@ -1143,9 +1143,26 @@ export const GoogleExcelTool: React.FC<GoogleExcelToolProps> = ({
       });
     });
 
+    // Auto-fit column widths so short values (e.g. "EK") do not leave big gaps.
+    const colWidths: Record<number, number> = {};
+    for (let c = 0; c < headers.length; c++) {
+      let maxLen = headers[c].length;
+      rows.forEach((row) => {
+        const vals = [
+          row.date, row.flightNo, row.airline, row.origin, row.sched,
+          row.estOrAct, row.stand, row.gate, row.status, row.firstBus,
+          row.lastBus, row.busCount > 0 ? String(row.busCount) : '',
+        ];
+        const v = String(vals[c] ?? '');
+        if (v.length > maxLen) maxLen = v.length;
+      });
+      colWidths[c] = Math.max(60, Math.min(180, maxLen * 8 + 20));
+    }
+
     const newSheet: SheetModel = {
       ...createBlankSheet(`Arrivals Sync (${rows.length})`, `sheet-arrivals-${Date.now()}`, Math.max(DEFAULT_ROWS, headerRow + rows.length + 12), DEFAULT_COLS),
       cells,
+      colWidths,
       frozenRows: headerRow + 1,
       ephemeralOperationalSnapshot: true,
     };
