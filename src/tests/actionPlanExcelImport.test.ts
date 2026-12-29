@@ -443,6 +443,90 @@ async function main() {
   assert('Fingerprint changes with base version and with outcomes', fp1 !== fp2 && computeImportFingerprint(plan2, 'ap-v5') === fp1 && computeImportFingerprint(again, 'ap-v5') !== fp1);
   assert('Service exposes previewActionPlanImport and importActionPlan', typeof (ECCOperationsService as any).previewActionPlanImport === 'function' && typeof ECCOperationsService.importActionPlan === 'function');
 
+  // --- Task 4: staged shared import with server recheck ---
+  const originalFetch = globalThis.fetch;
+  try {
+    let calls: Array<{ method: string; url: string; body?: any }> = [];
+    const installFetch = (handler: (method: string, url: string, body?: any) => { status: number; body: any }) => {
+      calls = [];
+      (globalThis as any).fetch = async (url: any, init: any = {}) => {
+        const method = String(init.method || 'GET').toUpperCase();
+        const body = init.body ? JSON.parse(String(init.body)) : undefined;
+        calls.push({ method, url: String(url), body });
+        const out = handler(method, String(url), body);
+        return { ok: out.status >= 200 && out.status < 300, status: out.status, json: async () => out.body } as any;
+      };
+    };
+
+    ECCOperationsService.resetSyncForTesting();
+    ECCOperationsService.applyServerSnapshot({ actionPlanVersion: 'ap-v7', initialized: true, clearedByUser: false, actionPlans: [], auditLogs: [] });
+    const oneRecord = ekStaging.slice(0, 1);
+    const previewEmpty = planActionPlanImport(oneRecord, [], { liveFlights: [], mode: 'confirmed', includeUpdates: true });
+    const fpEmpty = computeImportFingerprint(previewEmpty, 'ap-v7');
+
+    installFetch((method, url) => {
+      if (method === 'GET' && url.includes('/api/action-plans')) {
+        return {
+          status: 200,
+          body: {
+            success: true,
+            actionPlanVersion: 'ap-v9',
+            initialized: true,
+            clearedByUser: false,
+            actionPlans: [makePlan({ id: 'AP-9', classY: 50, paxCount: 52, bags: 44 })],
+          },
+        };
+      }
+      throw new Error(`unexpected ${method} ${url}`);
+    });
+    const stale = await ECCOperationsService.importActionPlanStagedShared(oneRecord, [], { includeUpdates: true, expectedVersion: 'ap-v7', expectedFingerprint: fpEmpty });
+    assert('Changed server snapshot blocks the commit as stale', stale.stale === true && calls.some((c) => c.method === 'GET'), JSON.stringify(calls.map((c) => c.method)));
+    assert('No commit POST is sent when stale', calls.every((c) => !(c.method === 'POST' && c.url.includes('/api/action-plans/commit'))));
+
+    ECCOperationsService.resetSyncForTesting();
+    ECCOperationsService.applyServerSnapshot({ actionPlanVersion: 'ap-v7', initialized: true, clearedByUser: false, actionPlans: [], auditLogs: [] });
+    const iso = new Date().toISOString();
+    let postBody: any = null;
+    installFetch((method, url, body) => {
+      if (method === 'GET' && url.includes('/api/action-plans')) {
+        return { status: 200, body: { success: true, actionPlanVersion: 'ap-v7', initialized: true, clearedByUser: false, actionPlans: [] } };
+      }
+      if (method === 'POST' && url.includes('/api/action-plans/commit')) {
+        postBody = body;
+        return {
+          status: 200,
+          body: {
+            success: true,
+            actionPlanVersion: 'ap-v8',
+            updatedAt: iso,
+            updatedBy: 'tester',
+            snapshot: { actionPlanVersion: 'ap-v8', initialized: true, clearedByUser: false, updatedAt: iso, updatedBy: 'tester', actionPlans: body.actionPlans, auditLogs: [] },
+          },
+        };
+      }
+      throw new Error(`unexpected ${method} ${url}`);
+    });
+    const ok = await ECCOperationsService.importActionPlanStagedShared(oneRecord, [], { includeUpdates: true, expectedVersion: 'ap-v7', expectedFingerprint: fpEmpty, updatedBy: 'tester' });
+    assert('Matching snapshot commits and reports counts', ok.stale === false && ok.actionPlanVersion === 'ap-v8' && ok.importedCount === 1 && ok.updatedCount === 0, JSON.stringify(ok));
+    assert('Commit POST sends the freshly fetched version as baseVersion', postBody?.baseVersion === 'ap-v7' && postBody?.actionPlans?.length === 1, JSON.stringify(postBody && { baseVersion: postBody.baseVersion, n: postBody.actionPlans?.length }));
+    assert('Local plans show the committed record', ECCOperationsService.getActionPlans().length === 1);
+
+    ECCOperationsService.resetSyncForTesting();
+    ECCOperationsService.applyServerSnapshot({ actionPlanVersion: 'ap-v7', initialized: true, clearedByUser: false, actionPlans: [], auditLogs: [] });
+    const conflictSnapshot = { actionPlanVersion: 'ap-v9', initialized: true, clearedByUser: false, updatedAt: iso, updatedBy: 'other', actionPlans: [makePlan({ id: 'AP-X' })], auditLogs: [] };
+    installFetch((method) => {
+      if (method === 'GET') {
+        return { status: 200, body: { success: true, actionPlanVersion: 'ap-v7', initialized: true, clearedByUser: false, actionPlans: [] } };
+      }
+      return { status: 409, body: { success: false, conflict: true, snapshot: conflictSnapshot } };
+    });
+    const racy = await ECCOperationsService.importActionPlanStagedShared(oneRecord, [], { includeUpdates: true, expectedVersion: 'ap-v7', expectedFingerprint: fpEmpty });
+    assert('A 409 response is returned as stale, not saved', racy.stale === true && racy.snapshot.actionPlanVersion === 'ap-v9', JSON.stringify(racy));
+    assert('After a conflict the local snapshot is the server one', ECCOperationsService.getActionPlanVersion() === 'ap-v9' && ECCOperationsService.getActionPlans().some((p) => p.id === 'AP-X'));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
   console.log(`=== ACTION PLAN EXCEL IMPORT TESTS: ${passed} PASSED, ${failed} FAILED ===`);
   if (failed > 0) process.exit(1);
 }

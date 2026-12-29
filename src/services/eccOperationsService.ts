@@ -24,8 +24,8 @@ import {
   TIValidationReport,
 } from '../types/eccOperations';
 import { DxbRawFlight } from '../types/flight';
-import { ActionPlanImportPlan, ActionPlanStagingRecord } from '../types/actionPlanImport';
-import { planActionPlanImport } from '../utils/actionPlanImportPlanner';
+import { ActionPlanImportPlan, ActionPlanStagedImportResult, ActionPlanStagingRecord } from '../types/actionPlanImport';
+import { computeImportFingerprint, planActionPlanImport } from '../utils/actionPlanImportPlanner';
 import {
   formatDxbTime,
   formatDxbDate,
@@ -1722,6 +1722,7 @@ export class ECCOperationsService {
     updatedBy?: string;
     eventType?: string;
     affectedIds?: string[];
+    baseVersion?: string;
   }): Promise<{
     success: boolean;
     conflict?: boolean;
@@ -1740,7 +1741,7 @@ export class ECCOperationsService {
       cache: 'no-store',
       body: JSON.stringify({
         operation: payload.operation,
-        baseVersion: this.actionPlanVersion,
+        baseVersion: payload.baseVersion ?? this.actionPlanVersion,
         actionPlans: payload.actionPlans,
         clearedByUser: payload.clearedByUser,
         processedTiSourceIds: payload.processedTiSourceIds ?? Array.from(this.getProcessedTISourceIds()),
@@ -3045,6 +3046,131 @@ export class ECCOperationsService {
         setStorageItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(snapshotBefore.auditLogs));
         this.notify();
       }
+      throw new Error('ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED');
+    }
+  }
+
+  /**
+   * Excel (staged) import commit with a server recheck right before saving.
+   * Re-fetches the latest Action Plan snapshot, re-plans against it and compares
+   * with the preview fingerprint. A changed snapshot or version returns { stale: true }
+   * without saving anything.
+   */
+  public static async importActionPlanStagedShared(
+    records: ActionPlanStagingRecord[],
+    liveFlights: DxbRawFlight[] = [],
+    options: {
+      includeUpdates: boolean;
+      expectedVersion: string;
+      expectedFingerprint: string;
+      updatedBy?: string;
+    }
+  ): Promise<ActionPlanStagedImportResult> {
+    const snapshotBefore = {
+      plans: this.getActionPlans(),
+      clearedFlag: getStorageItem('dxb_ecc_cleared_by_user') || 'false',
+      connRecords: getStorageItem(STORAGE_KEYS.CONNECTION_RECORDS) || '[]',
+      lastReport: getStorageItem(STORAGE_KEYS.LAST_REPORT) || '',
+      auditLogs: this.getAuditLogs(),
+      version: this.actionPlanVersion,
+      initialized: this.hasServerInitialized,
+    };
+
+    try {
+      const latestRes = await fetch('/api/action-plans', {
+        method: 'GET',
+        headers: { 'Cache-Control': 'no-store' },
+        cache: 'no-store',
+      });
+      if (!latestRes.ok) {
+        throw new Error('ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED');
+      }
+      const latest = await latestRes.json();
+      const latestVersion = String(latest?.actionPlanVersion || '');
+      const latestPlans: ActionPlanRecord[] = Array.isArray(latest?.actionPlans) ? latest.actionPlans : [];
+
+      const freshPlan = planActionPlanImport(records, latestPlans, {
+        liveFlights,
+        mode: 'confirmed',
+        includeUpdates: options.includeUpdates,
+      });
+      const freshFingerprint = computeImportFingerprint(freshPlan, latestVersion);
+      if (latestVersion !== options.expectedVersion || freshFingerprint !== options.expectedFingerprint) {
+        if (latest && latest.actionPlanVersion) {
+          this.applyServerSnapshot(latest);
+        }
+        return { stale: true, snapshot: latest };
+      }
+
+      // Local state now matches the server snapshot the preview was compared with.
+      if (latest && latest.actionPlanVersion) {
+        this.applyServerSnapshot(latest);
+      }
+
+      const appliedUpdates = options.includeUpdates ? freshPlan.counts.updates : 0;
+      const skippedCount =
+        freshPlan.counts.duplicates +
+        freshPlan.counts.conflicts +
+        freshPlan.counts.invalid +
+        (options.includeUpdates ? 0 : freshPlan.counts.updates);
+
+      this.saveActionPlans(freshPlan.nextPlans);
+      freshPlan.validationReport.passengerSourceAudit = this.generatePassengerSourceAudit(freshPlan.nextPlans);
+      try {
+        setStorageItem(STORAGE_KEYS.LAST_REPORT, JSON.stringify(freshPlan.validationReport));
+      } catch {
+        // ignore
+      }
+      this.logEvent(
+        'Action Plan Imported',
+        `Action Plan Excel import completed: ${freshPlan.counts.new} new records, ${appliedUpdates} updated, ${freshPlan.counts.duplicates} duplicates skipped, ${freshPlan.counts.conflicts} conflicts, ${freshPlan.counts.invalid} invalid. Central Connection Store updated.`,
+        freshPlan.counts.conflicts > 0 || freshPlan.counts.invalid > 0 ? 'WARNING' : 'SUCCESS',
+        undefined,
+        undefined,
+        { reportId: freshPlan.validationReport.id }
+      );
+
+      const commit = await this.commitToServer({
+        operation: 'sync',
+        actionPlans: freshPlan.nextPlans,
+        clearedByUser: freshPlan.nextPlans.length === 0,
+        processedTiSourceIds: Array.from(this.getProcessedTISourceIds()),
+        auditLogs: this.getAuditLogs(),
+        updatedBy: options.updatedBy,
+        eventType: 'action_plan:updated',
+        affectedIds: freshPlan.nextPlans.map((p) => p.id),
+        baseVersion: latestVersion,
+      });
+
+      if (commit.conflict || !commit.success) {
+        if (commit.snapshot) this.applyServerSnapshot(commit.snapshot);
+        return { stale: true, snapshot: commit.snapshot };
+      }
+
+      this.applyServerSnapshot(commit.snapshot);
+      return {
+        stale: false,
+        importedCount: freshPlan.counts.new,
+        updatedCount: appliedUpdates,
+        skippedCount,
+        actionPlanVersion: commit.actionPlanVersion,
+        updatedAt: commit.updatedAt,
+      };
+    } catch {
+      // Preserve last server-verified records on failure
+      this.clearMemoryCaches();
+      this.hasServerInitialized = snapshotBefore.initialized;
+      this.actionPlanVersion = snapshotBefore.version;
+      if (snapshotBefore.initialized) {
+        this.authoritativeActionPlans = snapshotBefore.plans;
+        this.serverClearedByUser = snapshotBefore.clearedFlag === 'true';
+      }
+      setStorageItem('dxb_ecc_cleared_by_user', snapshotBefore.clearedFlag);
+      setStorageItem(STORAGE_KEYS.ACTION_PLANS, JSON.stringify(snapshotBefore.plans));
+      setStorageItem(STORAGE_KEYS.CONNECTION_RECORDS, snapshotBefore.connRecords);
+      setStorageItem(STORAGE_KEYS.LAST_REPORT, snapshotBefore.lastReport);
+      setStorageItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(snapshotBefore.auditLogs));
+      this.notify();
       throw new Error('ACTION PLAN SAVE FAILED — SHARED DATA WAS NOT UPDATED');
     }
   }
