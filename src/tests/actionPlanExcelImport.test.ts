@@ -3,7 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import fs from 'fs';
+import path from 'path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import ExcelJS from 'exceljs';
+import { ThemeComplianceScanner } from '../utils/themeComplianceScanner';
+import { ActionPlanExcelImport } from '../components/operations/ActionPlanExcelImport';
 import {
   detectHeaderInGrid,
   detectWorkbookReferenceDate,
@@ -526,6 +532,23 @@ async function main() {
   } finally {
     globalThis.fetch = originalFetch;
   }
+
+  // --- Task 5: modal UI ---
+  const html = renderToStaticMarkup(
+    React.createElement(ActionPlanExcelImport, { liveFlights: [], onImported: () => {}, onClose: () => {} })
+  );
+  const followUpSource = fs.readFileSync(path.resolve(process.cwd(), 'src/components/operations/OperationsFollowUpCenter.tsx'), 'utf-8');
+  const excelImportSource = fs.readFileSync(path.resolve(process.cwd(), 'src/components/operations/ActionPlanExcelImport.tsx'), 'utf-8');
+  assert('Excel tab shows both drop prompt and browse control', html.includes('Drag &amp; Drop Excel File') && html.includes('Browse Files'), html.slice(0, 200));
+  assert('Accept list is .xlsx and .xlsm only', html.includes('accept=".xlsx,.xlsm"'));
+  assert('Modal offers Paste and Excel tabs', followUpSource.includes('Paste Action Plan') && followUpSource.includes('Drag & Drop Excel'));
+  assert('Existing paste handler and buttons are still present', followUpSource.includes('handleImportActionPlan') && followUpSource.includes('Run ECC Import & Validate') && followUpSource.includes('handleLoadSampleActionPlan'));
+  assert('Preview actions exist', excelImportSource.includes('Import Valid') && excelImportSource.includes('Replace File') && excelImportSource.includes('Update existing records') && excelImportSource.includes('Clear'));
+  assert('Excel import uses the staged shared commit with recheck', excelImportSource.includes('importActionPlanStagedShared') && excelImportSource.includes('computeImportFingerprint') && excelImportSource.includes('planActionPlanImport'));
+  const excelViolations = ThemeComplianceScanner.scanFileContent('src/components/operations/ActionPlanExcelImport.tsx', excelImportSource);
+  assert('Excel import component passes ThemeComplianceScanner', excelViolations.violations.length === 0, JSON.stringify(excelViolations.violations.slice(0, 3)));
+  const followUpViolations = ThemeComplianceScanner.scanFileContent('src/components/operations/OperationsFollowUpCenter.tsx', followUpSource);
+  assert('OperationsFollowUpCenter still passes ThemeComplianceScanner', followUpViolations.violations.length === 0, JSON.stringify(followUpViolations.violations.slice(0, 3)));
 
   console.log(`=== ACTION PLAN EXCEL IMPORT TESTS: ${passed} PASSED, ${failed} FAILED ===`);
   if (failed > 0) process.exit(1);

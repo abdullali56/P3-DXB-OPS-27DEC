@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { ActionPlanConnectionDetailModal } from './ActionPlanConnectionDetailModal';
+import { ActionPlanExcelImport } from './ActionPlanExcelImport';
 import { ActionPlanFlightSearchDropdown } from './ActionPlanFlightSearchDropdown';
 import { AdminAuthModal } from '../AdminAuthModal';
 import { useAdminAuth } from '../../utils/adminAuth';
@@ -1739,6 +1740,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
 
   // Modals & Shared Action Plan Synchronization Status
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
+  const [importTab, setImportTab] = useState<'paste' | 'excel'>('paste');
   const [isReplaceMode, setIsReplaceMode] = useState<boolean>(false);
   const [importText, setImportText] = useState<string>('');
   const [isActionPlanSaving, setIsActionPlanSaving] = useState<boolean>(false);
@@ -1753,6 +1755,9 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
   useEffect(() => {
     setActionPlanSearchActiveIndex(0);
   }, [searchQuery, actionPlanSearchDropdownOpen]);
+  useEffect(() => {
+    if (isImportModalOpen) setImportTab('paste');
+  }, [isImportModalOpen]);
   useEffect(() => {
     if (!actionPlanSearchDropdownOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
@@ -4585,6 +4590,36 @@ Query: "${query}"
               </button>
             </div>
 
+            {/* Import method tabs */}
+            <div className="px-6 border-b border-[var(--theme-border)] bg-[var(--theme-toolbar)] flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setImportTab('paste')}
+                className={`px-3 py-2 text-xs font-mono font-bold border-b-2 -mb-px transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                  importTab === 'paste'
+                    ? 'border-amber-400 text-amber-300 bg-amber-500/5'
+                    : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
+                }`}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Paste Action Plan</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportTab('excel')}
+                className={`px-3 py-2 text-xs font-mono font-bold border-b-2 -mb-px transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                  importTab === 'excel'
+                    ? 'border-amber-400 text-amber-300 bg-amber-500/5'
+                    : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Drag & Drop Excel</span>
+              </button>
+            </div>
+
+            {importTab === 'paste' && (
+              <>
             {/* Modal Content */}
             <div className="p-6 space-y-4 overflow-y-auto text-xs font-mono flex-1">
               <div className="p-3.5 bg-[var(--theme-card)]/90 rounded-xl border border-[var(--theme-border)] space-y-2">
@@ -4651,6 +4686,19 @@ Query: "${query}"
                 </div>
               </div>
             </div>
+              </>
+            )}
+
+            {importTab === 'excel' && (
+              <ActionPlanExcelImport
+                liveFlights={liveFlights}
+                onImported={(message) => {
+                  setImportNotification({ message, type: 'success' });
+                  setActiveSubTab('action_plan');
+                }}
+                onClose={() => setIsImportModalOpen(false)}
+              />
+            )}
           </div>
         </div>
       )}
