@@ -4,8 +4,9 @@
  */
 
 import { useState, useEffect } from 'react';
+import { DEFAULT_ADMIN_PASSWORD } from './actionPlanClearPolicy';
 
-const ADMIN_PASSWORD = '2026';
+const ADMIN_PASSWORD = DEFAULT_ADMIN_PASSWORD;
 const SESSION_STORAGE_KEY = 'dxb_admin_auth_session';
 
 let isAuthorizedGlobal = false;
