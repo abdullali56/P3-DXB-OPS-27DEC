@@ -23,6 +23,10 @@ import {
   type SyncStatusFilter,
 } from '../../utils/arrivalBusSync';
 import {
+  buildArrivalSyncPrintHtml,
+  isArrivalSyncSheet,
+} from '../../utils/arrivalSyncPrint';
+import {
   CellCoord,
   CellData,
   CellRange,
@@ -1156,6 +1160,21 @@ export const GoogleExcelTool: React.FC<GoogleExcelToolProps> = ({
 
   const handlePrintSheet = () => {
     if (!activeSheet) return;
+    // Arrivals Sync sheets get a clean report layout instead of a raw grid dump.
+    if (isArrivalSyncSheet(activeSheet)) {
+      const html = buildArrivalSyncPrintHtml(activeSheet, workbook.name);
+      if (html) {
+        const w = window.open('', '_blank', 'width=1100,height=800');
+        if (!w) {
+          notify('Print window was blocked by the browser.', 'warn');
+          return;
+        }
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+        return;
+      }
+    }
     const cols = visibleCols;
     const rows = visibleRows.filter((r) =>
       cols.some((c) => String(formulaEngine.evaluateCell(activeSheet.id, cellKey(c, r)).display ?? '').trim() !== '')
