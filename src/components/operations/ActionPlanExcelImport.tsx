@@ -102,6 +102,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
   const [batchMode, setBatchMode] = useState<boolean>(false);
   const [batchStaging, setBatchStaging] = useState<ActionPlanStagingRecord[] | null>(null);
   const [batchPlan, setBatchPlan] = useState<ActionPlanImportPlan | null>(null);
+  const [batchFileStatus, setBatchFileStatus] = useState<Array<{ name: string; ok: boolean; message: string }>>([]);
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState<string>('');
   const [error, setError] = useState<string>('');
@@ -131,11 +132,14 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         e.preventDefault();
       }
     };
-    document.addEventListener('dragover', prevent);
-    document.addEventListener('drop', prevent);
+    // Capture phase so we can cancel the browser's default open-file behavior even when a
+    // child component stops propagation. Only file drags are affected; internal row drags use
+    // text/plain data and are left alone.
+    document.addEventListener('dragover', prevent, true);
+    document.addEventListener('drop', prevent, true);
     return () => {
-      document.removeEventListener('dragover', prevent);
-      document.removeEventListener('drop', prevent);
+      document.removeEventListener('dragover', prevent, true);
+      document.removeEventListener('drop', prevent, true);
     };
   }, []);
 
@@ -211,6 +215,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
     setBatchMode(false);
     setBatchStaging(null);
     setBatchPlan(null);
+    setBatchFileStatus([]);
     setPhase('idle');
     setProgress('');
     setError('');
@@ -305,6 +310,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
       setBatchMode(false);
       setBatchStaging(null);
       setBatchPlan(null);
+      setBatchFileStatus([]);
       setFiles([]);
       await handleSingleFile(picked[0]);
       return;
@@ -323,6 +329,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
     const allStaging: ActionPlanStagingRecord[] = [];
     const collectedErrors: string[] = [];
     const collectedWarnings: string[] = [];
+    const fileStatus: Array<{ name: string; ok: boolean; message: string }> = [];
     for (const f of picked) {
       if (runId !== runIdRef.current) return;
       setProgress(`Reading ${f.name}…`);
@@ -331,11 +338,14 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         const result = await readActionPlanWorkbook(buffer, f.name);
         if (result.error) {
           collectedErrors.push(`${f.name}: ${result.error}`);
+          fileStatus.push({ name: f.name, ok: false, message: result.error });
           continue;
         }
         const sheet = result.sheets && result.sheets.length > 0 ? result.sheets[0] : null;
         if (!sheet) {
-          collectedErrors.push(`${f.name}: no Action Plan sheet found.`);
+          const msg = 'No Action Plan sheet found.';
+          collectedErrors.push(`${f.name}: ${msg}`);
+          fileStatus.push({ name: f.name, ok: false, message: msg });
           continue;
         }
         const staging = parseActionPlanSheet(
@@ -349,12 +359,15 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
         if (result.warnings && result.warnings.length > 0) {
           collectedWarnings.push(...result.warnings.map((w) => `${f.name}: ${w}`));
         }
+        fileStatus.push({ name: f.name, ok: true, message: `${staging.length} record${staging.length === 1 ? '' : 's'} read` });
       } catch {
         collectedErrors.push(`${f.name}: could not be read.`);
+        fileStatus.push({ name: f.name, ok: false, message: 'Could not be read.' });
       }
     }
     if (runId !== runIdRef.current) return;
     if (allStaging.length === 0) {
+      setBatchFileStatus(fileStatus);
       setPhase('error');
       setError(collectedErrors.join(' ') || 'No readable Action Plan sheets found.');
       return;
@@ -364,6 +377,7 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
       mode: 'confirmed',
       includeUpdates: false,
     });
+    setBatchFileStatus(fileStatus);
     setBatchStaging(allStaging);
     setBatchPlan(plan);
     setPhase('ready');
@@ -496,6 +510,21 @@ export const ActionPlanExcelImport: React.FC<ActionPlanExcelImportProps> = ({
               <span>Clear</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {batchMode && batchFileStatus.length > 0 && (
+        <div className="p-3 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] space-y-1.5">
+          <div className="text-amber-300 font-bold uppercase text-[11px]">File processing status</div>
+          <ul className="space-y-1 max-h-40 overflow-y-auto">
+            {batchFileStatus.map((s, i) => (
+              <li key={i} className="flex items-center gap-2 text-[11px]">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${s.ok ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                <span className="text-[var(--theme-text)] font-bold truncate min-w-0 flex-1">{s.name}</span>
+                <span className={`text-[10px] shrink-0 ${s.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{s.message}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
