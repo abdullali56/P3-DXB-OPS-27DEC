@@ -67,6 +67,7 @@ import {
   ChevronRight,
   AlignLeft,
   AlignCenter,
+  Info,
 } from 'lucide-react';
 
 interface PagingPlacardToolProps {
@@ -673,6 +674,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
   };
 
   const [printDiagnostic, setPrintDiagnostic] = useState<PlacardPrintDiagnostic | null>(null);
+  const [showPrintDiagnostic, setShowPrintDiagnostic] = useState(false);
 
   // Print action invoking PlacardPrintService for clean printing
   const handlePrint = async () => {
@@ -1199,9 +1201,20 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                 <Printer className="w-4 h-4" />
                 <span>Print ({totalPages} {totalPages === 1 ? 'Page' : 'Pages'})</span>
               </button>
+              {printDiagnostic && (
+                <button
+                  type="button"
+                  onClick={() => setShowPrintDiagnostic((value) => !value)}
+                  className="flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] transition-colors"
+                  title="Show print diagnostic"
+                  aria-label="Show print diagnostic"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
-            {printDiagnostic && (
+            {printDiagnostic && showPrintDiagnostic && (
               <div className="mt-2 w-full rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)] px-3 py-2 text-[10px] font-mono text-[var(--theme-text-secondary)]">
                 <div className="font-bold text-[var(--theme-text)]">Print diagnostic</div>
                 <div>Print root: {printDiagnostic.printRootEmpty ? 'EMPTY' : 'has content'} ({printDiagnostic.printRootHtmlLength} chars){printDiagnostic.timedOut ? ' - timed out' : ''}</div>
