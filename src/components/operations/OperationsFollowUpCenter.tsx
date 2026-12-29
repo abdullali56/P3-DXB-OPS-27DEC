@@ -6,6 +6,12 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { ActionPlanConnectionDetailModal } from './ActionPlanConnectionDetailModal';
 import { ActionPlanExcelImport } from './ActionPlanExcelImport';
+import { detectActionPlanColumns } from '../../utils/actionPlanHeaderDetection';
+import {
+  parseActionPlanPastedText,
+  shouldUseDetectedPasteLayout,
+  splitDelimitedText,
+} from '../../utils/actionPlanDelimitedText';
 import { ActionPlanFlightSearchDropdown } from './ActionPlanFlightSearchDropdown';
 import { AdminAuthModal } from '../AdminAuthModal';
 import { useAdminAuth } from '../../utils/adminAuth';
@@ -2404,7 +2410,19 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
     if (!importText.trim() || isActionPlanSaving) return;
 
     try {
-      const parsedRecords = parseRawActionPlanText(importText);
+      const legacyRecords = parseRawActionPlanText(importText);
+      const pasted = parseActionPlanPastedText(importText);
+      const detection =
+        pasted !== null
+          ? detectActionPlanColumns(splitDelimitedText(importText), { collapseAdjacentDuplicates: true })
+          : null;
+      const parsedRecords =
+        pasted &&
+        pasted.length > 0 &&
+        detection &&
+        shouldUseDetectedPasteLayout(detection, legacyRecords.length, pasted.length)
+          ? pasted.map((staging) => staging.record)
+          : legacyRecords;
 
       if (parsedRecords.length === 0) {
         setImportNotification({

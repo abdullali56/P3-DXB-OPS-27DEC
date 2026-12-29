@@ -21,6 +21,12 @@ import {
   normalizeExcelConnTime,
   parseActionPlanSheet,
 } from '../utils/actionPlanExcelParser';
+import { detectActionPlanColumns } from '../utils/actionPlanHeaderDetection';
+import {
+  parseActionPlanPastedText,
+  shouldUseDetectedPasteLayout,
+  splitDelimitedText,
+} from '../utils/actionPlanDelimitedText';
 import { ActionPlanSheet } from '../types/actionPlanImport';
 import { ActionPlanRecord } from '../types/eccOperations';
 import { computeImportFingerprint, planActionPlanImport } from '../utils/actionPlanImportPlanner';
@@ -297,6 +303,30 @@ async function buildFzGroupedWorkbook(options: FzFixtureOptions = {}): Promise<A
   return buildWorkbook([{ name: 'Action Plan', rows, merges }]);
 }
 
+/**
+ * Turn a workbook into clipboard-like TSV: merged ranges repeat their master value
+ * in every column of the range, rows join with tabs, lines join with CRLF.
+ */
+async function toClipboardTsv(buffer: ArrayBuffer): Promise<string> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer as any);
+  const ws = wb.worksheets[0];
+  const colCount = ws.columnCount || 0;
+  const lines: string[] = [];
+  for (let r = 1; r <= (ws.rowCount || 0); r++) {
+    const row = ws.getRow(r);
+    const cells: string[] = [];
+    for (let c = 1; c <= colCount; c++) {
+      const cell = row.getCell(c);
+      const source = cell.isMerged && cell.master ? (cell.master as any) : cell;
+      const v: any = source.value;
+      cells.push(v === null || v === undefined ? '' : String(v));
+    }
+    lines.push(cells.join('\t'));
+  }
+  return lines.join('\r\n');
+}
+
 async function main() {
   console.log('=== ACTION PLAN EXCEL IMPORT TESTS ===');
 
@@ -549,6 +579,57 @@ async function main() {
   assert('Excel import component passes ThemeComplianceScanner', excelViolations.violations.length === 0, JSON.stringify(excelViolations.violations.slice(0, 3)));
   const followUpViolations = ThemeComplianceScanner.scanFileContent('src/components/operations/OperationsFollowUpCenter.tsx', followUpSource);
   assert('OperationsFollowUpCenter still passes ThemeComplianceScanner', followUpViolations.violations.length === 0, JSON.stringify(followUpViolations.violations.slice(0, 3)));
+
+  // --- Task 7: shared header detection and pasted-text reader ---
+  const fzTsv = await toClipboardTsv(await buildFzGroupedWorkbook());
+  const fzRows = splitDelimitedText(fzTsv);
+  const fzDetection = detectActionPlanColumns(fzRows, { collapseAdjacentDuplicates: true })!;
+  const fzPasted = parseActionPlanPastedText(fzTsv);
+  const ek18Tsv = await toClipboardTsv(await buildOfficial18ColWorkbook());
+  assert(
+    'Pasted FZ text finds the header band and outbound Flt# column',
+    !!fzDetection && fzDetection.headerRowIndex === 5 && fzDetection.columns.outboundFlight === 16,
+    fzDetection ? `headerRowIndex=${fzDetection.headerRowIndex} outbound=${fzDetection.columns.outboundFlight} ambiguous=${fzDetection.ambiguousFields.join(',')}` : 'null'
+  );
+  assert(
+    'Adjacent repeated F header (F F) collapses to column 29',
+    fzDetection.columns.classF === 29 && fzDetection.columns.classJ === 31 && fzDetection.columns.classY === 33,
+    `F=${fzDetection.columns.classF} J=${fzDetection.columns.classJ} W=${fzDetection.columns.classW} Y=${fzDetection.columns.classY}`
+  );
+  assert('No field points at the repeated F copy in column 30', !Object.values(fzDetection.columns).includes(30), JSON.stringify(fzDetection.columns));
+  assert('No field points at the Pax group or a total column', !Object.values(fzDetection.columns).includes(34), JSON.stringify(fzDetection.columns));
+  assert(
+    'Pasted FZ text yields FZ → EK and FZ → FZ records',
+    !!fzPasted && fzPasted.length === 2 && fzPasted.some((s) => s.formatLabel === 'FZ → EK') && fzPasted.some((s) => s.formatLabel === 'FZ → FZ'),
+    JSON.stringify((fzPasted || []).map((s) => [s.formatLabel, s.record.inboundFlight, s.record.outboundFlight]))
+  );
+  assert(
+    'Pasted FZ records skip title, Zeus, LTA and footer rows',
+    !!fzPasted && fzPasted.every((s) => !/ACTION PLAN|Zeus|LTA|Downloaded|Generated/i.test(String(s.record.outboundFlight))),
+    JSON.stringify((fzPasted || []).map((s) => s.record.outboundFlight))
+  );
+  assert('Pasted FZ Date-string conn time becomes 01:37', fzPasted !== null && fzPasted[0].record.connTime === '01:37', String(fzPasted?.[0]?.record.connTime));
+  assert('Pasted FZ rows carry date 2026-12-29 and status MISCONNECT', fzPasted !== null && fzPasted[0].record.date === '2026-12-29' && fzPasted[1].record.statusText === 'MISCONNECT', JSON.stringify(fzPasted && fzPasted.map((s) => [s.record.date, s.record.statusText])));
+  const ekPasted = parseActionPlanPastedText(ek18Tsv);
+  assert('Pasted 18-column EK text still reads 3 rows', ekPasted !== null && ekPasted.length === 3 && ekPasted[0].record.inboundFlight === 'EK0222' && ekPasted[0].record.outboundFlight === 'EK0502', String(ekPasted?.length));
+  assert(
+    'Plain 18-column TSV keeps the old layout decision',
+    shouldUseDetectedPasteLayout(detectActionPlanColumns(splitDelimitedText(ek18Tsv)), 3, 3) === false
+  );
+  assert('FZ TSV chooses the detected layout', shouldUseDetectedPasteLayout(fzDetection, 6, 6) === true);
+  assert('Shorthand paste (no header) returns null', parseActionPlanPastedText('EK001,EK414,SYD,32,A14,WCHR') === null);
+  assert('Quoted cell with a tab inside stays one cell', splitDelimitedText('a\t"b\tc"\r\nd\te\r\n')[0][1] === 'b\tc', JSON.stringify(splitDelimitedText('a\t"b\tc"\r\nd\te\r\n')));
+  assert('Doubled quotes inside a quoted cell decode to one quote', splitDelimitedText('a,"b""c"\r\n1,2')[0][1] === 'b"c', JSON.stringify(splitDelimitedText('a,"b""c"\r\n1,2')));
+  assert('Trailing empty pasted row is dropped', splitDelimitedText('a,b\r\n1,2\r\n\r\n').length === 2);
+  const fzSplitTsv = await toClipboardTsv(await buildFzGroupedWorkbook({ splitF: true }));
+  const fzSplitDetection = detectActionPlanColumns(splitDelimitedText(fzSplitTsv), { collapseAdjacentDuplicates: true })!;
+  assert('New header overlap blocks reading, never guesses', fzSplitDetection.ambiguousFields.includes('classF') && parseActionPlanPastedText(fzSplitTsv) === null, JSON.stringify(fzSplitDetection.ambiguousFields));
+
+  // --- Task 8: FZ paste routed through the shared reader ---
+  const oldParserSource = fs.readFileSync(path.resolve(process.cwd(), 'src/services/eccOperationsService.ts'), 'utf-8');
+  assert('Paste handler uses the shared pasted-text reader before the old parser result', followUpSource.includes('parseActionPlanPastedText(importText') && followUpSource.includes('shouldUseDetectedPasteLayout('));
+  assert('Old parser call and its code remain', followUpSource.includes('parseRawActionPlanText(importText)') && oldParserSource.includes('export function parseRawActionPlanText'));
+  assert('Paste UI text and buttons are unchanged', followUpSource.includes('Run ECC Import & Validate') && followUpSource.includes('handleLoadSampleActionPlan') && followUpSource.includes('placeholder="InboundFlt'));
 
   console.log(`=== ACTION PLAN EXCEL IMPORT TESTS: ${passed} PASSED, ${failed} FAILED ===`);
   if (failed > 0) process.exit(1);
