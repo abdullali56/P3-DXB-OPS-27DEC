@@ -1,4 +1,9 @@
-import { buildIttBusTeamsUpdate } from '../utils/ittBusTeamsMessage';
+import {
+  buildIttBusTeamsUpdate,
+  buildIttRushAlert,
+  buildIttT2Update,
+  buildIttShiftHandover,
+} from '../utils/ittBusTeamsMessage';
 import type { IttBusTrip } from '../utils/ittBusTrips';
 
 let passed = 0, failed = 0;
@@ -49,6 +54,42 @@ const oldText = buildIttBusTeamsUpdate(oldTrip);
 check('old trip total without parentheses', oldText.includes('Total Passengers: 12') && !oldText.includes('Total Passengers: 12 ('), oldText);
 check('old trip has no undefined or NaN', !oldText.includes('undefined') && !oldText.includes('NaN'), oldText);
 check('missing inbound prints dash', oldText.includes('Inbound Flight: -'));
+
+// Rush alert
+const rushCritical = buildIttRushAlert(inTransit, 'Critical', 12);
+check('rush critical header', rushCritical.startsWith('CRITICAL ITT CONNECTION'), rushCritical);
+check('rush remaining 12 min', rushCritical.includes('Remaining Connection: 12 min'), rushCritical);
+check('rush outbound and direction', rushCritical.includes('Outbound: EK 583') && rushCritical.includes('Direction: Alpha -> Charlie'));
+const rushUnknown = buildIttRushAlert(inTransit, 'Rush', null);
+check('rush header for Rush', rushUnknown.startsWith('ITT RUSH CONNECTION'), rushUnknown);
+check('rush unknown remaining', rushUnknown.includes('Remaining Connection: Unknown'), rushUnknown);
+const oldRush = buildIttRushAlert(oldTrip, 'Normal', null);
+check('old rush no undefined or NaN', !oldRush.includes('undefined') && !oldRush.includes('NaN'), oldRush);
+
+// T2 update
+const t2Trip: IttBusTrip = { ...base, tripId: 'ITT-030', toArea: 'T2', outboundFlight: 'FZ 102', t2Verified: true };
+const t2Text = buildIttT2Update(t2Trip);
+check('T2 update header', t2Text.startsWith('ITT TERMINAL 2 TRANSFER UPDATE'), t2Text);
+check('T2 update outbound FZ', t2Text.includes('Outbound (FZ): FZ 102'), t2Text);
+check('T2 update pax breakdown', t2Text.includes('PAX: 10 (F 0 J 0 W 0 Y 10)'), t2Text);
+check('T2 update has no escort or note', !t2Text.includes('Escorted By') && !t2Text.includes('Note:'), t2Text);
+check('T2 update arrived line', t2Text.includes('Arrived: 07:32 by ALI | Duration: 15m'), t2Text);
+const oldT2 = buildIttT2Update({ ...oldTrip, tripId: 'ITT-031' });
+check('old T2 update no undefined or NaN', !oldT2.includes('undefined') && !oldT2.includes('NaN') && oldT2.includes('Arrived: Pending'), oldT2);
+
+// Shift handover
+const handover = buildIttShiftHandover([base, inTransit], 'ALI', '2026-12-30T06:00:00.000Z');
+check('handover header', handover.startsWith('ITT BUS SHIFT HANDOVER'), handover);
+check('handover released 2', handover.includes('Released: 2'), handover);
+check('handover arrived 1', handover.includes('Arrived: 1'), handover);
+check('handover in transit 1', handover.includes('In Transit: 1'), handover);
+check('handover lists both trip IDs', handover.includes('ITT-004') && handover.includes('ITT-005'), handover);
+check('handover trip line', handover.includes('ITT-004 | 543 | Alpha -> Charlie | EK 523 / EK 583 | 10 PAX | Arrived'), handover);
+check('handover date and shift', handover.includes('Date: 2026-12-30 (GST) | Shift: Morning'), handover);
+const emptyHandover = buildIttShiftHandover([], 'ALI', '2026-12-30T06:00:00.000Z');
+check('empty handover safe', !emptyHandover.includes('undefined') && !emptyHandover.includes('NaN') && emptyHandover.includes('Released: 0'), emptyHandover);
+const oldHandover = buildIttShiftHandover([oldTrip], 'ALI', '2026-12-30T06:00:00.000Z');
+check('old handover no undefined or NaN', !oldHandover.includes('undefined') && !oldHandover.includes('NaN'), oldHandover);
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

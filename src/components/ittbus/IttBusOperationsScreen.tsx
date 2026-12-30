@@ -27,7 +27,7 @@ import {
   IttTripFilter,
 } from '../../utils/ittBusTrips';
 import type { IttBusTrip } from '../../utils/ittBusTrips';
-import { buildIttBusTeamsUpdate, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
+import { buildIttBusTeamsUpdate, buildIttT2Update, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
 import { ITT_BUS_DISPATCH_TOOL_ID, ITT_BUS_HISTORY_TOOL_ID } from '../floating/ToolRegistry';
 import { useIttBusSettings } from '../../utils/ittBusSettingsStore';
 import { computeIttBusMetrics } from '../../utils/ittBusMetrics';
@@ -42,9 +42,9 @@ const BOARD_FILTERS: { id: IttTripFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'intransit', label: 'In Transit' },
   { id: 'arrived', label: 'Arrived' },
-  { id: 'alpha', label: 'Alpha' },
-  { id: 'charlie', label: 'Charlie' },
-  { id: 't2', label: 'T2 Transfers' },
+  { id: 'alpha-to-charlie', label: 'Alpha -> Charlie' },
+  { id: 'charlie-to-alpha', label: 'Charlie -> Alpha' },
+  { id: 't2', label: 'Terminal 2' },
 ];
 
 const inputCls =
@@ -109,6 +109,7 @@ export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (t
   // Copy Teams update feedback for the selected trip
   const [copiedTripId, setCopiedTripId] = useState('');
   const [copyFailedTripId, setCopyFailedTripId] = useState('');
+  const [copyFailedText, setCopyFailedText] = useState('');
 
   // Handover, exceptions and live countdown clock
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -127,6 +128,7 @@ export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (t
     setDetailMsg('');
     setDetailError('');
     setExceptionNote('');
+    setCopyFailedText('');
   }, [selectedTripId]);
 
   const gstHour = (d: Date) => (d.getUTCHours() + 4) % 24;
@@ -247,10 +249,12 @@ export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (t
     );
   }, [operatorId, arriveTarget, arriveEscort, arriveNote, arriving]);
 
-  const handleCopySelected = useCallback(async (trip: IttBusTrip) => {
-    const ok = await copyIttBusTeamsText(buildIttBusTeamsUpdate(trip));
+  const handleCopySelected = useCallback(async (trip: IttBusTrip, kind: 'default' | 't2' = 'default') => {
+    const text = kind === 't2' ? buildIttT2Update(trip) : buildIttBusTeamsUpdate(trip);
+    const ok = await copyIttBusTeamsText(text);
     setCopiedTripId(ok ? trip.tripId : '');
     setCopyFailedTripId(ok ? '' : trip.tripId);
+    setCopyFailedText(ok ? '' : text);
     if (ok) window.setTimeout(() => setCopiedTripId((cur) => (cur === trip.tripId ? '' : cur)), 2000);
   }, []);
 
@@ -632,6 +636,35 @@ export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (t
               >
                 Copy Teams Update
               </button>
+              <div className="mt-2 flex flex-col gap-1.5">
+                {selectedTrip.fromArea === 'A' && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopySelected(selectedTrip)}
+                    className="w-full py-1.5 rounded-md border border-[var(--theme-border)] text-[11px] font-semibold hover:bg-[var(--theme-hover)]"
+                  >
+                    Copy Alpha Update
+                  </button>
+                )}
+                {selectedTrip.fromArea === 'C' && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopySelected(selectedTrip)}
+                    className="w-full py-1.5 rounded-md border border-[var(--theme-border)] text-[11px] font-semibold hover:bg-[var(--theme-hover)]"
+                  >
+                    Copy Echo Update
+                  </button>
+                )}
+                {(selectedTrip.fromArea === 'T2' || selectedTrip.toArea === 'T2') && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopySelected(selectedTrip, 't2')}
+                    className="w-full py-1.5 rounded-md border border-[var(--theme-border)] text-[11px] font-semibold hover:bg-[var(--theme-hover)]"
+                  >
+                    Copy T2 Update
+                  </button>
+                )}
+              </div>
               {copiedTripId === selectedTrip.tripId && (
                 <div className="mt-1 text-[11px] font-semibold text-emerald-700">Copied</div>
               )}
@@ -642,7 +675,7 @@ export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (t
                     readOnly
                     aria-label="Teams update text"
                     rows={8}
-                    value={buildIttBusTeamsUpdate(selectedTrip)}
+                    value={copyFailedText || buildIttBusTeamsUpdate(selectedTrip)}
                     className="mt-1.5 w-full border border-[var(--theme-border)] rounded-md p-2 text-[11px] bg-[var(--theme-bg)] text-[var(--theme-text)] font-mono"
                   />
                 </>

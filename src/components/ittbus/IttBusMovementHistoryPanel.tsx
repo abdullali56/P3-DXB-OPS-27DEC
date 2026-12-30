@@ -21,6 +21,8 @@ import {
 import type { IttBusTrip } from '../../utils/ittBusTrips';
 import { ITT_BUS_TOOL_ID, ITT_BUS_DISPATCH_TOOL_ID } from '../floating/ToolRegistry';
 import { IttBusStatusChip } from './IttBusStatusChip';
+import { useActiveUserId } from '../../utils/userPreferencesStore';
+import { buildIttShiftHandover, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
 
 const BOARD_FILTERS: { id: IttTripFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -32,6 +34,9 @@ const BOARD_FILTERS: { id: IttTripFilter; label: string }[] = [
 
 export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?: (toolId: string) => void } = {}) {
   const trips = useIttBusTrips();
+  const operatorId = (useActiveUserId() || '').trim();
+  const [copiedHandover, setCopiedHandover] = useState(false);
+  const [handoverFallback, setHandoverFallback] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<IttTripFilter>('all');
   const [shiftFilter, setShiftFilter] = useState<'current' | 'morning' | 'night' | 'all'>('all');
@@ -63,6 +68,19 @@ export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?
     setSearch('');
     setFilter('all');
   }, []);
+
+  const handleCopyHandover = useCallback(async () => {
+    const text = buildIttShiftHandover(historyTrips, operatorId || 'Operator', new Date().toISOString());
+    const ok = await copyIttBusTeamsText(text);
+    if (ok) {
+      setCopiedHandover(true);
+      setHandoverFallback('');
+      window.setTimeout(() => setCopiedHandover(false), 2000);
+    } else {
+      setCopiedHandover(false);
+      setHandoverFallback(text);
+    }
+  }, [historyTrips, operatorId]);
 
   return (
     <div
@@ -96,8 +114,28 @@ export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?
             >
               Open Dispatch
             </button>
+            <button
+              type="button"
+              onClick={handleCopyHandover}
+              className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
+            >
+              Copy Shift Handover
+            </button>
           </div>
         </div>
+
+        {copiedHandover && (
+          <div className="mb-2 text-[11px] font-semibold text-emerald-700">Shift handover copied</div>
+        )}
+        {handoverFallback && (
+          <textarea
+            readOnly
+            aria-label="Shift handover text"
+            rows={8}
+            value={handoverFallback}
+            className="mb-2 w-full border border-[var(--theme-border)] rounded-md p-2 text-[11px] bg-[var(--theme-bg)] text-[var(--theme-text)] font-mono"
+          />
+        )}
 
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <div className="relative flex-1 min-w-[200px]">

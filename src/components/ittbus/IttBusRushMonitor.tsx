@@ -15,6 +15,7 @@ import { gstHmFromIso, routeLabel } from '../../utils/ittBusTrips';
 import type { IttBusThresholds, IttRushLevel } from '../../utils/ittBusMetrics';
 import { ittBusRushList } from '../../utils/ittBusRush';
 import { saveIttBusSettings } from '../../utils/ittBusSettingsStore';
+import { buildIttRushAlert, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
 
 const inputCls =
   'w-full border border-[var(--theme-border)] rounded-md px-2 py-1.5 text-xs bg-[var(--theme-bg)] text-[var(--theme-text)] focus:outline-none focus:border-blue-500';
@@ -64,12 +65,28 @@ export default function IttBusRushMonitor({
   const [supervisorSaved, setSupervisorSaved] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [copiedId, setCopiedId] = useState('');
+  const [rushFallback, setRushFallback] = useState('');
 
   useEffect(() => {
     setWarnStr(thresholds.rushWarningMinutes === null ? '' : String(thresholds.rushWarningMinutes));
     setCritStr(thresholds.rushCriticalMinutes === null ? '' : String(thresholds.rushCriticalMinutes));
     setWinStr(String(thresholds.congestionWindowMinutes));
   }, [thresholds.rushWarningMinutes, thresholds.rushCriticalMinutes, thresholds.congestionWindowMinutes]);
+
+  const copyRush = async (trip: IttBusTrip, level: IttRushLevel, minutesRemaining: number | null) => {
+    if (level !== 'Rush' && level !== 'Critical' && level !== 'Normal') return;
+    const text = buildIttRushAlert(trip, level, minutesRemaining);
+    const ok = await copyIttBusTeamsText(text);
+    if (ok) {
+      setCopiedId(trip.tripId);
+      setRushFallback('');
+      window.setTimeout(() => setCopiedId((cur) => (cur === trip.tripId ? '' : cur)), 2000);
+    } else {
+      setCopiedId('');
+      setRushFallback(text);
+    }
+  };
 
   const save = async (clearRush: boolean) => {
     if (saving) return;
@@ -141,10 +158,30 @@ export default function IttBusRushMonitor({
                 <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap ${LEVEL_CLASS[r.level]}`}>
                   {LEVEL_TEXT[r.level]}
                 </span>
+                {(r.level === 'Rush' || r.level === 'Critical' || r.level === 'Normal') && (
+                  <button
+                    type="button"
+                    onClick={() => copyRush(t, r.level, r.minutesRemaining)}
+                    className="px-2 py-0.5 rounded-md border border-[var(--theme-border)] text-[10px] font-semibold hover:bg-[var(--theme-hover)] whitespace-nowrap"
+                  >
+                    Copy Rush Alert
+                  </button>
+                )}
+                {copiedId === t.tripId && <span className="text-[10px] font-semibold text-emerald-700">Copied</span>}
               </div>
             );
           })}
         </div>
+      )}
+
+      {rushFallback && (
+        <textarea
+          readOnly
+          aria-label="Rush alert text"
+          rows={8}
+          value={rushFallback}
+          className="mt-1.5 w-full border border-[var(--theme-border)] rounded-md p-2 text-[11px] bg-[var(--theme-bg)] text-[var(--theme-text)] font-mono"
+        />
       )}
 
       <div className="mt-2 flex flex-wrap items-end gap-2 border-t border-[var(--theme-border)] pt-2">
