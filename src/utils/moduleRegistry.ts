@@ -17,6 +17,7 @@ import {
   ITT_BUS_TOOL_ID,
   ITT_BUS_DISPATCH_TOOL_ID,
   ITT_BUS_HISTORY_TOOL_ID,
+  ITT_BUS_ROUTES_TOOL_ID,
 } from '../components/floating/ToolRegistry';
 
 export type DxbModuleKind = 'floating' | 'navigation' | 'modal' | 'overlay';
@@ -117,6 +118,18 @@ const CORE_MODULES: DxbModuleDefinition[] = [
     category: 'Operations',
     kind: 'floating',
     toolId: ITT_BUS_HISTORY_TOOL_ID,
+    enabled: true,
+  },
+  {
+    id: ITT_BUS_ROUTES_TOOL_ID,
+    title: 'ITT Bus Routes & Schedule',
+    subtitle: 'Route Schedules & Verification',
+    description: 'ITT bus route colours, frequency, first and last departure, and schedule verification.',
+    iconName: 'Layers',
+    accentStyle: 'amber',
+    category: 'Operations',
+    kind: 'floating',
+    toolId: ITT_BUS_ROUTES_TOOL_ID,
     enabled: true,
   },
   {

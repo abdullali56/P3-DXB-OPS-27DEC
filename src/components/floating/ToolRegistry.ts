@@ -10,6 +10,7 @@ export const ACTION_PLAN_TOOL_ID = 'action_plan';
 export const ITT_BUS_TOOL_ID = 'itt_bus';
 export const ITT_BUS_DISPATCH_TOOL_ID = 'itt_bus_dispatch';
 export const ITT_BUS_HISTORY_TOOL_ID = 'itt_bus_history';
+export const ITT_BUS_ROUTES_TOOL_ID = 'itt_bus_routes';
 export const DXB_OPS_DEVELOPER_TOOL_ID = 'dxb_ops_developer';
 export const OPERATIONS_FOLLOW_UP_TOOL_ID = 'operations_follow_up';
 
@@ -48,6 +49,18 @@ export const ITT_BUS_HISTORY_DEFINITION: ToolDefinition = {
   enabled: true,
   allowDuplicate: false,
   description: 'Search, filter and review completed ITT bus trips.',
+};
+export const ITT_BUS_ROUTES_DEFINITION: ToolDefinition = {
+  id: ITT_BUS_ROUTES_TOOL_ID,
+  title: 'ITT Bus Routes & Schedule',
+  iconName: 'Layers',
+  defaultWidth: 1000,
+  defaultHeight: 680,
+  minWidth: 720,
+  minHeight: 480,
+  enabled: true,
+  allowDuplicate: false,
+  description: 'ITT bus route colours, frequency, first and last departure, and schedule verification.',
 };
 export const DESIGN_MD_STUDIO_TOOL_ID = 'design_md_studio';
 export const GOOGLE_EXCEL_TOOL_ID = 'google_excel';
@@ -172,6 +185,7 @@ export class ToolRegistry {
     [ITT_BUS_TOOL_ID, ITT_BUS_DEFINITION],
     [ITT_BUS_DISPATCH_TOOL_ID, ITT_BUS_DISPATCH_DEFINITION],
     [ITT_BUS_HISTORY_TOOL_ID, ITT_BUS_HISTORY_DEFINITION],
+    [ITT_BUS_ROUTES_TOOL_ID, ITT_BUS_ROUTES_DEFINITION],
     [AIRNAV_TRACKER_TOOL_ID, AIRNAV_TRACKER_DEFINITION],
   ]);
 

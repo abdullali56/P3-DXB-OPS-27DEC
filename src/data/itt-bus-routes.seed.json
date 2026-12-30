@@ -1,0 +1,82 @@
+{
+  "routes": [
+    {
+      "id": "cc-ca",
+      "name": "CC to CA",
+      "colorName": "Orange",
+      "from": "CC",
+      "to": "CA",
+      "frequencyMinutes": null,
+      "firstDeparture": "",
+      "lastDeparture": "",
+      "durationMinutes": null,
+      "active": false,
+      "verified": false
+    },
+    {
+      "id": "t2-cbq",
+      "name": "T2 to CB Q",
+      "colorName": "Green",
+      "from": "T2",
+      "to": "CB Q",
+      "frequencyMinutes": null,
+      "firstDeparture": "",
+      "lastDeparture": "",
+      "durationMinutes": null,
+      "active": false,
+      "verified": false
+    },
+    {
+      "id": "cd-cbq",
+      "name": "CD to CB Q",
+      "colorName": "Brown",
+      "from": "CD",
+      "to": "CB Q",
+      "frequencyMinutes": null,
+      "firstDeparture": "",
+      "lastDeparture": "",
+      "durationMinutes": null,
+      "active": false,
+      "verified": false
+    },
+    {
+      "id": "t2-cc",
+      "name": "T2 to CC",
+      "colorName": "Purple",
+      "from": "T2",
+      "to": "CC",
+      "frequencyMinutes": null,
+      "firstDeparture": "",
+      "lastDeparture": "",
+      "durationMinutes": null,
+      "active": false,
+      "verified": false
+    },
+    {
+      "id": "ca-t2",
+      "name": "CA to T2",
+      "colorName": "Red",
+      "from": "CA",
+      "to": "T2",
+      "frequencyMinutes": null,
+      "firstDeparture": "",
+      "lastDeparture": "",
+      "durationMinutes": null,
+      "active": false,
+      "verified": false
+    },
+    {
+      "id": "t2-cd",
+      "name": "T2 to CD",
+      "colorName": "Sky Blue",
+      "from": "T2",
+      "to": "CD",
+      "frequencyMinutes": null,
+      "firstDeparture": "",
+      "lastDeparture": "",
+      "durationMinutes": null,
+      "active": false,
+      "verified": false
+    }
+  ]
+}

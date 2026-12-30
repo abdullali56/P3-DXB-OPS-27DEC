@@ -21,6 +21,7 @@ import {
   ITT_BUS_TOOL_ID,
   ITT_BUS_DISPATCH_TOOL_ID,
   ITT_BUS_HISTORY_TOOL_ID,
+  ITT_BUS_ROUTES_TOOL_ID,
 } from '../components/floating/ToolRegistry';
 import { broadcastPlacardStylingChanged } from '../utils/liveFlightsStore';
 
@@ -36,6 +37,7 @@ export const DEFAULT_WORKSPACE_SETTINGS: FloatingWorkspaceSettings = {
     ITT_BUS_TOOL_ID,
     ITT_BUS_DISPATCH_TOOL_ID,
     ITT_BUS_HISTORY_TOOL_ID,
+    ITT_BUS_ROUTES_TOOL_ID,
     OPERATIONS_FOLLOW_UP_TOOL_ID,
     DESIGN_MD_STUDIO_TOOL_ID,
     'quick_map',
@@ -49,6 +51,7 @@ export const DEFAULT_WORKSPACE_SETTINGS: FloatingWorkspaceSettings = {
     [ITT_BUS_TOOL_ID]: true,
     [ITT_BUS_DISPATCH_TOOL_ID]: true,
     [ITT_BUS_HISTORY_TOOL_ID]: true,
+    [ITT_BUS_ROUTES_TOOL_ID]: true,
     [OPERATIONS_FOLLOW_UP_TOOL_ID]: true,
     [DESIGN_MD_STUDIO_TOOL_ID]: true,
     [DXB_OPS_DEVELOPER_TOOL_ID]: true,

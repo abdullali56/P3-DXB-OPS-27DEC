@@ -17,6 +17,7 @@ const app = read('src/App.tsx');
 const screen = read('src/components/ittbus/IttBusOperationsScreen.tsx');
 const dispatch = read('src/components/ittbus/IttBusDispatchPanel.tsx');
 const history = read('src/components/ittbus/IttBusMovementHistoryPanel.tsx');
+const routesScreen = read('src/components/ittbus/IttBusRouteSchedule.tsx');
 
 check('dispatch tool id is exported', toolRegistry.includes("ITT_BUS_DISPATCH_TOOL_ID = 'itt_bus_dispatch'"));
 check('history tool id is exported', toolRegistry.includes("ITT_BUS_HISTORY_TOOL_ID = 'itt_bus_history'"));
@@ -42,6 +43,18 @@ check('dispatch panel has the dispatch title', dispatch.includes('ITT BUS OPERAT
 check('dispatch panel has the release button', dispatch.includes('Release Bus'));
 check('history panel has the history title', history.includes('Movement History (Completed Trips)'));
 check('history panel has load more', history.includes('Load more'));
+
+check('routes tool id is exported', toolRegistry.includes("ITT_BUS_ROUTES_TOOL_ID = 'itt_bus_routes'"));
+check('routes tool is registered', toolRegistry.includes('[ITT_BUS_ROUTES_TOOL_ID, ITT_BUS_ROUTES_DEFINITION]'));
+check('module registry lists routes', moduleRegistry.includes('toolId: ITT_BUS_ROUTES_TOOL_ID'));
+check('workspace settings imports routes tool', workspaceSettings.includes('ITT_BUS_ROUTES_TOOL_ID'));
+check('workspace settings enables routes tool', workspaceSettings.includes('[ITT_BUS_ROUTES_TOOL_ID]: true'));
+check('App renders routes tool', app.includes('toolId === ITT_BUS_ROUTES_TOOL_ID'));
+check('App passes openTool to the routes screen', app.includes('<IttBusRouteSchedule onOpenTool={openTool} />'));
+check('routes screen has save action', routesScreen.includes('Save routes'));
+check('routes screen calls the API', routesScreen.includes('/api/itt-bus/routes'));
+check('routes screen opens dispatch and board', routesScreen.includes('Open Dispatch') && routesScreen.includes('Open Live Board'));
+check('routes screen never claims a fake schedule', routesScreen.includes('Schedule not verified'));
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

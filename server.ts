@@ -24,6 +24,7 @@ import {
   type IttBusRouteArea as IttRouteAreaShape,
   type IttMovementStatus as IttMovementStatusShape,
 } from './src/services/ittMovementAttribution';
+import { validateIttBusRoutes, type IttBusRouteConfig } from './src/utils/ittBusRoutes';
 import {
   sortRemoteStandsAlphabetically,
   validateRemoteStandFormat,
@@ -64,6 +65,10 @@ const FLIGHT_OPERATIONAL_NOTES_FILE = path.resolve(CONFIGURED_DATA_DIR, 'flight-
 const ITT_BUS_MOVEMENTS_FILE =
   (process.env.ITT_BUS_MOVEMENTS_FILE && String(process.env.ITT_BUS_MOVEMENTS_FILE).trim()) ||
   path.resolve(CONFIGURED_DATA_DIR, 'itt-bus-movements.json');
+const ITT_BUS_ROUTES_FILE =
+  (process.env.ITT_BUS_ROUTES_FILE && String(process.env.ITT_BUS_ROUTES_FILE).trim()) ||
+  path.resolve(CONFIGURED_DATA_DIR, 'itt-bus-routes.json');
+const ITT_BUS_ROUTES_SEED_FILE = path.resolve(BUNDLED_DATA_DIR, 'itt-bus-routes.seed.json');
 
 const app = express();
 const gateChangeMonitor = createGateChangeMonitor(path.join(process.cwd(), 'src', 'data', 'gate-change-monitor.json'));
@@ -2474,6 +2479,67 @@ function savePersistentIttBusMovements() {
   }
 }
 
+let ittBusRoutes: IttBusRouteConfig[] = [];
+let ittBusRoutesCorrupt = false;
+
+// Load the saved routes file. When it does not exist yet, load the seed file
+// in memory only. An existing file is never overwritten on start.
+function loadPersistentIttBusRoutes() {
+  ittBusRoutesCorrupt = false;
+  try {
+    let sourceFile = ITT_BUS_ROUTES_FILE;
+    if (!fs.existsSync(sourceFile)) sourceFile = ITT_BUS_ROUTES_SEED_FILE;
+    if (!fs.existsSync(sourceFile)) return;
+    const raw = fs.readFileSync(sourceFile, 'utf-8');
+    let data: any;
+    try {
+      data = JSON.parse(raw);
+    } catch (parseError) {
+      if (sourceFile === ITT_BUS_ROUTES_FILE) {
+        ittBusRoutesCorrupt = true;
+        console.error('[IttBusRoutes] File is not valid JSON. Writes are blocked until it is fixed.', parseError);
+      } else {
+        console.error('[IttBusRoutes] Seed file is not valid JSON.', parseError);
+      }
+      return;
+    }
+    const checked = validateIttBusRoutes(Array.isArray(data) ? data : data?.routes);
+    if (checked.ok) ittBusRoutes = checked.routes;
+    else console.error('[IttBusRoutes] File is ignored:', checked.error);
+  } catch (err) {
+    ittBusRoutesCorrupt = true;
+    console.error('[IttBusRoutes] Error loading routes.', err);
+  }
+}
+
+function savePersistentIttBusRoutes() {
+  if (ittBusRoutesCorrupt) {
+    throw new Error('The routes file is not readable. No save was made.');
+  }
+  const directory = path.dirname(ITT_BUS_ROUTES_FILE);
+  fs.mkdirSync(directory, { recursive: true });
+  const backupFile = `${ITT_BUS_ROUTES_FILE}.bak`;
+  if (fs.existsSync(ITT_BUS_ROUTES_FILE) && !fs.existsSync(backupFile)) {
+    fs.copyFileSync(ITT_BUS_ROUTES_FILE, backupFile);
+  }
+  const temporaryFile = path.join(directory, `${path.basename(ITT_BUS_ROUTES_FILE)}.${process.pid}.tmp`);
+  fs.writeFileSync(temporaryFile, JSON.stringify({ routes: ittBusRoutes }, null, 2), 'utf-8');
+  try {
+    fs.renameSync(temporaryFile, ITT_BUS_ROUTES_FILE);
+  } catch (err) {
+    try {
+      fs.unlinkSync(temporaryFile);
+    } catch {
+      // ignore cleanup failure
+    }
+    throw err;
+  }
+  const readBack = JSON.parse(fs.readFileSync(ITT_BUS_ROUTES_FILE, 'utf-8'));
+  if (!readBack || !Array.isArray(readBack.routes)) {
+    throw new Error('Routes file read-back failed.');
+  }
+}
+
 function getIttBusMovementsSnapshot() {
   return [...persistentIttBusMovements].sort((a, b) => b.updatedAt - a.updatedAt);
 }
@@ -2542,6 +2608,7 @@ function findMovementForUpdate(
 }
 
 loadPersistentIttBusMovements();
+loadPersistentIttBusRoutes();
 
 app.get('/api/itt-bus/movements', (_req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -2961,6 +3028,39 @@ app.put('/api/itt-bus/settings', (req: Request, res: Response) => {
   }).catch((err) => {
     console.error('[IttBusSettings] Unexpected error.', err);
     if (!res.headersSent) res.status(500).json({ success: false, error: 'Could not save settings.' });
+  });
+});
+
+app.get('/api/itt-bus/routes', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ success: true, routes: ittBusRoutes });
+});
+
+app.put('/api/itt-bus/routes', (req: Request, res: Response) => {
+  const operator = getFlightNotesOperator(req);
+  if (!operator) return res.status(401).json({ success: false, error: 'Sign in as an operator to change routes.' });
+  if (!isIttSupervisor(operator)) {
+    return res.status(403).json({ success: false, code: 'SUPERVISOR_REQUIRED', error: 'Only a supervisor can change bus routes.' });
+  }
+  const checked = validateIttBusRoutes((req.body || {}).routes);
+  if (!checked.ok) {
+    return res.status(400).json({ success: false, code: 'INVALID_ROUTE_CONFIG', error: checked.error });
+  }
+  void withIttMovementLock(() => {
+    const previous = ittBusRoutes;
+    ittBusRoutes = checked.routes;
+    try {
+      savePersistentIttBusRoutes();
+    } catch (err) {
+      ittBusRoutes = previous;
+      console.error('[IttBusRoutes] Save failed.', err);
+      return res.status(500).json({ success: false, error: 'Could not save routes. Nothing changed.' });
+    }
+    broadcast('itt_bus:routes_update', { routes: ittBusRoutes });
+    return res.json({ success: true, routes: ittBusRoutes });
+  }).catch((err) => {
+    console.error('[IttBusRoutes] Unexpected error.', err);
+    if (!res.headersSent) res.status(500).json({ success: false, error: 'Could not save routes.' });
   });
 });
 
