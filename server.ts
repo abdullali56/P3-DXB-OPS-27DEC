@@ -2308,6 +2308,7 @@ interface IttBusTripRecord {
   businessClass?: number;
   premiumEconomy?: number;
   economyClass?: number;
+  t2Verified?: boolean;
   dispatchPaxSnapshot: number;
   releaseTimestamp: string;
   arrivalTimestamp: string;
@@ -2968,6 +2969,10 @@ app.get('/api/itt-bus/trips', (_req: Request, res: Response) => {
   res.json({ success: true, trips: getIttBusTripsSnapshot(), tripCounter: ittBusTripCounter, collectionVersion: ittBusTripsSnapshotVersion });
 });
 
+function isFlydubaiFlightNumber(value: string): boolean {
+  return /^FZ\d+$/.test(String(value || '').toUpperCase().replace(/[\s-]+/g, ''));
+}
+
 app.post('/api/itt-bus/trips/release', (req: Request, res: Response) => {
   const operator = getFlightNotesOperator(req);
   if (!operator) return res.status(401).json({ success: false, error: 'Sign in as an operator to release a bus.' });
@@ -3007,7 +3012,25 @@ app.post('/api/itt-bus/trips/release', (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'Idempotency key is required.' });
     }
 
-    const fingerprint = JSON.stringify({ busNumber, fromArea, toArea, inboundFlight, outboundFlight, destination, gate, passengerCount, cabinFingerprint, operationalDate, linkedConnectionIds, force });
+    const allowedAreas = ['A', 'C', 'T2'];
+    if (!allowedAreas.includes(fromArea) || !allowedAreas.includes(toArea) || fromArea === toArea) {
+      return res.status(400).json({ success: false, code: 'INVALID_ROUTE', error: 'Choose two different areas: Alpha, Charlie or Terminal 2.' });
+    }
+    const isT2Trip = fromArea === 'T2' || toArea === 'T2';
+    if (isT2Trip) {
+      if (body.t2Verified !== true) {
+        return res.status(400).json({ success: false, code: 'T2_VERIFICATION_REQUIRED', error: 'Confirm the Terminal 2 transfer checks before release.' });
+      }
+      if (!isFlydubaiFlightNumber(outboundFlight)) {
+        return res.status(400).json({ success: false, code: 'T2_FLIGHT_NOT_FZ', error: 'Terminal 2 transfers need an FZ (flydubai) outbound flight.' });
+      }
+      if (!inboundFlight) {
+        return res.status(400).json({ success: false, code: 'T2_INBOUND_REQUIRED', error: 'Enter the inbound flight for the Terminal 2 transfer.' });
+      }
+    }
+    const t2Fingerprint = isT2Trip ? true : null;
+
+    const fingerprint = JSON.stringify({ busNumber, fromArea, toArea, inboundFlight, outboundFlight, destination, gate, passengerCount, cabinFingerprint, t2Fingerprint, operationalDate, linkedConnectionIds, force });
     // idempotency check
     const existingByIdem = persistentIttBusTrips.find((t) => t.idempotencyKey === idempotencyKey);
     if (existingByIdem) {
@@ -3042,6 +3065,7 @@ app.post('/api/itt-bus/trips/release', (req: Request, res: Response) => {
       passengerCount,
       linkedConnectionIds,
       ...(hasCabins ? { firstClass, businessClass, premiumEconomy, economyClass } : {}),
+      ...(isT2Trip ? { t2Verified: true } : {}),
       dispatchPaxSnapshot: passengerCount,
       releaseTimestamp: serverNowIso,
       arrivalTimestamp: '',

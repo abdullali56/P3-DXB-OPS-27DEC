@@ -84,6 +84,21 @@ async function main() {
     check('old release has no cabin fields', r1.payload?.trip?.firstClass === undefined && r1.payload?.trip?.passengerCount === 0);
     const rn = await post(base, '/api/itt-bus/trips/release', { busNumber: '78', fromArea: 'A', toArea: 'C', firstClass: 3, economyClass: -5, idempotencyKey: 'kn' }, 'opAlpha');
     check('negative cabin clamped to 0', rn.status === 200 && rn.payload?.trip?.economyClass === 0 && rn.payload?.trip?.passengerCount === 3);
+    // Terminal 2 verified flydubai transfers
+    const t2NoVerify = await post(base, '/api/itt-bus/trips/release', { busNumber: '80', fromArea: 'A', toArea: 'T2', inboundFlight: 'EK 523', outboundFlight: 'FZ 102', idempotencyKey: 'kt0' }, 'opAlpha');
+    check('T2 release without verification 400', t2NoVerify.status === 400 && t2NoVerify.payload?.code === 'T2_VERIFICATION_REQUIRED', JSON.stringify(t2NoVerify.payload));
+    const t2NotFz = await post(base, '/api/itt-bus/trips/release', { busNumber: '80', fromArea: 'A', toArea: 'T2', inboundFlight: 'EK 523', outboundFlight: 'EK 583', t2Verified: true, idempotencyKey: 'kt1' }, 'opAlpha');
+    check('T2 release with EK outbound 400', t2NotFz.status === 400 && t2NotFz.payload?.code === 'T2_FLIGHT_NOT_FZ', JSON.stringify(t2NotFz.payload));
+    const t2NoInbound = await post(base, '/api/itt-bus/trips/release', { busNumber: '80', fromArea: 'A', toArea: 'T2', inboundFlight: '', outboundFlight: 'FZ 102', t2Verified: true, idempotencyKey: 'kt2' }, 'opAlpha');
+    check('T2 release without inbound 400', t2NoInbound.status === 400 && t2NoInbound.payload?.code === 'T2_INBOUND_REQUIRED', JSON.stringify(t2NoInbound.payload));
+    const t2Same = await post(base, '/api/itt-bus/trips/release', { busNumber: '80', fromArea: 'T2', toArea: 'T2', inboundFlight: 'EK 523', outboundFlight: 'FZ 102', t2Verified: true, idempotencyKey: 'kt3' }, 'opAlpha');
+    check('T2 to T2 route 400', t2Same.status === 400 && t2Same.payload?.code === 'INVALID_ROUTE', JSON.stringify(t2Same.payload));
+    const t2Ok = await post(base, '/api/itt-bus/trips/release', { busNumber: '80', fromArea: 'A', toArea: 'T2', inboundFlight: 'EK 523', outboundFlight: 'FZ 102', t2Verified: true, idempotencyKey: 'kt4' }, 'opAlpha');
+    check('T2 verified release 200', t2Ok.status === 200, JSON.stringify(t2Ok.payload));
+    check('T2 trip is ITT-005', t2Ok.payload?.trip?.tripId === 'ITT-005');
+    check('T2 trip keeps t2Verified', t2Ok.payload?.trip?.t2Verified === true);
+    const acWithFlag = await post(base, '/api/itt-bus/trips/release', { busNumber: '81', fromArea: 'A', toArea: 'C', t2Verified: true, idempotencyKey: 'kt5' }, 'opAlpha');
+    check('A-C trip ignores t2Verified', acWithFlag.status === 200 && acWithFlag.payload?.trip?.t2Verified === undefined, JSON.stringify(acWithFlag.payload?.trip));
     // arrive ITT-001: the releasing operator (Alpha station) can confirm arrival at Charlie
     const a1 = await post(
       base,
@@ -140,8 +155,10 @@ async function main() {
     await sleep(1000);
     const server2 = await startServer(port + 1, file);
     const t = await (await fetch(server2.base + '/api/itt-bus/trips')).json();
-    check('persisted count 4', t.trips.length === 4);
-    check('persisted counter 4', t.tripCounter === 4);
+    check('persisted count 6', t.trips.length === 6);
+    check('persisted counter 6', t.tripCounter === 6);
+    const persistedT2 = t.trips.find((x: any) => x.tripId === 'ITT-005');
+    check('persisted t2Verified', persistedT2?.t2Verified === true && persistedT2?.toArea === 'T2');
     const persistedCabin = t.trips.find((x: any) => x.tripId === 'ITT-003');
     check('persisted cabin values', persistedCabin?.firstClass === 1 && persistedCabin?.economyClass === 4);
     check('persisted cabin total', persistedCabin?.passengerCount === 10);

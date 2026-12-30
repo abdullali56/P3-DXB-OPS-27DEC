@@ -44,6 +44,7 @@ const BOARD_FILTERS: { id: IttTripFilter; label: string }[] = [
   { id: 'arrived', label: 'Arrived' },
   { id: 'alpha', label: 'Alpha' },
   { id: 'charlie', label: 'Charlie' },
+  { id: 't2', label: 'T2 Transfers' },
 ];
 
 const inputCls =
@@ -196,7 +197,7 @@ export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (t
     { label: 'Completed Transfers', value: metrics.completedTransfersToday, note: 'Handover confirmed' },
     { label: 'Rush Connections', value: metrics.rushConnections, note: 'Rush or critical', hint: 'Set rush limits in the rush monitor' },
     { label: 'Delayed Transfers', value: metrics.delayedTransfers, note: 'Awaiting limit', hint: 'No maximum transfer duration is set yet' },
-    { label: 'T2 Transfers', value: metrics.t2TransfersToday, note: 'Not enabled yet', hint: 'Terminal 2 routes arrive in a later release' },
+    { label: 'T2 Transfers', value: metrics.t2TransfersToday, note: 'Today (GST)' },
     { label: 'Pending Transfers', value: metrics.pendingTransfers, note: 'No data source', hint: 'Needs passenger assignment data' },
   ];
 

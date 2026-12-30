@@ -1,5 +1,6 @@
 import assert from 'node:assert';
-import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso, tripCabinBreakdown, cabinTotal, cabinLabel } from '../utils/ittBusTrips';
+import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso, tripCabinBreakdown, cabinTotal, cabinLabel, routeLabel, normalizeRouteArea } from '../utils/ittBusTrips';
+import { isFlydubaiFlight } from '../utils/ittBusFlightLookup';
 import type { IttBusTrip } from '../utils/ittBusTrips';
 
 let passed = 0, failed = 0;
@@ -72,6 +73,19 @@ check('partial cabin data fills zeros', Boolean(partial) && partial!.firstClass 
 check('zero cabin still prints W 0', cabinLabel(c12)!.includes('W 0'));
 check('haystack includes cabin label', tripHaystack({ ...t, firstClass: 2, businessClass: 4, premiumEconomy: 0, economyClass: 6 }).includes('f 2'));
 check('old trip haystack has no cabin label', !tripHaystack(t).includes('f 0'));
+
+// Terminal 2 route area
+check('routeLabel T2', routeLabel('T2') === 'Terminal 2');
+check('routeLabel Charlie unchanged', routeLabel('C') === 'Charlie');
+check('normalizeRouteArea T2', normalizeRouteArea('T2') === 'T2');
+const t2Trip: IttBusTrip = { ...t, tripId: 'ITT-020', toArea: 'T2' };
+check('t2 filter keeps T2 trip', filterTrips([t, t2Trip], 't2', '').length === 1 && filterTrips([t, t2Trip], 't2', '')[0].tripId === 'ITT-020');
+check('t2 filter drops A-C trip', filterTrips([t], 't2', '').length === 0);
+check('t2 haystack search', filterTrips([t2Trip], 'all', 'terminal 2').length === 1);
+check('FZ 102 is flydubai', isFlydubaiFlight('FZ 102') === true);
+check('fz102 is flydubai', isFlydubaiFlight('fz102') === true);
+check('EK 583 is not flydubai', isFlydubaiFlight('EK 583') === false);
+check('FZ without number is not flydubai', isFlydubaiFlight('FZ') === false);
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

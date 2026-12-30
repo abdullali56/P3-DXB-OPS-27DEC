@@ -24,7 +24,7 @@ export interface IttTripException {
   at: string;
 }
 
-export type IttBusRouteArea = 'A' | 'C';
+export type IttBusRouteArea = 'A' | 'C' | 'T2';
 
 export interface IttBusTripAuditEvent {
   id: string;
@@ -60,6 +60,8 @@ export interface IttBusTrip {
   businessClass?: number;
   premiumEconomy?: number;
   economyClass?: number;
+  /** True when the Terminal 2 transfer checks were confirmed at release. */
+  t2Verified?: boolean;
   linkedConnectionIds: string[];
   dispatchPaxSnapshot: number;
   releaseTimestamp: string; // UTC ISO
@@ -103,6 +105,7 @@ export function routeLabel(area: IttBusRouteArea | string): string {
   const v = String(area || '').trim().toUpperCase();
   if (v === 'A' || v === 'ALPHA') return 'Alpha';
   if (v === 'C' || v === 'CHARLIE') return 'Charlie';
+  if (v === 'T2') return 'Terminal 2';
   return v || '';
 }
 
@@ -114,6 +117,7 @@ export function normalizeRouteArea(value: unknown): IttBusRouteArea | '' {
   const v = typeof value === 'string' ? value.trim().toUpperCase() : '';
   if (v === 'A' || v === 'ALPHA') return 'A';
   if (v === 'C' || v === 'CHARLIE' || v === 'ECHO') return 'C';
+  if (v === 'T2') return 'T2';
   return '';
 }
 
@@ -194,7 +198,7 @@ export function cabinLabel(c: IttTripCabins | null): string {
 export function tripHaystack(t: IttBusTrip): string {
   const parts = [
     t.tripId, t.internalId, t.busNumber, t.inboundFlight, t.outboundFlight, t.destination,
-    t.gate, t.fromArea, t.toArea, t.route, t.status, t.operationalDate,
+    t.gate, t.fromArea, t.toArea, t.route, routeLabel(t.fromArea), routeLabel(t.toArea), t.status, t.operationalDate,
     t.releasedBy, t.receivedBy, t.escortedBy, t.arrivalNote, t.releaseTimestamp, t.arrivalTimestamp,
     t.handoverStatus, t.handedOverBy, ...(t.exceptions || []).flatMap((e) => [e.code, e.note]),
     t.migrationReviewStatus, String(t.passengerCount), String(t.dispatchPaxSnapshot),
@@ -204,7 +208,7 @@ export function tripHaystack(t: IttBusTrip): string {
   return parts.map((p) => String(p || '').toLowerCase()).join(' ');
 }
 
-export type IttTripFilter = 'all' | 'intransit' | 'arrived' | 'alpha' | 'charlie' | 'date' | 'route';
+export type IttTripFilter = 'all' | 'intransit' | 'arrived' | 'alpha' | 'charlie' | 't2' | 'date' | 'route';
 
 export function filterTrips(trips: IttBusTrip[], filter: IttTripFilter, query: string, dateFilter?: string, routeFilter?: string): IttBusTrip[] {
   let list = Array.isArray(trips) ? [...trips] : [];
@@ -224,6 +228,9 @@ export function filterTrips(trips: IttBusTrip[], filter: IttTripFilter, query: s
       break;
     case 'charlie':
       list = list.filter((t) => t.fromArea === 'C' || t.toArea === 'C');
+      break;
+    case 't2':
+      list = list.filter((t) => t.fromArea === 'T2' || t.toArea === 'T2');
       break;
     case 'date':
       if (dateFilter) list = list.filter((t) => t.operationalDate === dateFilter || gstDateFromIso(t.releaseTimestamp) === dateFilter);

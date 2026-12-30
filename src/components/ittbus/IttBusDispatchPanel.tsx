@@ -15,6 +15,7 @@ import {
   findIttBusFlight,
   ittFlightDestination,
   ittFlightGate,
+  isFlydubaiFlight,
   type IttFlightDirection,
 } from '../../utils/ittBusFlightLookup';
 import { IttFlightDetailCard } from './IttFlightDetailCard';
@@ -109,6 +110,34 @@ function buildFlightOptions(flights: DxbRawFlight[], direction: IttFlightDirecti
 const cabinNum = (v: string): number =>
   v.trim() !== '' && Number.isFinite(Number(v)) ? Math.min(999, Math.max(0, Math.round(Number(v)))) : 0;
 
+type T2Checks = {
+  inbound: boolean;
+  outbound: boolean;
+  terminal: boolean;
+  timing: boolean;
+  pax: boolean;
+  bus: boolean;
+  auth: boolean;
+};
+const EMPTY_T2_CHECKS: T2Checks = {
+  inbound: false,
+  outbound: false,
+  terminal: false,
+  timing: false,
+  pax: false,
+  bus: false,
+  auth: false,
+};
+const T2_CHECKS: { key: keyof T2Checks; label: string }[] = [
+  { key: 'inbound', label: 'Inbound flight verified' },
+  { key: 'outbound', label: 'Outbound FZ flight verified' },
+  { key: 'terminal', label: 'Terminal 2 confirmed' },
+  { key: 'timing', label: 'Departure timing verified' },
+  { key: 'pax', label: 'Passenger count confirmed' },
+  { key: 'bus', label: 'Bus number recorded' },
+  { key: 'auth', label: 'Release authorized' },
+];
+
 export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (toolId: string) => void } = {}) {
   const operatorId = (useActiveUserId() || '').trim();
   const liveFlights = useGlobalLiveFlights();
@@ -131,6 +160,7 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
   const [releaseMsg, setReleaseMsg] = useState('');
   const [lastReleased, setLastReleased] = useState<IttBusTrip | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [t2Checks, setT2Checks] = useState<T2Checks>(EMPTY_T2_CHECKS);
 
   // Remember the typed form until the next release.
   useEffect(() => {
@@ -171,6 +201,29 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
   const inboundOptions = useMemo(() => buildFlightOptions(liveFlights, 'A'), [liveFlights]);
   const outboundOptions = useMemo(() => buildFlightOptions(liveFlights, 'D'), [liveFlights]);
 
+  // Terminal 2 transfer guard. Flydubai only; live flight details must agree.
+  const isT2Route = fromArea === 'T2' || toArea === 'T2';
+  const t2Flight = outboundLookup.mismatch ? null : outboundLookup.flight;
+  const outboundIsFz = isFlydubaiFlight(outboundFlight);
+  const t2Terminal = String(t2Flight?.aircraftTerminal || '').trim();
+  const t2TerminalOk = t2Terminal === '' || t2Terminal === '2' || t2Terminal.toUpperCase() === 'T2';
+  const t2FlightIssue = isT2Route && (!outboundFlight.trim() || !outboundIsFz || !t2Flight || !t2TerminalOk);
+  const t2IssueText = !outboundFlight.trim()
+    ? 'Enter the outbound FZ flight.'
+    : !outboundIsFz
+      ? 'The outbound flight is not an FZ (flydubai) flight.'
+      : !t2Flight
+        ? 'The outbound flight is not in the live departures feed.'
+        : !t2TerminalOk
+          ? 'The live flight terminal is not Terminal 2.'
+          : '';
+  const t2GuardOk = isT2Route && !t2FlightIssue;
+  const t2ChecksAll = T2_CHECKS.every((c) => t2Checks[c.key]);
+
+  useEffect(() => {
+    if (!isT2Route) setT2Checks(EMPTY_T2_CHECKS);
+  }, [isT2Route]);
+
   // Pre-fill Dest and Gate from the matched outbound flight. Manual edits win;
   // a value that was auto-filled follows the flight when the flight changes.
   const autoDestRef = useRef('');
@@ -210,7 +263,8 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
 
   const handleFromAreaChange = (v: string) => {
     setFromArea(v);
-    setToArea(v === 'A' ? 'C' : 'A');
+    // Keep a different destination (including Terminal 2); change it only when it would equal From.
+    if (toArea === v) setToArea(v === 'A' ? 'C' : 'A');
   };
 
   const handleRelease = useCallback(
@@ -219,6 +273,24 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
       if (!busNumber.trim()) {
         setReleaseMsg('Bus number is required.');
         return;
+      }
+      if (fromArea === toArea) {
+        setReleaseMsg('From and To must be different areas.');
+        return;
+      }
+      if (isT2Route) {
+        if (t2FlightIssue) {
+          setReleaseMsg('FLIGHT DETAILS REQUIRE VERIFICATION');
+          return;
+        }
+        if (!t2ChecksAll) {
+          setReleaseMsg('Complete all T2 verification checks before release.');
+          return;
+        }
+        if (!inboundFlight.trim()) {
+          setReleaseMsg('Inbound flight is required for a Terminal 2 transfer.');
+          return;
+        }
       }
       if (activeForBus.length > 0 && !force) {
         setPendingActive(activeForBus[0]);
@@ -239,6 +311,7 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
         businessClass: jPax,
         premiumEconomy: wPax,
         economyClass: yPax,
+        ...(isT2Route ? { t2Verified: true } : {}),
         operationalDate: '',
         linkedConnectionIds: [],
         force,
@@ -266,7 +339,7 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
       autoDestRef.current = '';
       autoGateRef.current = '';
     },
-    [operatorId, busNumber, fromArea, toArea, inboundFlight, outboundFlight, destination, gate, totalPax, fPax, jPax, wPax, yPax, activeForBus],
+    [operatorId, busNumber, fromArea, toArea, inboundFlight, outboundFlight, destination, gate, totalPax, fPax, jPax, wPax, yPax, activeForBus, isT2Route, t2FlightIssue, t2ChecksAll],
   );
 
   const confirmForceRelease = useCallback(() => {
@@ -322,6 +395,7 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
             <select value={fromArea} onChange={(e) => handleFromAreaChange(e.target.value)} className={inputCls}>
               <option value="A">Alpha</option>
               <option value="C">Charlie</option>
+              <option value="T2">Terminal 2</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 min-w-[110px] flex-1">
@@ -329,6 +403,7 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
             <select value={toArea} onChange={(e) => setToArea(e.target.value)} className={inputCls}>
               <option value="A">Alpha</option>
               <option value="C">Charlie</option>
+              <option value="T2">Terminal 2</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 min-w-[130px] flex-1">
@@ -436,7 +511,7 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
           </label>
           <button
             onClick={() => handleRelease()}
-            disabled={releasing}
+            disabled={releasing || (isT2Route && (!t2GuardOk || !t2ChecksAll))}
             className="h-[30px] px-4 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 shrink-0"
           >
             <Play className="w-3.5 h-3.5" />
@@ -449,6 +524,58 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
           <IttFlightDetailCard kind="inbound" query={inboundFlight} lookup={inboundLookup} />
           <IttFlightDetailCard kind="outbound" query={outboundFlight} lookup={outboundLookup} />
         </div>
+
+        {isT2Route && (
+          <div className="mt-2.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wide">T2 Transfer Verification</span>
+              <span className="text-[11px] text-[var(--theme-text-secondary)]">
+                Flydubai (FZ) passengers to Terminal 2 need all seven checks.
+              </span>
+            </div>
+            {t2FlightIssue && (
+              <div className="mt-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1">
+                FLIGHT DETAILS REQUIRE VERIFICATION
+                <div className="font-normal mt-0.5">{t2IssueText}</div>
+              </div>
+            )}
+            {t2GuardOk && t2Flight && (
+              <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+                <div>
+                  <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Outbound</div>
+                  <div className="font-semibold">{formatFlightNumber(t2Flight.flightNumber)}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">STD / ETD</div>
+                  <div className="font-semibold">
+                    {gstHmFromIso(t2Flight.scheduledoffblockTime || '') || '-'} / {gstHmFromIso(t2Flight.estimatedOffBlockTime || '') || '-'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Terminal</div>
+                  <div className="font-semibold">{t2Terminal ? `T${t2Terminal}` : 'Not in feed'}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Gate</div>
+                  <div className="font-semibold">{ittFlightGate(t2Flight) || '-'}</div>
+                </div>
+              </div>
+            )}
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {T2_CHECKS.map((c) => (
+                <label key={c.key} className="inline-flex items-center gap-2 text-[11px] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={t2Checks[c.key]}
+                    onChange={(e) => setT2Checks((prev) => ({ ...prev, [c.key]: e.target.checked }))}
+                    className="accent-blue-600 w-3.5 h-3.5"
+                  />
+                  {c.label}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
 
         {(pendingActive || releaseMsg) && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">

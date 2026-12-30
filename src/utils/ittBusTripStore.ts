@@ -116,6 +116,8 @@ export interface ReleaseTripInput {
   businessClass?: number;
   premiumEconomy?: number;
   economyClass?: number;
+  /** True only when the operator confirmed the Terminal 2 transfer checks. */
+  t2Verified?: boolean;
   operationalDate?: string;
   linkedConnectionIds?: string[];
   force?: boolean;

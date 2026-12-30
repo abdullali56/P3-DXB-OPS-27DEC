@@ -51,8 +51,8 @@ export interface IttBusMetrics {
   rushConnections: number | null;
   /** null until a maximum transfer duration is configured. */
   delayedTransfers: number | null;
-  /** null until Terminal 2 transfers are enabled. */
-  t2TransfersToday: number | null;
+  /** Today's Terminal 2 transfers (either side is T2). */
+  t2TransfersToday: number;
   /** null: no passenger-assignment data source yet. */
   pendingTransfers: number | null;
 }
@@ -72,6 +72,7 @@ export function computeIttBusMetrics(
   const releasedToday = todayTrips;
   const arrivedToday = todayTrips.filter((t) => t.status === 'Arrived');
   const confirmed = arrivedToday.filter((t) => t.handoverStatus === 'Confirmed');
+  const t2Today = todayTrips.filter((t) => t.fromArea === 'T2' || t.toArea === 'T2');
   const rushLimitsSet =
     typeof thresholds?.rushWarningMinutes === 'number' && typeof thresholds?.rushCriticalMinutes === 'number';
 
@@ -83,7 +84,7 @@ export function computeIttBusMetrics(
     totalPassengersToday: todayTrips.reduce((sum, t) => sum + (Number.isFinite(Number(t.passengerCount)) ? Number(t.passengerCount) : 0), 0),
     rushConnections: rushLimitsSet && typeof rushCount === 'number' && Number.isFinite(rushCount) ? rushCount : null,
     delayedTransfers: null,
-    t2TransfersToday: null,
+    t2TransfersToday: t2Today.length,
     pendingTransfers: null,
   };
 }

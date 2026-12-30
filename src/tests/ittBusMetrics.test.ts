@@ -29,7 +29,7 @@ check('empty: completed 0', empty.completedTransfersToday === 0);
 check('empty: total pax 0', empty.totalPassengersToday === 0);
 check('empty: rush null', empty.rushConnections === null);
 check('empty: delayed null', empty.delayedTransfers === null);
-check('empty: t2 null', empty.t2TransfersToday === null);
+check('empty: t2 0', empty.t2TransfersToday === 0);
 check('empty: pending null', empty.pendingTransfers === null);
 
 const inTransit = { ...base, tripId: 'ITT-001', passengerCount: 8 };
@@ -56,6 +56,11 @@ const cancelled: IttBusTrip = { ...inTransit, tripId: 'ITT-004', status: 'Cancel
 const mc = computeIttBusMetrics([cancelled], NOW, DEFAULT_ITT_BUS_THRESHOLDS);
 check('cancelled excluded from active', mc.activeBuses === 0);
 check('cancelled excluded from total pax', mc.totalPassengersToday === 0);
+const t2Trip: IttBusTrip = { ...inTransit, tripId: 'ITT-030', fromArea: 'C', toArea: 'T2' };
+const mt2 = computeIttBusMetrics([t2Trip], NOW, DEFAULT_ITT_BUS_THRESHOLDS);
+check('t2 transfer counted today', mt2.t2TransfersToday === 1, String(mt2.t2TransfersToday));
+const t2Cancelled: IttBusTrip = { ...t2Trip, tripId: 'ITT-031', status: 'Cancelled' };
+check('cancelled t2 not counted', computeIttBusMetrics([t2Cancelled], NOW, DEFAULT_ITT_BUS_THRESHOLDS).t2TransfersToday === 0);
 
 const NO_LIMITS = { rushWarningMinutes: null, rushCriticalMinutes: null };
 const LIMITS = { rushWarningMinutes: 60, rushCriticalMinutes: 30 };
