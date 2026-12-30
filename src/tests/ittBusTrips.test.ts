@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso, tripCabinBreakdown, cabinTotal, cabinLabel, routeLabel, normalizeRouteArea } from '../utils/ittBusTrips';
+import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso, tripCabinBreakdown, cabinTotal, cabinLabel, routeLabel, normalizeRouteArea, isSupervisorRole } from '../utils/ittBusTrips';
 import { isFlydubaiFlight } from '../utils/ittBusFlightLookup';
 import type { IttBusTrip } from '../utils/ittBusTrips';
 
@@ -86,6 +86,22 @@ check('FZ 102 is flydubai', isFlydubaiFlight('FZ 102') === true);
 check('fz102 is flydubai', isFlydubaiFlight('fz102') === true);
 check('EK 583 is not flydubai', isFlydubaiFlight('EK 583') === false);
 check('FZ without number is not flydubai', isFlydubaiFlight('FZ') === false);
+
+// direction filters
+const cToA: IttBusTrip = { ...t, tripId: 'ITT-021', fromArea: 'C', toArea: 'A', route: 'Charlie -> Alpha' };
+const aToT2: IttBusTrip = { ...t, tripId: 'ITT-022', fromArea: 'A', toArea: 'T2', route: 'Alpha -> T2' };
+const dirSet = [t, cToA, aToT2];
+const ac = filterTrips(dirSet, 'alpha-to-charlie', '');
+check('alpha-to-charlie returns only A->C', ac.length === 1 && ac[0].tripId === 'ITT-007', ac.map((x) => x.tripId).join(','));
+const ca = filterTrips(dirSet, 'charlie-to-alpha', '');
+check('charlie-to-alpha returns only C->A', ca.length === 1 && ca[0].tripId === 'ITT-021', ca.map((x) => x.tripId).join(','));
+
+// supervisor role rule (mirror of server)
+check('isSupervisorRole Operations Controller false', isSupervisorRole('Operations Controller') === false);
+check('isSupervisorRole Supervisor true', isSupervisorRole('Supervisor') === true);
+check('isSupervisorRole Manager true', isSupervisorRole('Manager') === true);
+check('isSupervisorRole Agent false', isSupervisorRole('Agent') === false);
+check('isSupervisorRole empty false', isSupervisorRole('') === false);
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

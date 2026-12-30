@@ -208,7 +208,17 @@ export function tripHaystack(t: IttBusTrip): string {
   return parts.map((p) => String(p || '').toLowerCase()).join(' ');
 }
 
-export type IttTripFilter = 'all' | 'intransit' | 'arrived' | 'alpha' | 'charlie' | 't2' | 'date' | 'route';
+export type IttTripFilter =
+  | 'all'
+  | 'intransit'
+  | 'arrived'
+  | 'alpha'
+  | 'charlie'
+  | 't2'
+  | 'alpha-to-charlie'
+  | 'charlie-to-alpha'
+  | 'date'
+  | 'route';
 
 export function filterTrips(trips: IttBusTrip[], filter: IttTripFilter, query: string, dateFilter?: string, routeFilter?: string): IttBusTrip[] {
   let list = Array.isArray(trips) ? [...trips] : [];
@@ -232,6 +242,12 @@ export function filterTrips(trips: IttBusTrip[], filter: IttTripFilter, query: s
     case 't2':
       list = list.filter((t) => t.fromArea === 'T2' || t.toArea === 'T2');
       break;
+    case 'alpha-to-charlie':
+      list = list.filter((t) => t.fromArea === 'A' && t.toArea === 'C');
+      break;
+    case 'charlie-to-alpha':
+      list = list.filter((t) => t.fromArea === 'C' && t.toArea === 'A');
+      break;
     case 'date':
       if (dateFilter) list = list.filter((t) => t.operationalDate === dateFilter || gstDateFromIso(t.releaseTimestamp) === dateFilter);
       break;
@@ -249,6 +265,15 @@ export function filterTrips(trips: IttBusTrip[], filter: IttTripFilter, query: s
     return (b.recordVersion || 0) - (a.recordVersion || 0);
   });
   return list;
+}
+
+/**
+ * Client mirror of the server supervisor rule. Used for wording only, never for
+ * access. A supervisor has a role that contains "supervisor" or "manager".
+ */
+export function isSupervisorRole(role?: string): boolean {
+  const r = String(role || '').toLowerCase();
+  return r.includes('supervisor') || r.includes('manager');
 }
 
 export function activeTripsForBus(trips: IttBusTrip[], busNumber: string): IttBusTrip[] {
