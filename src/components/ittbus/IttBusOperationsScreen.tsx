@@ -1,23 +1,34 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * ITT Bus Operations — Live Board window. Shows the live movement board, the
+ * selected trip, and the Confirm Arrival dialog. Dispatch and Movement History
+ * live in their own windows and share the same trip store.
  */
 import React, { useState, useMemo, useCallback } from 'react';
-import { Bus, Search, RotateCcw, Play, Clock, History } from 'lucide-react';
+import { Bus, Search, Clock } from 'lucide-react';
 import { useActiveUserId } from '../../utils/userPreferencesStore';
-import { useIttBusTrips, releaseTrip, arriveTrip } from '../../utils/ittBusTripStore';
-import { getGlobalLiveFlights } from '../../utils/liveFlightsStore';
-import type { DxbRawFlight } from '../../types/flight';
+import { useIttBusTrips, arriveTrip, IttBusTripStore } from '../../utils/ittBusTripStore';
+import { useGlobalLiveFlights } from '../../utils/liveFlightsStore';
 import {
-  activeTripsForBus,
+  findIttBusFlight,
+  tripFlightsLabel,
+} from '../../utils/ittBusFlightLookup';
+import { IttFlightDetailCard } from './IttFlightDetailCard';
+import {
   filterTrips,
   gstHmFromIso,
   journeyDurationMinutes,
   formatDuration,
   routeLabel,
+  tripCabinBreakdown,
+  cabinLabel,
   IttTripFilter,
 } from '../../utils/ittBusTrips';
 import type { IttBusTrip } from '../../utils/ittBusTrips';
+import { buildIttBusTeamsUpdate, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
+import { ITT_BUS_DISPATCH_TOOL_ID, ITT_BUS_HISTORY_TOOL_ID } from '../floating/ToolRegistry';
 
 const genKey = () => `rk-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
@@ -32,6 +43,28 @@ const BOARD_FILTERS: { id: IttTripFilter; label: string }[] = [
 const inputCls =
   'w-full border border-[var(--theme-border)] rounded-md px-2 py-1.5 text-xs bg-[var(--theme-bg)] text-[var(--theme-text)] focus:outline-none focus:border-blue-500';
 
+// Arrival defaults. The operator can change them in the Confirm Arrival dialog;
+// the last used values are remembered in this browser.
+const ARRIVAL_DEFAULTS_KEY = 'itt_bus_arrival_defaults_v1';
+const DEFAULT_ARRIVAL_ESCORT = 'KHAN';
+const DEFAULT_ARRIVAL_NOTE = 'PAX RUSH TO GATE BY KHAN';
+
+function loadArrivalDefaults(): { escortedBy: string; arrivalNote: string } {
+  try {
+    const raw = localStorage.getItem(ARRIVAL_DEFAULTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        escortedBy: typeof parsed?.escortedBy === 'string' ? parsed.escortedBy : DEFAULT_ARRIVAL_ESCORT,
+        arrivalNote: typeof parsed?.arrivalNote === 'string' ? parsed.arrivalNote : DEFAULT_ARRIVAL_NOTE,
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { escortedBy: DEFAULT_ARRIVAL_ESCORT, arrivalNote: DEFAULT_ARRIVAL_NOTE };
+}
+
 function StatusChip({ status }: { status: IttBusTrip['status'] }) {
   const cls =
     status === 'Arrived'
@@ -44,22 +77,10 @@ function StatusChip({ status }: { status: IttBusTrip['status'] }) {
   );
 }
 
-export default function IttBusOperationsScreen() {
+export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (toolId: string) => void } = {}) {
   const operatorId = (useActiveUserId() || '').trim();
   const trips = useIttBusTrips();
-
-  // Dispatch form
-  const [busNumber, setBusNumber] = useState('');
-  const [fromArea, setFromArea] = useState('A');
-  const [toArea, setToArea] = useState('C');
-  const [inboundFlight, setInboundFlight] = useState('');
-  const [outboundFlight, setOutboundFlight] = useState('');
-  const [destination, setDestination] = useState('');
-  const [gate, setGate] = useState('');
-  const [passengerCount, setPassengerCount] = useState('');
-  const [pendingActive, setPendingActive] = useState<IttBusTrip | null>(null);
-  const [releasing, setReleasing] = useState(false);
-  const [releaseMsg, setReleaseMsg] = useState('');
+  const liveFlights = useGlobalLiveFlights();
 
   // Search & selection
   const [search, setSearch] = useState('');
@@ -67,13 +88,18 @@ export default function IttBusOperationsScreen() {
   const [shiftFilter, setShiftFilter] = useState<'current' | 'morning' | 'night' | 'all'>('current');
   const [searchAll, setSearchAll] = useState(true);
   const [selectedTripId, setSelectedTripId] = useState<string>('');
-  const [historyLimit, setHistoryLimit] = useState(50);
 
   // Arrival dialog
   const [arriveTarget, setArriveTarget] = useState<IttBusTrip | null>(null);
   const [arriving, setArriving] = useState(false);
+  const [arriveEscort, setArriveEscort] = useState(DEFAULT_ARRIVAL_ESCORT);
+  const [arriveNote, setArriveNote] = useState(DEFAULT_ARRIVAL_NOTE);
+  const [arriveError, setArriveError] = useState('');
+  const [arriveMsg, setArriveMsg] = useState('');
 
-  const activeForBus = useMemo(() => activeTripsForBus(trips, busNumber), [trips, busNumber]);
+  // Copy Teams update feedback for the selected trip
+  const [copiedTripId, setCopiedTripId] = useState('');
+  const [copyFailedTripId, setCopyFailedTripId] = useState('');
 
   const gstHour = (d: Date) => (d.getUTCHours() + 4) % 24;
   const currentShift: 'morning' | 'night' = useMemo(() => {
@@ -82,38 +108,6 @@ export default function IttBusOperationsScreen() {
   }, []);
 
   const effectiveShift = shiftFilter === 'current' ? currentShift : shiftFilter;
-
-  const findFlight = useCallback((flightNo: string): DxbRawFlight | null => {
-    const clean = flightNo.trim().toUpperCase().replace(/\s+/g, '');
-    if (!clean) return null;
-    const flights = getGlobalLiveFlights();
-    return (
-      flights.find((f) => (f.flightNumber || '').trim().toUpperCase().replace(/\s+/g, '') === clean) || null
-    );
-  }, []);
-
-  const autoFillFromFlight = useCallback(
-    (flightNo: string, which: 'inbound' | 'outbound') => {
-      const f = findFlight(flightNo);
-      if (!f) return;
-      if (which === 'outbound') {
-        if (!destination) {
-          const dest = f.destinationName || f.destination_iata || '';
-          if (dest) setDestination(dest);
-        }
-        if (!gate) {
-          const g = f.gateNumber || '';
-          if (g) setGate(g);
-        }
-      }
-    },
-    [findFlight, destination, gate],
-  );
-
-  const handleFromAreaChange = (v: string) => {
-    setFromArea(v);
-    setToArea(v === 'A' ? 'C' : 'A');
-  };
 
   const filtered = useMemo(() => filterTrips(trips, filter, search), [trips, filter, search]);
 
@@ -142,66 +136,70 @@ export default function IttBusOperationsScreen() {
     [trips, selectedTripId, boardTrips, historyTrips],
   );
 
-  const handleRelease = useCallback(
-    async (force = false) => {
-      setReleaseMsg('');
-      if (!busNumber.trim()) {
-        setReleaseMsg('Bus number is required.');
-        return;
-      }
-      if (activeForBus.length > 0 && !force) {
-        setPendingActive(activeForBus[0]);
-        return;
-      }
-      setPendingActive(null);
-      setReleasing(true);
-      const res = await releaseTrip(operatorId, {
-        busNumber: busNumber.trim(),
-        fromArea,
-        toArea,
-        inboundFlight: inboundFlight.trim(),
-        outboundFlight: outboundFlight.trim(),
-        destination: destination.trim(),
-        gate: gate.trim(),
-        passengerCount: passengerCount ? Number(passengerCount) : 0,
-        operationalDate: '',
-        linkedConnectionIds: [],
-        force,
-        idempotencyKey: genKey(),
-      });
-      setReleasing(false);
-      if (res.busActive) {
-        setPendingActive(res.activeTrip || null);
-        setReleaseMsg('Bus already has an active movement.');
-        return;
-      }
-      if (!res.ok) {
-        setReleaseMsg(res.error || 'Release failed.');
-        return;
-      }
-      setReleaseMsg(`Released ${res.trip?.tripId || ''}.`);
-      setBusNumber('');
-      setInboundFlight('');
-      setOutboundFlight('');
-      setDestination('');
-      setGate('');
-      setPassengerCount('');
-    },
-    [operatorId, busNumber, fromArea, toArea, inboundFlight, outboundFlight, destination, gate, passengerCount, activeForBus],
+  const selectedCabins = selectedTrip ? tripCabinBreakdown(selectedTrip) : null;
+  const arriveCabins = arriveTarget ? tripCabinBreakdown(arriveTarget) : null;
+
+  const selectedInboundLookup = useMemo(
+    () => findIttBusFlight(liveFlights, selectedTrip?.inboundFlight || '', 'A'),
+    [liveFlights, selectedTrip?.inboundFlight],
+  );
+  const selectedOutboundLookup = useMemo(
+    () => findIttBusFlight(liveFlights, selectedTrip?.outboundFlight || '', 'D'),
+    [liveFlights, selectedTrip?.outboundFlight],
   );
 
-  const confirmForceRelease = useCallback(() => {
-    setPendingActive(null);
-    handleRelease(true);
-  }, [handleRelease]);
+  const openArriveDialog = useCallback((trip: IttBusTrip) => {
+    const defaults = loadArrivalDefaults();
+    setArriveTarget(trip);
+    setArriveEscort(defaults.escortedBy);
+    setArriveNote(defaults.arrivalNote);
+    setArriveError('');
+    setArriveMsg('');
+  }, []);
 
   const confirmArrive = useCallback(async () => {
-    if (!arriveTarget) return;
+    if (!arriveTarget || arriving) return;
     setArriving(true);
-    await arriveTrip(operatorId, arriveTarget.tripId, genKey(), arriveTarget.recordVersion);
+    setArriveError('');
+    const escortedBy = arriveEscort.trim();
+    const arrivalNote = arriveNote.trim();
+    const res = await arriveTrip(operatorId, arriveTarget.tripId, genKey(), arriveTarget.recordVersion, {
+      escortedBy,
+      arrivalNote,
+    });
     setArriving(false);
+    if (!res.ok) {
+      if (res.alreadyArrived) {
+        await IttBusTripStore.refreshFromServer();
+        setArriveTarget(null);
+        setArriveMsg(`${arriveTarget.tripId} is already marked Arrived.`);
+        return;
+      }
+      if (res.conflict) {
+        // Another operator changed the trip. Use the fresh record for the retry.
+        const fresh = IttBusTripStore.getSnapshot().find((t) => t.tripId === arriveTarget.tripId);
+        if (fresh) setArriveTarget(fresh);
+      }
+      setArriveError(res.error || 'Could not mark this trip as arrived. Try again.');
+      return;
+    }
+    try {
+      localStorage.setItem(ARRIVAL_DEFAULTS_KEY, JSON.stringify({ escortedBy, arrivalNote }));
+    } catch {
+      // ignore storage errors
+    }
     setArriveTarget(null);
-  }, [operatorId, arriveTarget]);
+    setArriveMsg(
+      `${arriveTarget.tripId} marked Arrived${escortedBy ? ` · Escorted by ${escortedBy}` : ''}.`,
+    );
+  }, [operatorId, arriveTarget, arriveEscort, arriveNote, arriving]);
+
+  const handleCopySelected = useCallback(async (trip: IttBusTrip) => {
+    const ok = await copyIttBusTeamsText(buildIttBusTeamsUpdate(trip));
+    setCopiedTripId(ok ? trip.tripId : '');
+    setCopyFailedTripId(ok ? '' : trip.tripId);
+    if (ok) window.setTimeout(() => setCopiedTripId((cur) => (cur === trip.tripId ? '' : cur)), 2000);
+  }, []);
 
   const resetSearch = useCallback(() => {
     setSearch('');
@@ -220,93 +218,45 @@ export default function IttBusOperationsScreen() {
       data-design-path="src/components/ittbus/IttBusOperationsScreen.tsx"
       className="itt-ops bg-[var(--theme-bg)] text-[var(--theme-text)] h-full overflow-y-auto p-2 flex flex-col gap-2 text-xs"
     >
-      {/* ============ DISPATCH ============ */}
-      <section className="shrink-0 border border-[var(--theme-border)] rounded-lg bg-[var(--theme-card)] px-3 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold tracking-wide">
-            <Bus className="w-4 h-4 text-blue-600" />
-            ITT BUS OPERATIONS — DISPATCH
-          </h2>
-          <p className="text-[11px] text-[var(--theme-text-secondary)]">
-            Every release generates a unique Trip ID; reusing a bus number never overwrites previous trips.
-          </p>
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-bg)] text-[var(--theme-text)] whitespace-nowrap">
-            Shift: {currentShift === 'morning' ? 'Morning' : 'Night'} (GST)
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 min-w-[120px] flex-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">Bus Number</span>
-            <input value={busNumber} onChange={(e) => setBusNumber(e.target.value)} className={inputCls} />
-          </label>
-          <label className="flex flex-col gap-1 min-w-[110px] flex-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">From</span>
-            <select value={fromArea} onChange={(e) => handleFromAreaChange(e.target.value)} className={inputCls}>
-              <option value="A">Alpha</option>
-              <option value="C">Charlie</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 min-w-[110px] flex-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">To</span>
-            <select value={toArea} onChange={(e) => setToArea(e.target.value)} className={inputCls}>
-              <option value="A">Alpha</option>
-              <option value="C">Charlie</option>
-            </select>
-          </label>
-          <div className="flex flex-col gap-1 min-w-[180px] flex-[1.4]">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">Flight (I/B · O/B)</span>
-            <div className="flex gap-1">
-              <input value={inboundFlight} onChange={(e) => setInboundFlight(e.target.value)} onBlur={(e) => autoFillFromFlight(e.target.value, 'inbound')} placeholder="Inbound" className={inputCls} />
-              <input value={outboundFlight} onChange={(e) => setOutboundFlight(e.target.value)} onBlur={(e) => autoFillFromFlight(e.target.value, 'outbound')} placeholder="Outbound" className={inputCls} />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1 min-w-[170px] flex-[1.3]">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">Dest / Gate</span>
-            <div className="flex gap-1">
-              <input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Dest" className={inputCls} />
-              <input value={gate} onChange={(e) => setGate(e.target.value)} placeholder="Gate" className={inputCls} />
-            </div>
-          </div>
-          <label className="flex flex-col gap-1 min-w-[90px] flex-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">PAX Count</span>
-            <input type="number" value={passengerCount} onChange={(e) => setPassengerCount(e.target.value)} className={inputCls} />
-          </label>
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-1.5 text-sm font-bold tracking-wide">
+          <Bus className="w-4 h-4 text-blue-600" />
+          ITT BUS OPERATIONS — LIVE BOARD
+        </h2>
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => handleRelease()}
-            disabled={releasing}
-            className="h-[30px] px-4 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+            type="button"
+            onClick={() => onOpenTool?.(ITT_BUS_DISPATCH_TOOL_ID)}
+            className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
           >
-            <Play className="w-3.5 h-3.5" />
-            Release Bus
+            Open Dispatch
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenTool?.(ITT_BUS_HISTORY_TOOL_ID)}
+            className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
+          >
+            Open History
           </button>
         </div>
-
-        {(pendingActive || releaseMsg) && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-            {pendingActive && (
-              <div className="flex-1 min-w-[240px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1">
-                Bus {pendingActive.busNumber} already has an active movement. Trip {pendingActive.tripId}, route{' '}
-                {pendingActive.route}, released {gstHmFromIso(pendingActive.releaseTimestamp)}.
-                <button onClick={confirmForceRelease} className="ml-2 underline font-semibold">Confirm override release</button>
-                <button onClick={() => setPendingActive(null)} className="ml-2 underline">Cancel</button>
-              </div>
-            )}
-            {releaseMsg && <span className="text-[var(--theme-text-secondary)]">{releaseMsg}</span>}
-          </div>
-        )}
-      </section>
+      </div>
 
       {/* ============ SEARCH + LIVE BOARD + SELECTED TRIP ============ */}
       <section className="shrink-0 grid grid-cols-1 xl:grid-cols-[minmax(0,2.1fr)_minmax(280px,1fr)] gap-2">
         {/* Live movement board */}
         <div className="border border-[var(--theme-border)] rounded-lg bg-[var(--theme-card)] p-2.5 min-w-0">
+          {arriveMsg && (
+            <div className="mb-2 text-[11px] font-semibold text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 rounded-md px-2 py-1 animate-in fade-in duration-150">
+              {arriveMsg}
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--theme-text-secondary)]" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                aria-label="Search trips"
                 placeholder="Search bus number, Trip ID, flight, destination, gate, or staff..."
                 className="w-full border border-[var(--theme-border)] rounded-md pl-8 pr-2 py-1.5 text-xs bg-[var(--theme-bg)] text-[var(--theme-text)] focus:outline-none focus:border-blue-500"
               />
@@ -342,6 +292,7 @@ export default function IttBusOperationsScreen() {
             <select
               value={shiftFilter}
               onChange={(e) => setShiftFilter(e.target.value as 'current' | 'morning' | 'night' | 'all')}
+              aria-label="Filter by shift"
               className="px-2 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium bg-[var(--theme-bg)] text-[var(--theme-text)]"
               title="Filter by shift"
             >
@@ -354,13 +305,14 @@ export default function IttBusOperationsScreen() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-xs">
+            <table className="w-full min-w-[780px] border-collapse text-xs">
               <thead>
                 <tr className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)] border-y border-[var(--theme-border)] bg-[var(--theme-bg)]">
                   <th className="px-2 py-1.5 text-left font-semibold">Trip ID</th>
                   <th className="px-2 py-1.5 text-left font-semibold">Bus</th>
                   <th className="px-2 py-1.5 text-left font-semibold">Route</th>
                   <th className="px-2 py-1.5 text-left font-semibold">Flights &amp; Gate</th>
+                  <th className="px-2 py-1.5 text-left font-semibold">PAX</th>
                   <th className="px-2 py-1.5 text-left font-semibold">Released</th>
                   <th className="px-2 py-1.5 text-left font-semibold">Status</th>
                   <th className="px-2 py-1.5 text-left font-semibold">Action</th>
@@ -369,6 +321,7 @@ export default function IttBusOperationsScreen() {
               <tbody>
                 {boardTrips.map((t) => {
                   const isSelected = selectedTrip?.tripId === t.tripId;
+                  const cabins = tripCabinBreakdown(t);
                   return (
                     <tr
                       key={t.tripId}
@@ -382,8 +335,12 @@ export default function IttBusOperationsScreen() {
                       <td className="px-2 py-1.5 whitespace-nowrap">
                         {routeLabel(t.fromArea)} → {routeLabel(t.toArea)}
                       </td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">{tripFlightsLabel(t)}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">
-                        {t.inboundFlight}/{t.outboundFlight} · {t.destination} ({t.gate})
+                        <div className="font-semibold">{t.passengerCount}</div>
+                        {cabins && (
+                          <div className="text-[10px] text-[var(--theme-text-secondary)]">{cabinLabel(cabins)}</div>
+                        )}
                       </td>
                       <td className="px-2 py-1.5 whitespace-nowrap">{gstHmFromIso(t.releaseTimestamp)}</td>
                       <td className="px-2 py-1.5"><StatusChip status={t.status} /></td>
@@ -392,7 +349,8 @@ export default function IttBusOperationsScreen() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setArriveTarget(t);
+                              setSelectedTripId(t.tripId);
+                              openArriveDialog(t);
                             }}
                             className="px-2.5 py-1 rounded-md bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-semibold whitespace-nowrap"
                           >
@@ -415,7 +373,10 @@ export default function IttBusOperationsScreen() {
                 })}
                 {boardTrips.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-2 py-4 text-center text-[var(--theme-text-secondary)]">No matching trips</td>
+                    <td colSpan={8} className="px-2 py-4 text-center text-[var(--theme-text-secondary)]">
+                      <div>No matching trips</div>
+                      <div className="mt-1 text-[11px]">Try “All shifts” or Reset Search.</div>
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -438,11 +399,11 @@ export default function IttBusOperationsScreen() {
               <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
                 <div>
                   <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Inbound / Outbound</div>
-                  <div className="font-semibold">{selectedTrip.inboundFlight || '-'} / {selectedTrip.outboundFlight || '-'}</div>
+                  <div className="font-semibold">{selectedTrip.inboundFlight || '—'} / {selectedTrip.outboundFlight || '—'}</div>
                 </div>
                 <div>
                   <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Dest / Gate</div>
-                  <div className="font-semibold">{selectedTrip.destination || '-'} · {selectedTrip.gate || '-'}</div>
+                  <div className="font-semibold">{selectedTrip.destination || '—'} · Gate {selectedTrip.gate || '—'}</div>
                 </div>
                 <div>
                   <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Released</div>
@@ -458,20 +419,80 @@ export default function IttBusOperationsScreen() {
                 </div>
                 <div>
                   <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Passengers</div>
-                  <div className="font-semibold">{selectedTrip.passengerCount} Pax</div>
+                  <div className="font-semibold">
+                    {selectedTrip.passengerCount} Pax{selectedCabins ? ` · ${cabinLabel(selectedCabins)}` : ''}
+                  </div>
                 </div>
                 <div>
                   <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Released By</div>
                   <div className="font-semibold">{selectedTrip.releasedBy || '-'}</div>
                 </div>
+                {selectedTrip.status === 'Arrived' && (
+                  <>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Received By</div>
+                      <div className="font-semibold">{selectedTrip.receivedBy || '-'}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Escorted By</div>
+                      <div className="font-semibold">{selectedTrip.escortedBy || '-'}</div>
+                    </div>
+                    <div className="col-span-2">
+                      <div className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)]">Note</div>
+                      <div className="font-semibold break-words">{selectedTrip.arrivalNote || '-'}</div>
+                    </div>
+                  </>
+                )}
               </div>
               {selectedTrip.status === 'In Transit' && (
                 <button
-                  onClick={() => setArriveTarget(selectedTrip)}
+                  onClick={() => openArriveDialog(selectedTrip)}
                   className="mt-3 w-full py-2 rounded-md bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold"
                 >
                   Confirm Arrival for Selected Trip
                 </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleCopySelected(selectedTrip)}
+                className="mt-2 w-full py-1.5 rounded-md border border-[var(--theme-border)] text-[11px] font-semibold hover:bg-[var(--theme-hover)]"
+              >
+                Copy Teams Update
+              </button>
+              {copiedTripId === selectedTrip.tripId && (
+                <div className="mt-1 text-[11px] font-semibold text-emerald-700">Copied</div>
+              )}
+              {copyFailedTripId === selectedTrip.tripId && (
+                <>
+                  <div className="mt-1 text-[11px] font-semibold text-rose-700">Copy failed - select and copy manually</div>
+                  <textarea
+                    readOnly
+                    aria-label="Teams update text"
+                    rows={8}
+                    value={buildIttBusTeamsUpdate(selectedTrip)}
+                    className="mt-1.5 w-full border border-[var(--theme-border)] rounded-md p-2 text-[11px] bg-[var(--theme-bg)] text-[var(--theme-text)] font-mono"
+                  />
+                </>
+              )}
+              {(selectedTrip.inboundFlight || selectedTrip.outboundFlight) && (
+                <div className="mt-2.5 grid grid-cols-1 gap-2">
+                  {selectedTrip.inboundFlight && (
+                    <IttFlightDetailCard
+                      kind="inbound"
+                      query={selectedTrip.inboundFlight}
+                      lookup={selectedInboundLookup}
+                      compact
+                    />
+                  )}
+                  {selectedTrip.outboundFlight && (
+                    <IttFlightDetailCard
+                      kind="outbound"
+                      query={selectedTrip.outboundFlight}
+                      lookup={selectedOutboundLookup}
+                      compact
+                    />
+                  )}
+                </div>
               )}
             </>
           ) : (
@@ -482,70 +503,6 @@ export default function IttBusOperationsScreen() {
         </div>
       </section>
 
-      {/* ============ MOVEMENT HISTORY ============ */}
-      <section className="shrink-0 border border-[var(--theme-border)] rounded-lg bg-[var(--theme-card)] p-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide">
-            <History className="w-3.5 h-3.5 text-[var(--theme-text-secondary)]" />
-            Movement History (Completed Trips)
-          </h3>
-          <p className="text-[11px] text-[var(--theme-text-secondary)]">
-            All completed trips remain permanently saved &amp; searchable
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-xs">
-            <thead>
-              <tr className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)] border-y border-[var(--theme-border)] bg-[var(--theme-bg)]">
-                <th className="px-2 py-1.5 text-left font-semibold">Trip ID</th>
-                <th className="px-2 py-1.5 text-left font-semibold">Bus</th>
-                <th className="px-2 py-1.5 text-left font-semibold">Route</th>
-                <th className="px-2 py-1.5 text-left font-semibold">Release Time</th>
-                <th className="px-2 py-1.5 text-left font-semibold">Arrival Time</th>
-                <th className="px-2 py-1.5 text-left font-semibold">Duration</th>
-                <th className="px-2 py-1.5 text-left font-semibold">Responsible Staff</th>
-              </tr>
-            </thead>
-            <tbody>
-              {historyTrips.slice(0, historyLimit).map((t) => (
-                <tr
-                  key={t.tripId}
-                  onClick={() => setSelectedTripId(t.tripId)}
-                  className={`border-b border-[var(--theme-border)]/60 cursor-pointer ${
-                    selectedTrip?.tripId === t.tripId ? 'bg-blue-500/10' : 'hover:bg-[var(--theme-hover)]'
-                  }`}
-                >
-                  <td className="px-2 py-1.5 font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap">{t.tripId}</td>
-                  <td className="px-2 py-1.5">{t.busNumber}</td>
-                  <td className="px-2 py-1.5 whitespace-nowrap">
-                    {routeLabel(t.fromArea)} → {routeLabel(t.toArea)}
-                  </td>
-                  <td className="px-2 py-1.5 whitespace-nowrap">{gstHmFromIso(t.releaseTimestamp)}</td>
-                  <td className="px-2 py-1.5 whitespace-nowrap">{t.arrivalTimestamp ? gstHmFromIso(t.arrivalTimestamp) : '-'}</td>
-                  <td className="px-2 py-1.5 whitespace-nowrap">
-                    {formatDuration(journeyDurationMinutes(t.releaseTimestamp, t.arrivalTimestamp))}
-                  </td>
-                  <td className="px-2 py-1.5 whitespace-nowrap">{t.receivedBy || t.releasedBy || '-'}</td>
-                </tr>
-              ))}
-              {historyTrips.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-2 py-4 text-center text-[var(--theme-text-secondary)]">No completed trips</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {historyTrips.length > historyLimit && (
-          <button
-            onClick={() => setHistoryLimit((l) => l + 50)}
-            className="mt-2 px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] hover:bg-[var(--theme-hover)]"
-          >
-            Load more
-          </button>
-        )}
-      </section>
-
       {/* ============ ARRIVAL CONFIRMATION DIALOG ============ */}
       {arriveTarget && (
         <div
@@ -553,7 +510,7 @@ export default function IttBusOperationsScreen() {
           onClick={() => setArriveTarget(null)}
         >
           <div
-            className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-lg p-4 w-full max-w-[400px] text-xs"
+            className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-lg p-4 w-full max-w-[440px] text-xs animate-in fade-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
             <h4 className="flex items-center gap-1.5 font-bold text-sm mb-2">
@@ -563,18 +520,49 @@ export default function IttBusOperationsScreen() {
             <div className="space-y-1">
               <div>Trip ID: {arriveTarget.tripId}</div>
               <div>Bus Number: {arriveTarget.busNumber}</div>
+              <div>Flights: {tripFlightsLabel(arriveTarget)}</div>
+              <div>
+                Passengers: {arriveTarget.passengerCount} Pax{arriveCabins ? ` (${cabinLabel(arriveCabins)})` : ''}
+              </div>
               <div>Route: {routeLabel(arriveTarget.fromArea)} → {routeLabel(arriveTarget.toArea)}</div>
               <div>Released: {gstHmFromIso(arriveTarget.releaseTimestamp)}</div>
               <div>Receiving area: {routeLabel(arriveTarget.toArea)}</div>
               <div>Current elapsed: {formatDuration(journeyDurationMinutes(arriveTarget.releaseTimestamp, new Date().toISOString()))}</div>
             </div>
+            <div className="mt-3 grid grid-cols-1 gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">Escorted by</span>
+                <input
+                  value={arriveEscort}
+                  onChange={(e) => setArriveEscort(e.target.value)}
+                  maxLength={60}
+                  placeholder="e.g. KHAN"
+                  className={inputCls}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">Note</span>
+                <input
+                  value={arriveNote}
+                  onChange={(e) => setArriveNote(e.target.value)}
+                  maxLength={300}
+                  placeholder="e.g. PAX RUSH TO GATE BY KHAN"
+                  className={inputCls}
+                />
+              </label>
+            </div>
+            {arriveError && (
+              <div className="mt-2 text-[11px] font-medium text-rose-700 bg-rose-500/10 border border-rose-500/30 rounded-md px-2 py-1">
+                {arriveError}
+              </div>
+            )}
             <div className="mt-3 flex gap-2">
               <button
                 onClick={confirmArrive}
                 disabled={arriving}
                 className="px-3 py-1.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white font-semibold disabled:opacity-50"
               >
-                Confirm Arrival
+                {arriving ? 'Saving…' : 'Confirm Arrival'}
               </button>
               <button
                 onClick={() => setArriveTarget(null)}

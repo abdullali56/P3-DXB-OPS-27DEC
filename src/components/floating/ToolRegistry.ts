@@ -8,6 +8,8 @@ import { ToolDefinition } from '../../types/placard';
 export const PAGING_PLACARD_TOOL_ID = 'paging_placard';
 export const ACTION_PLAN_TOOL_ID = 'action_plan';
 export const ITT_BUS_TOOL_ID = 'itt_bus';
+export const ITT_BUS_DISPATCH_TOOL_ID = 'itt_bus_dispatch';
+export const ITT_BUS_HISTORY_TOOL_ID = 'itt_bus_history';
 export const DXB_OPS_DEVELOPER_TOOL_ID = 'dxb_ops_developer';
 export const OPERATIONS_FOLLOW_UP_TOOL_ID = 'operations_follow_up';
 
@@ -22,6 +24,30 @@ export const ITT_BUS_DEFINITION: ToolDefinition = {
   enabled: true,
   allowDuplicate: false,
   description: 'ITT Bus Operations: dispatch, live movement board, universal search, history.',
+};
+export const ITT_BUS_DISPATCH_DEFINITION: ToolDefinition = {
+  id: ITT_BUS_DISPATCH_TOOL_ID,
+  title: 'ITT Bus Dispatch',
+  iconName: 'Bus',
+  defaultWidth: 1100,
+  defaultHeight: 700,
+  minWidth: 760,
+  minHeight: 560,
+  enabled: true,
+  allowDuplicate: false,
+  description: 'Release buses, enter F/J/W/Y cabin counts, copy the Teams update.',
+};
+export const ITT_BUS_HISTORY_DEFINITION: ToolDefinition = {
+  id: ITT_BUS_HISTORY_TOOL_ID,
+  title: 'ITT Bus Movement History',
+  iconName: 'Layers',
+  defaultWidth: 1180,
+  defaultHeight: 700,
+  minWidth: 760,
+  minHeight: 560,
+  enabled: true,
+  allowDuplicate: false,
+  description: 'Search, filter and review completed ITT bus trips.',
 };
 export const DESIGN_MD_STUDIO_TOOL_ID = 'design_md_studio';
 export const GOOGLE_EXCEL_TOOL_ID = 'google_excel';
@@ -144,6 +170,8 @@ export class ToolRegistry {
     [DXB_OPS_DEVELOPER_TOOL_ID, DXB_OPS_DEVELOPER_DEFINITION],
     [DESIGN_MD_STUDIO_TOOL_ID, DESIGN_MD_STUDIO_DEFINITION],
     [ITT_BUS_TOOL_ID, ITT_BUS_DEFINITION],
+    [ITT_BUS_DISPATCH_TOOL_ID, ITT_BUS_DISPATCH_DEFINITION],
+    [ITT_BUS_HISTORY_TOOL_ID, ITT_BUS_HISTORY_DEFINITION],
     [AIRNAV_TRACKER_TOOL_ID, AIRNAV_TRACKER_DEFINITION],
   ]);
 

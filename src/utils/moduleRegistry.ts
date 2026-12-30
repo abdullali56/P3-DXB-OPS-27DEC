@@ -15,6 +15,8 @@ import {
   GOOGLE_EXCEL_TOOL_ID,
   NOTEBOOK_TEXT_TOOL_ID,
   ITT_BUS_TOOL_ID,
+  ITT_BUS_DISPATCH_TOOL_ID,
+  ITT_BUS_HISTORY_TOOL_ID,
 } from '../components/floating/ToolRegistry';
 
 export type DxbModuleKind = 'floating' | 'navigation' | 'modal' | 'overlay';
@@ -91,6 +93,30 @@ const CORE_MODULES: DxbModuleDefinition[] = [
     toolId: ITT_BUS_TOOL_ID,
     defaultShortcut: 'ALT+3',
     defaultFavorite: true,
+    enabled: true,
+  },
+  {
+    id: ITT_BUS_DISPATCH_TOOL_ID,
+    title: 'ITT Bus Dispatch',
+    subtitle: 'Release & Teams Update',
+    description: 'Release buses, enter F/J/W/Y cabin counts, remember the draft, and copy the Teams update.',
+    iconName: 'Bus',
+    accentStyle: 'amber',
+    category: 'Operations',
+    kind: 'floating',
+    toolId: ITT_BUS_DISPATCH_TOOL_ID,
+    enabled: true,
+  },
+  {
+    id: ITT_BUS_HISTORY_TOOL_ID,
+    title: 'ITT Bus Movement History',
+    subtitle: 'Completed Trips Archive',
+    description: 'Search, filter and review completed ITT bus trips.',
+    iconName: 'Layers',
+    accentStyle: 'amber',
+    category: 'Operations',
+    kind: 'floating',
+    toolId: ITT_BUS_HISTORY_TOOL_ID,
     enabled: true,
   },
   {

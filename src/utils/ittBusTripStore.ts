@@ -112,6 +112,10 @@ export interface ReleaseTripInput {
   destination?: string;
   gate?: string;
   passengerCount?: number;
+  firstClass?: number;
+  businessClass?: number;
+  premiumEconomy?: number;
+  economyClass?: number;
   operationalDate?: string;
   linkedConnectionIds?: string[];
   force?: boolean;
@@ -170,12 +174,28 @@ export async function releaseTrip(operatorId: string, input: ReleaseTripInput): 
   }
 }
 
-export async function arriveTrip(operatorId: string, tripId: string, idempotencyKey?: string, recordVersion?: number): Promise<ArriveTripResult> {
+export interface ArriveTripDetails {
+  escortedBy?: string;
+  arrivalNote?: string;
+}
+
+export async function arriveTrip(
+  operatorId: string,
+  tripId: string,
+  idempotencyKey?: string,
+  recordVersion?: number,
+  details?: ArriveTripDetails
+): Promise<ArriveTripResult> {
   try {
     const res = await fetch(`/api/itt-bus/trips/${encodeURIComponent(tripId)}/arrive`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-operator-id': operatorId },
-      body: JSON.stringify({ idempotencyKey, recordVersion }),
+      body: JSON.stringify({
+        idempotencyKey,
+        recordVersion,
+        escortedBy: details?.escortedBy ?? '',
+        arrivalNote: details?.arrivalNote ?? '',
+      }),
     });
     const payload = await res.json().catch(() => ({}));
     if (payload?.code === 'ALREADY_ARRIVED') {

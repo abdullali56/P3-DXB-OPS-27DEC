@@ -74,19 +74,35 @@ async function main() {
     check('override 200', r3.status === 200);
     check('override tripId ITT-002', r3.payload?.trip?.tripId === 'ITT-002');
     check('previous trip still in transit', (await (await fetch(base + '/api/itt-bus/trips')).json()).trips.find((t:any)=>t.tripId==='ITT-001')?.status === 'In Transit');
-    // arrive ITT-001
-    // wrong-area operator rejected
-    const wrong = await post(base, '/api/itt-bus/trips/ITT-001/arrive', { idempotencyKey: 'aw', recordVersion: 1 }, 'opAlpha');
-    check('wrong area 403', wrong.status === 403);
-    const a1 = await post(base, '/api/itt-bus/trips/ITT-001/arrive', { idempotencyKey: 'a1', recordVersion: 1 }, 'opCharlie');
+    // cabin breakdown: F/J/W/Y replace the manual total
+    const rc = await post(base, '/api/itt-bus/trips/release', { busNumber: '77', fromArea: 'A', toArea: 'C', passengerCount: 99, firstClass: 1, businessClass: 2, premiumEconomy: 3, economyClass: 4, idempotencyKey: 'kc' }, 'opAlpha');
+    check('cabin release 200', rc.status === 200);
+    check('cabin total from F/J/W/Y', rc.payload?.trip?.passengerCount === 10, String(rc.payload?.trip?.passengerCount));
+    check('cabin values saved', rc.payload?.trip?.firstClass === 1 && rc.payload?.trip?.businessClass === 2 && rc.payload?.trip?.premiumEconomy === 3 && rc.payload?.trip?.economyClass === 4);
+    check('cabin snapshot 10', rc.payload?.trip?.dispatchPaxSnapshot === 10);
+    check('old release has no cabin fields', r1.payload?.trip?.firstClass === undefined && r1.payload?.trip?.passengerCount === 0);
+    const rn = await post(base, '/api/itt-bus/trips/release', { busNumber: '78', fromArea: 'A', toArea: 'C', firstClass: 3, economyClass: -5, idempotencyKey: 'kn' }, 'opAlpha');
+    check('negative cabin clamped to 0', rn.status === 200 && rn.payload?.trip?.economyClass === 0 && rn.payload?.trip?.passengerCount === 3);
+    // arrive ITT-001: the releasing operator (Alpha station) can confirm arrival at Charlie
+    const a1 = await post(
+      base,
+      '/api/itt-bus/trips/ITT-001/arrive',
+      { idempotencyKey: 'a1', recordVersion: 1, escortedBy: 'KHAN', arrivalNote: 'PAX RUSH TO GATE BY KHAN' },
+      'opAlpha'
+    );
     check('arrive 200', a1.status === 200);
     check('arrive status Arrived', a1.payload?.trip?.status === 'Arrived');
+    check('escort saved', a1.payload?.trip?.escortedBy === 'KHAN');
+    check('arrival note saved', a1.payload?.trip?.arrivalNote === 'PAX RUSH TO GATE BY KHAN');
     // duplicate arrival
     const a2 = await post(base, '/api/itt-bus/trips/ITT-001/arrive', { idempotencyKey: 'a2', recordVersion: 2 }, 'opCharlie');
     check('duplicate arrival 409', a2.status === 409 && a2.payload?.code === 'ALREADY_ARRIVED');
     // stale version
     const a3 = await post(base, '/api/itt-bus/trips/ITT-002/arrive', { idempotencyKey: 'a3', recordVersion: 999 }, 'opCharlie');
     check('stale version 409', a3.status === 409 && a3.payload?.code === 'VERSION_CONFLICT');
+    // arrive ITT-002 from the receiving area (no escort or note)
+    const a4 = await post(base, '/api/itt-bus/trips/ITT-002/arrive', { idempotencyKey: 'a4', recordVersion: 1 }, 'opCharlie');
+    check('arrive without escort 200', a4.status === 200 && a4.payload?.trip?.escortedBy === '' && a4.payload?.trip?.arrivalNote === '');
     // unauthorized (no operator) -> 401
     const u = await post(base, '/api/itt-bus/trips/release', { busNumber: '1', fromArea: 'A', toArea: 'C', idempotencyKey: 'kx' });
     check('unauth 401', u.status === 401);
@@ -95,9 +111,14 @@ async function main() {
     await sleep(1000);
     const server2 = await startServer(port + 1, file);
     const t = await (await fetch(server2.base + '/api/itt-bus/trips')).json();
-    check('persisted count 2', t.trips.length === 2);
-    check('persisted counter 2', t.tripCounter === 2);
-    check('ITT-999+ not needed', true);
+    check('persisted count 4', t.trips.length === 4);
+    check('persisted counter 4', t.tripCounter === 4);
+    const persistedCabin = t.trips.find((x: any) => x.tripId === 'ITT-003');
+    check('persisted cabin values', persistedCabin?.firstClass === 1 && persistedCabin?.economyClass === 4);
+    check('persisted cabin total', persistedCabin?.passengerCount === 10);
+    const persistedFirst = t.trips.find((x: any) => x.tripId === 'ITT-001');
+    check('persisted escort', persistedFirst?.escortedBy === 'KHAN');
+    check('persisted arrival note', persistedFirst?.arrivalNote === 'PAX RUSH TO GATE BY KHAN');
     stopServer(server2);
   } finally {
     try { ws.close(); ws2.close(); } catch {}

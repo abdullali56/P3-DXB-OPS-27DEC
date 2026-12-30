@@ -33,12 +33,21 @@ export interface IttBusTrip {
   destination: string;
   gate: string;
   passengerCount: number;
+  /** Cabin breakdown entered at dispatch. Missing on trips saved before this field existed. */
+  firstClass?: number;
+  businessClass?: number;
+  premiumEconomy?: number;
+  economyClass?: number;
   linkedConnectionIds: string[];
   dispatchPaxSnapshot: number;
   releaseTimestamp: string; // UTC ISO
   arrivalTimestamp: string; // UTC ISO
   releasedBy: string;
   receivedBy: string;
+  /** Staff member who escorted the passengers (typed by the operator on arrival). */
+  escortedBy?: string;
+  /** Operator note saved with the arrival, for example "PAX RUSH TO GATE BY KHAN". */
+  arrivalNote?: string;
   status: IttTripStatus;
   migrationReviewStatus: 'OK' | 'REVIEW';
   createdAt: string; // UTC ISO
@@ -123,12 +132,45 @@ export function formatDuration(mins: number | null): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
+export interface IttTripCabins {
+  firstClass: number;
+  businessClass: number;
+  premiumEconomy: number;
+  economyClass: number;
+}
+
+const CABIN_KEYS: (keyof IttTripCabins)[] = ['firstClass', 'businessClass', 'premiumEconomy', 'economyClass'];
+
+/** Cabin counts for a trip. Returns null when the trip has no cabin fields (old trips). */
+export function tripCabinBreakdown(t: Partial<IttTripCabins> | null | undefined): IttTripCabins | null {
+  if (!t) return null;
+  const present = CABIN_KEYS.some((k) => typeof t[k] === 'number' && Number.isFinite(t[k] as number));
+  if (!present) return null;
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
+  return {
+    firstClass: n(t.firstClass),
+    businessClass: n(t.businessClass),
+    premiumEconomy: n(t.premiumEconomy),
+    economyClass: n(t.economyClass),
+  };
+}
+
+export function cabinTotal(c: IttTripCabins): number {
+  return c.firstClass + c.businessClass + c.premiumEconomy + c.economyClass;
+}
+
+export function cabinLabel(c: IttTripCabins | null): string {
+  if (!c) return '—';
+  return `F ${c.firstClass} · J ${c.businessClass} · W ${c.premiumEconomy} · Y ${c.economyClass}`;
+}
+
 export function tripHaystack(t: IttBusTrip): string {
   const parts = [
     t.tripId, t.internalId, t.busNumber, t.inboundFlight, t.outboundFlight, t.destination,
     t.gate, t.fromArea, t.toArea, t.route, t.status, t.operationalDate,
-    t.releasedBy, t.receivedBy, t.releaseTimestamp, t.arrivalTimestamp,
+    t.releasedBy, t.receivedBy, t.escortedBy, t.arrivalNote, t.releaseTimestamp, t.arrivalTimestamp,
     t.migrationReviewStatus, String(t.passengerCount), String(t.dispatchPaxSnapshot),
+    ...(tripCabinBreakdown(t) ? [cabinLabel(tripCabinBreakdown(t))] : []),
     ...(t.linkedConnectionIds || []),
   ];
   return parts.map((p) => String(p || '').toLowerCase()).join(' ');

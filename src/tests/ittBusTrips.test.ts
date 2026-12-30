@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso } from '../utils/ittBusTrips';
+import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso, tripCabinBreakdown, cabinTotal, cabinLabel } from '../utils/ittBusTrips';
 import type { IttBusTrip } from '../utils/ittBusTrips';
 
 let passed = 0, failed = 0;
@@ -60,6 +60,18 @@ check('newest first', sorted[0].tripId === 'ITT-007');
 // reset search behavior (filter with empty query returns all)
 const all = filterTrips([t, arrived], 'all', '');
 check('empty query returns all', all.length === 2);
+
+// cabin breakdown helpers
+check('old trip has no cabin breakdown', tripCabinBreakdown({}) === null);
+check('old trip cabin label is dash', cabinLabel(null) === '—');
+const c12 = tripCabinBreakdown({ firstClass: 2, businessClass: 4, premiumEconomy: 0, economyClass: 6 });
+check('cabin total 12', Boolean(c12) && cabinTotal(c12!) === 12);
+check('cabin label order F J W Y', cabinLabel(c12) === 'F 2 · J 4 · W 0 · Y 6');
+const partial = tripCabinBreakdown({ economyClass: 5 });
+check('partial cabin data fills zeros', Boolean(partial) && partial!.firstClass === 0 && partial!.economyClass === 5 && cabinTotal(partial!) === 5);
+check('zero cabin still prints W 0', cabinLabel(c12)!.includes('W 0'));
+check('haystack includes cabin label', tripHaystack({ ...t, firstClass: 2, businessClass: 4, premiumEconomy: 0, economyClass: 6 }).includes('f 2'));
+check('old trip haystack has no cabin label', !tripHaystack(t).includes('f 0'));
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

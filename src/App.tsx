@@ -28,6 +28,8 @@ import {
   GOOGLE_EXCEL_TOOL_ID,
   NOTEBOOK_TEXT_TOOL_ID,
   ITT_BUS_TOOL_ID,
+  ITT_BUS_DISPATCH_TOOL_ID,
+  ITT_BUS_HISTORY_TOOL_ID,
   AIRNAV_TRACKER_TOOL_ID,
 } from './components/floating/ToolRegistry';
 import { FloatingToolsDock } from './components/floating/FloatingToolsMenu';
@@ -57,6 +59,8 @@ const DxbOpsDeveloperCenter = lazyWithRetry(() => import('./components/diagnosti
 const OperationsFollowUpCenter = lazyWithRetry(() => import('./components/operations/OperationsFollowUpCenter').then((m) => ({ default: m.OperationsFollowUpCenter })));
 const DesignMdStudio = lazyWithRetry(() => import('./components/design/DesignMdStudio').then((m) => ({ default: m.DesignMdStudio })));
 const IttBusOperationsScreen = lazyWithRetry(() => import('./components/ittbus/IttBusOperationsScreen').then((m) => ({ default: m.default })));
+const IttBusDispatchPanel = lazyWithRetry(() => import('./components/ittbus/IttBusDispatchPanel').then((m) => ({ default: m.default })));
+const IttBusMovementHistoryPanel = lazyWithRetry(() => import('./components/ittbus/IttBusMovementHistoryPanel').then((m) => ({ default: m.default })));
 const AirNavTrackerWindow = lazyWithRetry(() => import('./components/airnav/AirNavTrackerWindow').then((m) => ({ default: m.AirNavTrackerWindow })));
 
 function AppWorkspaceContent() {
@@ -1342,7 +1346,17 @@ export default function App() {
           }
           if (toolId === ITT_BUS_TOOL_ID) {
             return wrapSuspense(
-              <IttBusOperationsScreen />
+              <IttBusOperationsScreen onOpenTool={openTool} />
+            );
+          }
+          if (toolId === ITT_BUS_DISPATCH_TOOL_ID) {
+            return wrapSuspense(
+              <IttBusDispatchPanel onOpenTool={openTool} />
+            );
+          }
+          if (toolId === ITT_BUS_HISTORY_TOOL_ID) {
+            return wrapSuspense(
+              <IttBusMovementHistoryPanel onOpenTool={openTool} />
             );
           }
           if (toolId === AIRNAV_TRACKER_TOOL_ID) {

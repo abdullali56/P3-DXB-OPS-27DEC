@@ -2304,11 +2304,17 @@ interface IttBusTripRecord {
   gate: string;
   passengerCount: number;
   linkedConnectionIds: string[];
+  firstClass?: number;
+  businessClass?: number;
+  premiumEconomy?: number;
+  economyClass?: number;
   dispatchPaxSnapshot: number;
   releaseTimestamp: string;
   arrivalTimestamp: string;
   releasedBy: string;
   receivedBy: string;
+  escortedBy?: string;
+  arrivalNote?: string;
   status: 'In Transit' | 'Arrived';
   migrationReviewStatus: 'OK' | 'REVIEW';
   createdAt: string;
@@ -2885,7 +2891,21 @@ app.post('/api/itt-bus/trips/release', (req: Request, res: Response) => {
     const outboundFlight = String(body.outboundFlight || '').trim().toUpperCase().slice(0, 40);
     const destination = String(body.destination || '').trim().slice(0, 40);
     const gate = String(body.gate || '').trim().toUpperCase().slice(0, 20);
-    const passengerCount = Number.isFinite(Number(body.passengerCount)) ? Math.max(0, Math.round(Number(body.passengerCount))) : 0;
+    const hasCabins = ['firstClass', 'businessClass', 'premiumEconomy', 'economyClass'].some(
+      (k) => body[k] !== undefined && body[k] !== null && body[k] !== ''
+    );
+    const cabinValue = (v: unknown) =>
+      v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v))
+        ? Math.min(999, Math.max(0, Math.round(Number(v))))
+        : 0;
+    const firstClass = cabinValue(body.firstClass);
+    const businessClass = cabinValue(body.businessClass);
+    const premiumEconomy = cabinValue(body.premiumEconomy);
+    const economyClass = cabinValue(body.economyClass);
+    const cabinFingerprint = hasCabins ? [firstClass, businessClass, premiumEconomy, economyClass] : null;
+    const passengerCount = hasCabins
+      ? firstClass + businessClass + premiumEconomy + economyClass
+      : Number.isFinite(Number(body.passengerCount)) ? Math.max(0, Math.round(Number(body.passengerCount))) : 0;
     const operationalDate = String(body.operationalDate || '').trim().slice(0, 20);
     const linkedConnectionIds = Array.isArray(body.linkedConnectionIds) ? body.linkedConnectionIds.map((x: any) => String(x).trim()).filter(Boolean) : [];
     const idempotencyKey = String(body.idempotencyKey || '').trim().slice(0, 80);
@@ -2898,7 +2918,7 @@ app.post('/api/itt-bus/trips/release', (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'Idempotency key is required.' });
     }
 
-    const fingerprint = JSON.stringify({ busNumber, fromArea, toArea, inboundFlight, outboundFlight, destination, gate, passengerCount, operationalDate, linkedConnectionIds, force });
+    const fingerprint = JSON.stringify({ busNumber, fromArea, toArea, inboundFlight, outboundFlight, destination, gate, passengerCount, cabinFingerprint, operationalDate, linkedConnectionIds, force });
     // idempotency check
     const existingByIdem = persistentIttBusTrips.find((t) => t.idempotencyKey === idempotencyKey);
     if (existingByIdem) {
@@ -2932,6 +2952,7 @@ app.post('/api/itt-bus/trips/release', (req: Request, res: Response) => {
       gate,
       passengerCount,
       linkedConnectionIds,
+      ...(hasCabins ? { firstClass, businessClass, premiumEconomy, economyClass } : {}),
       dispatchPaxSnapshot: passengerCount,
       releaseTimestamp: serverNowIso,
       arrivalTimestamp: '',
@@ -2988,6 +3009,8 @@ app.post('/api/itt-bus/trips/:tripId/arrive', (req: Request, res: Response) => {
   const body = req.body || {};
   const clientVersion = Number(body.recordVersion);
   const idempotencyKey = String(body.idempotencyKey || '').trim().slice(0, 80);
+  const escortedBy = String(body.escortedBy || '').trim().slice(0, 60);
+  const arrivalNote = String(body.arrivalNote || '').trim().slice(0, 300);
   void withIttMovementLock(() => {
     const idx = persistentIttBusTrips.findIndex((t) => t.tripId === tripId);
     if (idx < 0) return res.status(404).json({ success: false, error: 'Trip not found.' });
@@ -3003,26 +3026,17 @@ app.post('/api/itt-bus/trips/:tripId/arrive', (req: Request, res: Response) => {
     if (Number.isFinite(clientVersion) && clientVersion !== (trip.recordVersion || 0)) {
       return res.status(409).json({ success: false, code: 'VERSION_CONFLICT', error: 'Trip was updated by another operator. Refresh and retry.', trip });
     }
-    // destination area authorization: operator must be authorized for the destination (toArea)
-    const opStation = String(operator.station || '').toLowerCase();
-    const destArea = String(trip.toArea || '').toUpperCase();
-    // Permissive area authorization: reject only when the operator's station clearly
-    // indicates the opposite area.
-    const isAlphaStation = opStation.includes('alpha') || opStation.includes('concourse a');
-    const isCharlieStation = opStation.includes('charlie') || opStation.includes('concourse c');
-    let authorized = true;
-    if (destArea === 'A' && isCharlieStation && !isAlphaStation) authorized = false;
-    if (destArea === 'C' && isAlphaStation && !isCharlieStation) authorized = false;
-    if (!authorized) {
-      return res.status(403).json({ success: false, code: 'NOT_AUTHORIZED', error: `Operator not authorized for destination area ${destArea}.` });
-    }
+    // Any signed-in ITT Bus operator can confirm arrival on either route.
+    // The station-area check blocked the default operator (Concourse A) from
+    // closing Alpha -> Charlie trips, so the trip stayed In Transit for good.
     const serverNowIso = new Date().toISOString();
-    const mins = Math.round((Date.parse(serverNowIso) - Date.parse(trip.releaseTimestamp)) / 60000);
     const updated: IttBusTripRecord = {
       ...trip,
       status: 'Arrived',
       arrivalTimestamp: serverNowIso,
       receivedBy: operator.name,
+      escortedBy,
+      arrivalNote,
       updatedAt: serverNowIso,
       recordVersion: (trip.recordVersion || 0) + 1,
       auditEvents: [{ id: `evt-${Date.now()}`, action: 'ARRIVED', operator: operator.name, at: serverNowIso, fromVersion: trip.recordVersion || 0, toVersion: (trip.recordVersion || 0) + 1 }, ...(trip.auditEvents || [])],
