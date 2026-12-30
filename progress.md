@@ -177,3 +177,18 @@
   - Restart: trip ITT-001 with cabins, escort, note, Confirmed handover, exception, thresholds 60/30/20 and route CA to T2 all persisted.
   - Contrast: no failures on the four ITT windows in dark and light (canvas-normalised colors, 4.5:1 normal / 3:1 large); screenshots saved per window and deleted with the temp folder.
 - Not verified: an In Transit trip in History is excluded by design, so the History part of that check was done after arrival. The T2 UI release was verified in the follow-up check above.
+
+## ITT Bus one-screen (2026-12-30)
+
+- Plan: `docs/superpowers/plans/2026-12-30-itt-bus-one-screen.md`. Spec: `docs/superpowers/specs/2026-12-30-itt-bus-one-screen-design.md`. Approach: Native.
+- Task 1 (commit `a5dd21c`): new `src/utils/ittBusPageStore.ts` (request store: `requestIttBusPage`, `peek`, `take`, `subscribe`, `useIttBusPageRequest`); tests 13/13 pass.
+- Task 2: `src/components/ittbus/IttBusScreen.tsx` shell with tab bar and three tabpanels (Operations, Dispatch, History); panels switched from `onOpenTool` to `onOpenPage`; `App.tsx` renders the shell for `ITT_BUS_TOOL_ID`; typecheck pass.
+- Task 3 (commit `4f620c4`): removed `itt_bus_dispatch` and `itt_bus_history` from `ToolRegistry`, `moduleRegistry`, and `WorkspaceSettingsService` (legacy-id migration to `itt_bus`); `IttBusRouteSchedule.tsx` calls `requestIttBusPage(...)` before `openTool(ITT_BUS_TOOL_ID)`; panels no longer import tool ids. Checks: `ittBusWindows` 57/57, `ittBusPageStore` 13/13, `tsc --noEmit` pass, `npm run build` pass.
+- Task 4 (runtime verification): isolated production server on `127.0.0.1:3114` with temp movements/routes files; port 3000 and real data untouched. Playwright + Edge headless, 26/26 checks pass:
+  - Hub shows one `ITT Bus Operations` tile and one `ITT Bus Routes & Schedule` tile; no separate Dispatch/History tiles.
+  - Shell opens on Operations (live board heading); tabs switch; panels stay mounted (Operations panel gets `hidden`); Dispatch draft (Bus Number) survives a switch to History and back.
+  - Release from Dispatch creates `ITT-001` (A -> C, F 0 · J 2 · W 0 · Y 8); Operations board shows `ITT-001`, `Alpha → Charlie`, `J 2` and `Y 8`.
+  - Routes & Schedule `Open Dispatch` switches the already-open ITT Bus window to Dispatch with exactly one ITT Bus window; `Open Live Board` reopens it on Operations.
+  - No page errors.
+- Cleanup: temp server stopped, temp files deleted; port 3000 returns 200 with 4 live trips.
+- Not verified: History tab content beyond the tab switch (the tab renders its panel; no history rows were created in this run because the released trip stays In Transit).
