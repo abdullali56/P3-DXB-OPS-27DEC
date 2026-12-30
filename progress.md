@@ -156,3 +156,23 @@
 - `npm run test:compliance` — 8 passed, 0 failed
 - `npm run build` — pass
 - Playwright: Overview 1440 (dark/light), 960 (dark/light); row height 61 px; line max 158 px vs 158 px content; 0 cell overflow; 0 inner scroll.
+
+## ITT Bus Control Center — Releases 1–4 (2026-12-30)
+- Plan: `docs/superpowers/plans/2026-12-30-itt-bus-control-center.md`. Spec: `docs/superpowers/specs/2026-12-30-itt-bus-control-center-design.md`.
+- Releases 1–3 committed earlier (`fa42185`, `427564e`, `ded7c75`). Release 4 commits: Task 9 `d9d2c9c`, Task 11 `90aa01c`, Task 10 `af46a75`.
+- Tasks 9–12 delivered:
+  - Task 9: `src/utils/ittBusRoutes.ts` (types, GST frequency-grid `nextIttBusDeparture`, `minutesUntil`, `validateIttBusRoutes`), seed `src/data/itt-bus-routes.seed.json` (six routes, all inactive and unverified; copied to runtime file on first save, runtime file not committed), `GET/PUT /api/itt-bus/routes` (supervisor-only PUT, atomic save + read-back, backup once), `IttBusRouteSchedule.tsx` window and `itt_bus_routes` tool registration in all four points.
+  - Task 10: `buildIttRushAlert`, `buildIttT2Update`, `buildIttShiftHandover` in `ittBusTeamsMessage.ts`; Copy Rush Alert in rush rows, Copy Alpha Update / Copy Echo Update / Copy T2 Update in the selected trip, Copy Shift Handover in History; clipboard fallback textareas.
+  - Task 11: `alpha-to-charlie` and `charlie-to-alpha` filters, `isSupervisorRole` mirror (supervisor or manager; wording only), board chips `Alpha -> Charlie`, `Charlie -> Alpha`, `Terminal 2`; Supervisor badge after threshold and route saves.
+  - Task 12: isolated runtime verification (below) and this entry.
+- Test counts: `ittBusTrips` 46, `ittBusTripApi` 56, `ittBusMetrics` 35, `ittBusTeamsMessage` 36, `ittBusSettingsApi` 19, `ittBusRoutes` 28, `ittBusRoutesApi` 20, `ittBusWindows` 30, `ittBusWindows` old 19 → 30, workspace hub pass, theme pass, compliance 8/8, `tsc --noEmit` pass, `npm run build` pass.
+- Runtime evidence (Edge headless via playwright-core, production build on `127.0.0.1:3112` with temp movements/routes files; port 3000 and real data untouched; temp scripts, screenshots and temp data deleted after): 46/46 UI checks pass, 7/7 restart-persistence checks pass.
+  - Live sync: A released BUS-101 `A -> C` with F/J/W/Y 1/2/3/4 (total 10); A and B boards showed ITT-001 with `F 1 · J 2 · W 3 · Y 4` without reload; history excludes In Transit by design and showed ITT-001 after arrival.
+  - Arrival on B with escort `KHAN` and note `PAX RUSH TO GATE BY KHAN` reached A board and A history within 3 s; handover confirmed on A showed on B board and history; `BUS_DELAYED` exception note `Runtime delay check` showed in both contexts.
+  - Dispatch draft: after close/reopen route, flights, dest and gate stayed; bus number and F/J/W/Y were empty; Copy Teams Update copied `Total Passengers: 10 (F 1 J 2 W 3 Y 4)` to clipboard.
+  - Dashboard: Active 0, Released 1, Arrived 1, Total Passengers 10, Completed Transfers 1.
+  - T2: `To = Terminal 2` with `EK 583` showed `FLIGHT DETAILS REQUIRE VERIFICATION` and disabled Release; API returned 400 `T2_VERIFICATION_REQUIRED` without `t2Verified` and 400 `T2_FLIGHT_NOT_FZ` for EK outbound. UI T2 release was skipped because `FZ 102` was not usable from the live departures feed during this run.
+  - Settings/routes: non-supervisor PUT settings and routes returned 403 `SUPERVISOR_REQUIRED`; supervisor UI saved thresholds 60/30/20 (`Rush limits not set` and `—` before, count after, `Supervisor` badge); supervisor UI saved route CA to T2 (15 min, 06:00–22:00, 20 min, active, verified) and it showed `Next departure` and `Supervisor`.
+  - Restart: trip ITT-001 with cabins, escort, note, Confirmed handover, exception, thresholds 60/30/20 and route CA to T2 all persisted.
+  - Contrast: no failures on the four ITT windows in dark and light (canvas-normalised colors, 4.5:1 normal / 3:1 large); screenshots saved per window and deleted with the temp folder.
+- Not verified: a T2 trip released through the UI (no usable FZ departure in the feed during the run); an In Transit trip in History is excluded by design, so the History part of that check was done after arrival.
