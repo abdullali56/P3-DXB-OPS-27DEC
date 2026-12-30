@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ModuleRegistry } from '../utils/moduleRegistry';
-import { ToolRegistry, ITT_BUS_TOOL_ID, ITT_BUS_ROUTES_TOOL_ID } from '../components/floating/ToolRegistry';
+import { ToolRegistry, ITT_BUS_TOOL_ID } from '../components/floating/ToolRegistry';
 import { WorkspaceSettingsService } from '../services/WorkspaceSettingsService';
 
 let passed = 0, failed = 0;
@@ -29,15 +29,15 @@ check('dispatch tool id is removed', !toolRegistry.includes("ITT_BUS_DISPATCH_TO
 check('history tool id is removed', !toolRegistry.includes("ITT_BUS_HISTORY_TOOL_ID"));
 check('dispatch tool is not registered', !toolRegistry.includes('[ITT_BUS_DISPATCH_TOOL_ID,'));
 check('history tool is not registered', !toolRegistry.includes('[ITT_BUS_HISTORY_TOOL_ID,'));
-check('routes tool id is exported', toolRegistry.includes("ITT_BUS_ROUTES_TOOL_ID = 'itt_bus_routes'"));
-check('routes tool is registered', toolRegistry.includes('[ITT_BUS_ROUTES_TOOL_ID, ITT_BUS_ROUTES_DEFINITION]'));
+check('routes tool id is removed', !toolRegistry.includes("ITT_BUS_ROUTES_TOOL_ID"));
+check('routes tool is not registered', !toolRegistry.includes('itt_bus_routes'));
 
 check('module registry has no dispatch entry', !moduleRegistry.includes('toolId: ITT_BUS_DISPATCH_TOOL_ID'));
 check('module registry has no history entry', !moduleRegistry.includes('toolId: ITT_BUS_HISTORY_TOOL_ID'));
-check('only itt_bus and itt_bus_routes modules exist',
+check('only itt_bus module exists',
   ModuleRegistry.getAllModules({ includeDisabled: true })
     .filter((m) => m.id.startsWith('itt_bus'))
-    .map((m) => m.id).sort().join(',') === 'itt_bus,itt_bus_routes');
+    .map((m) => m.id).sort().join(',') === 'itt_bus');
 
 check('workspace settings does not import dispatch tool', !workspaceSettings.includes('ITT_BUS_DISPATCH_TOOL_ID'));
 check('workspace settings does not import history tool', !workspaceSettings.includes('ITT_BUS_HISTORY_TOOL_ID'));
@@ -45,17 +45,18 @@ check('workspace settings does not import history tool', !workspaceSettings.incl
 check('App renders the ITT Bus shell', app.includes('toolId === ITT_BUS_TOOL_ID') && app.includes('<IttBusScreen'));
 check('App does not render a dispatch tool', !app.includes('ITT_BUS_DISPATCH_TOOL_ID'));
 check('App does not render a history tool', !app.includes('ITT_BUS_HISTORY_TOOL_ID'));
-check('App passes openTool to the routes screen', app.includes('<IttBusRouteSchedule onOpenTool={openTool} />'));
+check('App does not render a routes tool', !app.includes('ITT_BUS_ROUTES_TOOL_ID'));
 
 // Shell with three tabs.
 check('shell has a tablist', screen.includes('role="tablist"') && screen.includes('aria-label="ITT Bus pages"'));
 check('shell maps three tabs', screen.includes('ITT_BUS_PAGES.map') && screen.includes('role="tab"'));
-check('shell has three tabpanels', (screen.match(/role="tabpanel"/g) || []).length === 3);
-check('shell tabs are Operations, Dispatch, History',
-  screen.includes('Operations') && screen.includes('Dispatch') && screen.includes('History'));
+check('shell has four tabpanels', (screen.match(/role="tabpanel"/g) || []).length === 4);
+check('shell tabs are Operations, Dispatch, History, Routes',
+  screen.includes('Operations') && screen.includes('Dispatch') && screen.includes('History') && screen.includes('itt-bus-page-routes'));
 check('shell renders the operations page', screen.includes('<IttBusOperationsScreen onOpenPage={setPage} />'));
 check('shell renders the dispatch page', screen.includes('<IttBusDispatchPanel onOpenPage={setPage} />'));
 check('shell renders the history page', screen.includes('<IttBusMovementHistoryPanel onOpenPage={setPage} />'));
+check('shell renders the routes page', screen.includes('<IttBusRouteSchedule onOpenPage={setPage} />'));
 
 // Panels use page switching, not tool opening.
 check('operations uses onOpenPage', ops.includes('onOpenPage?: (page: IttBusPage) => void'));
@@ -81,8 +82,10 @@ check('dispatch keeps the release button', dispatch.includes('Release Bus'));
 check('board keeps the board title', ops.includes('ITT BUS OPERATIONS — LIVE BOARD'));
 
 // Routes tool unchanged; its buttons open the right page.
+check('routes screen uses onOpenPage', routesScreen.includes('onOpenPage?: (page: IttBusPage) => void'));
 check('routes screen uses requestIttBusPage', routesScreen.includes("requestIttBusPage('dispatch')") && routesScreen.includes("requestIttBusPage('operations')"));
 check('routes screen no longer uses dispatch tool id', !routesScreen.includes('ITT_BUS_DISPATCH_TOOL_ID'));
+check('routes screen no longer uses tool id', !routesScreen.includes('ITT_BUS_TOOL_ID'));
 check('routes screen keeps Open Dispatch button', routesScreen.includes('Open Dispatch'));
 check('routes screen keeps Open Live Board button', routesScreen.includes('Open Live Board'));
 check('routes screen keeps save action', routesScreen.includes('Save routes'));
@@ -91,9 +94,9 @@ check('routes screen never claims a fake schedule', routesScreen.includes('Sched
 
 // One-screen descriptions.
 check('tool registry ITT description mentions one screen',
-  toolRegistry.includes('ITT Bus Operations, Dispatch and Movement History in one screen with three pages.'));
+  toolRegistry.includes('ITT Bus Operations, Dispatch, Movement History and Routes & Schedule in one screen with four pages.'));
 check('module registry ITT description mentions one screen',
-  moduleRegistry.includes('ITT Bus Operations, Dispatch and Movement History in one screen with three pages.'));
+  moduleRegistry.includes('ITT Bus Operations, Dispatch, Movement History and Routes & Schedule in one screen with four pages.'));
 
 // Saved settings migration.
 const originalLocalStorage = (globalThis as any).localStorage;
@@ -110,9 +113,10 @@ const loaded = WorkspaceSettingsService.loadSettings();
 check('migration removes dispatch from toolOrder', !loaded.toolOrder.includes('itt_bus_dispatch'));
 check('migration removes history from toolOrder', !loaded.toolOrder.includes('itt_bus_history'));
 check('migration keeps itt_bus in toolOrder', loaded.toolOrder.includes('itt_bus'));
-check('migration keeps routes in toolOrder', loaded.toolOrder.includes('itt_bus_routes'));
+check('migration removes routes from toolOrder', !loaded.toolOrder.includes('itt_bus_routes'));
 check('migration removes dispatch from enabledTools', loaded.enabledTools['itt_bus_dispatch'] === undefined);
 check('migration removes history from enabledTools', loaded.enabledTools['itt_bus_history'] === undefined);
+check('migration removes routes from enabledTools', loaded.enabledTools['itt_bus_routes'] === undefined);
 check('migration keeps itt_bus enabled', loaded.enabledTools['itt_bus'] === true);
 (globalThis as any).localStorage = originalLocalStorage;
 

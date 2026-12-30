@@ -7,10 +7,10 @@ function check(name: string, ok: boolean, detail = '') {
 }
 
 check('default page is operations', DEFAULT_ITT_BUS_PAGE === 'operations');
-check('page order is operations, dispatch, history',
-  ITT_BUS_PAGES.map((p) => p.id).join(',') === 'operations,dispatch,history');
-check('page labels are Operations, Dispatch, History',
-  ITT_BUS_PAGES.map((p) => p.label).join(',') === 'Operations,Dispatch,History');
+check('page order is operations, dispatch, history, routes',
+  ITT_BUS_PAGES.map((p) => p.id).join(',') === 'operations,dispatch,history,routes');
+check('page labels are Operations, Dispatch, History, Routes',
+  ITT_BUS_PAGES.map((p) => p.label).join(',') === 'Operations,Dispatch,History,Routes');
 check('no pending request at start', peekIttBusPageRequest() === null);
 check('take returns null when nothing is pending', takeIttBusPageRequest() === null);
 
@@ -19,10 +19,10 @@ const req = peekIttBusPageRequest();
 check('request sets the page', req !== null && req.page === 'dispatch');
 check('request has a sequence number', req !== null && typeof req.seq === 'number' && req.seq > 0);
 
-let notified = false;
-const unsub = subscribeIttBusPageRequest(() => { notified = true; });
+let notifyCount = 0;
+const unsub = subscribeIttBusPageRequest(() => { notifyCount += 1; });
 requestIttBusPage('history');
-check('request notifies subscribers', notified);
+check('request notifies subscribers', notifyCount === 1);
 
 const second = peekIttBusPageRequest();
 check('each request gets a new sequence number', req !== null && second !== null && second.seq > req.seq);
@@ -31,9 +31,10 @@ check('take returns the pending page', takeIttBusPageRequest() === 'history');
 check('take clears the pending request', peekIttBusPageRequest() === null);
 check('take returns null after clear', takeIttBusPageRequest() === null);
 
+const countBeforeUnsub = notifyCount;
 unsub();
 requestIttBusPage('operations');
-check('unsubscribed listener is not called again', notified === true);
+check('unsubscribed listener is not called again', notifyCount === countBeforeUnsub);
 
 takeIttBusPageRequest();
 

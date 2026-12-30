@@ -19,7 +19,6 @@ import {
   GOOGLE_EXCEL_TOOL_ID,
   NOTEBOOK_TEXT_TOOL_ID,
   ITT_BUS_TOOL_ID,
-  ITT_BUS_ROUTES_TOOL_ID,
 } from '../components/floating/ToolRegistry';
 import { broadcastPlacardStylingChanged } from '../utils/liveFlightsStore';
 
@@ -33,7 +32,6 @@ export const DEFAULT_WORKSPACE_SETTINGS: FloatingWorkspaceSettings = {
     GOOGLE_EXCEL_TOOL_ID,
     NOTEBOOK_TEXT_TOOL_ID,
     ITT_BUS_TOOL_ID,
-    ITT_BUS_ROUTES_TOOL_ID,
     OPERATIONS_FOLLOW_UP_TOOL_ID,
     DESIGN_MD_STUDIO_TOOL_ID,
     'quick_map',
@@ -45,7 +43,6 @@ export const DEFAULT_WORKSPACE_SETTINGS: FloatingWorkspaceSettings = {
     [GOOGLE_EXCEL_TOOL_ID]: true,
     [NOTEBOOK_TEXT_TOOL_ID]: true,
     [ITT_BUS_TOOL_ID]: true,
-    [ITT_BUS_ROUTES_TOOL_ID]: true,
     [OPERATIONS_FOLLOW_UP_TOOL_ID]: true,
     [DESIGN_MD_STUDIO_TOOL_ID]: true,
     [DXB_OPS_DEVELOPER_TOOL_ID]: true,
@@ -75,7 +72,7 @@ export class WorkspaceSettingsService {
         const mergedOrder = Array.from(
           new Set([...migratedOrder, ...DEFAULT_WORKSPACE_SETTINGS.toolOrder])
         );
-        const legacyIttToolIds = ['itt_bus_dispatch', 'itt_bus_history'];
+        const legacyIttToolIds = ['itt_bus_dispatch', 'itt_bus_history', 'itt_bus_routes'];
         const prunedOrder = mergedOrder.filter((id) => !legacyIttToolIds.includes(id));
         const rawEnabled = { ...(parsed.enabledTools || {}) };
         const prunedEnabled = { ...DEFAULT_WORKSPACE_SETTINGS.enabledTools, ...rawEnabled };

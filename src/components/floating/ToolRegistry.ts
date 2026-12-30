@@ -8,7 +8,6 @@ import { ToolDefinition } from '../../types/placard';
 export const PAGING_PLACARD_TOOL_ID = 'paging_placard';
 export const ACTION_PLAN_TOOL_ID = 'action_plan';
 export const ITT_BUS_TOOL_ID = 'itt_bus';
-export const ITT_BUS_ROUTES_TOOL_ID = 'itt_bus_routes';
 export const DXB_OPS_DEVELOPER_TOOL_ID = 'dxb_ops_developer';
 export const OPERATIONS_FOLLOW_UP_TOOL_ID = 'operations_follow_up';
 
@@ -22,19 +21,7 @@ export const ITT_BUS_DEFINITION: ToolDefinition = {
   minHeight: 560,
   enabled: true,
   allowDuplicate: false,
-  description: 'ITT Bus Operations, Dispatch and Movement History in one screen with three pages.',
-};
-export const ITT_BUS_ROUTES_DEFINITION: ToolDefinition = {
-  id: ITT_BUS_ROUTES_TOOL_ID,
-  title: 'ITT Bus Routes & Schedule',
-  iconName: 'Layers',
-  defaultWidth: 1000,
-  defaultHeight: 680,
-  minWidth: 720,
-  minHeight: 480,
-  enabled: true,
-  allowDuplicate: false,
-  description: 'ITT bus route colours, frequency, first and last departure, and schedule verification.',
+  description: 'ITT Bus Operations, Dispatch, Movement History and Routes & Schedule in one screen with four pages.',
 };
 export const DESIGN_MD_STUDIO_TOOL_ID = 'design_md_studio';
 export const GOOGLE_EXCEL_TOOL_ID = 'google_excel';
@@ -157,7 +144,6 @@ export class ToolRegistry {
     [DXB_OPS_DEVELOPER_TOOL_ID, DXB_OPS_DEVELOPER_DEFINITION],
     [DESIGN_MD_STUDIO_TOOL_ID, DESIGN_MD_STUDIO_DEFINITION],
     [ITT_BUS_TOOL_ID, ITT_BUS_DEFINITION],
-    [ITT_BUS_ROUTES_TOOL_ID, ITT_BUS_ROUTES_DEFINITION],
     [AIRNAV_TRACKER_TOOL_ID, AIRNAV_TRACKER_DEFINITION],
   ]);
 

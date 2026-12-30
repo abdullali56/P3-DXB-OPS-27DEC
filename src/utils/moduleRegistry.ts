@@ -15,7 +15,6 @@ import {
   GOOGLE_EXCEL_TOOL_ID,
   NOTEBOOK_TEXT_TOOL_ID,
   ITT_BUS_TOOL_ID,
-  ITT_BUS_ROUTES_TOOL_ID,
 } from '../components/floating/ToolRegistry';
 
 export type DxbModuleKind = 'floating' | 'navigation' | 'modal' | 'overlay';
@@ -84,7 +83,7 @@ const CORE_MODULES: DxbModuleDefinition[] = [
     id: ITT_BUS_TOOL_ID,
     title: 'ITT Bus Operations',
     subtitle: 'Bus Movement Management',
-    description: 'ITT Bus Operations, Dispatch and Movement History in one screen with three pages.',
+    description: 'ITT Bus Operations, Dispatch, Movement History and Routes & Schedule in one screen with four pages.',
     iconName: 'Bus',
     accentStyle: 'amber',
     category: 'Operations',
@@ -92,18 +91,6 @@ const CORE_MODULES: DxbModuleDefinition[] = [
     toolId: ITT_BUS_TOOL_ID,
     defaultShortcut: 'ALT+3',
     defaultFavorite: true,
-    enabled: true,
-  },
-  {
-    id: ITT_BUS_ROUTES_TOOL_ID,
-    title: 'ITT Bus Routes & Schedule',
-    subtitle: 'Route Schedules & Verification',
-    description: 'ITT bus route colours, frequency, first and last departure, and schedule verification.',
-    iconName: 'Layers',
-    accentStyle: 'amber',
-    category: 'Operations',
-    kind: 'floating',
-    toolId: ITT_BUS_ROUTES_TOOL_ID,
     enabled: true,
   },
   {

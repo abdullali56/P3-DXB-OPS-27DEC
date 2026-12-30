@@ -4,6 +4,7 @@ import { IttBusPage, DEFAULT_ITT_BUS_PAGE, ITT_BUS_PAGES, useIttBusPageRequest, 
 import IttBusOperationsScreen from './IttBusOperationsScreen';
 import IttBusDispatchPanel from './IttBusDispatchPanel';
 import IttBusMovementHistoryPanel from './IttBusMovementHistoryPanel';
+import IttBusRouteSchedule from './IttBusRouteSchedule';
 
 export default function IttBusScreen() {
   const request = useIttBusPageRequest();
@@ -59,6 +60,9 @@ export default function IttBusScreen() {
         </div>
         <div id="itt-bus-page-history" role="tabpanel" aria-labelledby="itt-bus-tab-history" hidden={page !== 'history'} className="h-full">
           <IttBusMovementHistoryPanel onOpenPage={setPage} />
+        </div>
+        <div id="itt-bus-page-routes" role="tabpanel" aria-labelledby="itt-bus-tab-routes" hidden={page !== 'routes'} className="h-full">
+          <IttBusRouteSchedule onOpenPage={setPage} />
         </div>
       </div>
     </div>

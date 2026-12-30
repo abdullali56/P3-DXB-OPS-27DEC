@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
-export type IttBusPage = 'operations' | 'dispatch' | 'history';
+export type IttBusPage = 'operations' | 'dispatch' | 'history' | 'routes';
 export const DEFAULT_ITT_BUS_PAGE: IttBusPage = 'operations';
 export const ITT_BUS_PAGES: { id: IttBusPage; label: string }[] = [
   { id: 'operations', label: 'Operations' },
   { id: 'dispatch', label: 'Dispatch' },
   { id: 'history', label: 'History' },
+  { id: 'routes', label: 'Routes' },
 ];
 
 export interface IttBusPageRequest {
