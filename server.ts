@@ -2315,7 +2315,11 @@ interface IttBusTripRecord {
   receivedBy: string;
   escortedBy?: string;
   arrivalNote?: string;
-  status: 'In Transit' | 'Arrived';
+  handoverStatus?: 'Pending' | 'Confirmed';
+  handedOverBy?: string;
+  handedOverAt?: string;
+  exceptions?: { code: string; note: string; operator: string; at: string }[];
+  status: 'In Transit' | 'Arrived' | 'Cancelled';
   migrationReviewStatus: 'OK' | 'REVIEW';
   createdAt: string;
   updatedAt: string;
@@ -2350,6 +2354,40 @@ function ittMovementRevisionSafe(movement: { revision?: number } | undefined): n
   return Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
+interface IttBusControlSettings {
+  rushWarningMinutes: number | null;
+  rushCriticalMinutes: number | null;
+  congestionWindowMinutes: number;
+}
+const DEFAULT_ITT_BUS_CONTROL_SETTINGS: IttBusControlSettings = {
+  rushWarningMinutes: null,
+  rushCriticalMinutes: null,
+  congestionWindowMinutes: 20,
+};
+let ittBusControlSettings: IttBusControlSettings = { ...DEFAULT_ITT_BUS_CONTROL_SETTINGS };
+
+function normalizeIttBusControlSettings(raw: any): IttBusControlSettings {
+  const n = raw && typeof raw === 'object' ? raw : {};
+  const limit = (v: any): number | null => {
+    if (v === null || v === undefined || v === '') return null;
+    const num = Number(v);
+    return Number.isInteger(num) && num >= 1 && num <= 1440 ? num : null;
+  };
+  const warning = limit(n.rushWarningMinutes);
+  let critical = limit(n.rushCriticalMinutes);
+  if (warning !== null && critical !== null && critical >= warning) critical = null;
+  const cw = Number(n.congestionWindowMinutes);
+  const congestion = Number.isInteger(cw) && cw >= 1 && cw <= 240 ? cw : DEFAULT_ITT_BUS_CONTROL_SETTINGS.congestionWindowMinutes;
+  return { rushWarningMinutes: warning, rushCriticalMinutes: critical, congestionWindowMinutes: congestion };
+}
+
+// Supervisor = role contains "supervisor" or "manager". "Operations Controller" is a
+// normal operator role in this app, so "controller" is not a supervisor here.
+function isIttSupervisor(user: { role?: string } | null | undefined): boolean {
+  const role = String(user?.role || '').toLowerCase();
+  return role.includes('supervisor') || role.includes('manager');
+}
+
 function loadPersistentIttBusMovements() {
   ittBusFileCorrupt = false;
   try {
@@ -2375,12 +2413,17 @@ function loadPersistentIttBusMovements() {
       ittBusSnapshotVersion = Number(data.snapshotVersion);
     }
     if (Array.isArray(data.trips)) {
-      persistentIttBusTrips = data.trips.filter((t: any) => t && typeof t.tripId === 'string');
+      persistentIttBusTrips = data.trips
+        .filter((t: any) => t && typeof t.tripId === 'string')
+        .map((t: any) => (t.status === 'Arrived' && !t.handoverStatus ? { ...t, handoverStatus: 'Pending' } : t));
     }
     if (Number.isFinite(Number(data.tripCounter))) {
       ittBusTripCounter = Number(data.tripCounter);
     } else if (persistentIttBusTrips.length > 0) {
       ittBusTripCounter = persistentIttBusTrips.reduce((max, t) => Math.max(max, parseTripCounterSafe(t.tripId)), 0);
+    }
+    if (data.control && typeof data.control === 'object') {
+      ittBusControlSettings = normalizeIttBusControlSettings(data.control);
     }
     if (Number.isFinite(Number(data.tripsSnapshotVersion))) {
       ittBusTripsSnapshotVersion = Number(data.tripsSnapshotVersion);
@@ -2412,6 +2455,7 @@ function savePersistentIttBusMovements() {
       trips: persistentIttBusTrips,
       tripCounter: ittBusTripCounter,
       tripsSnapshotVersion: ittBusTripsSnapshotVersion,
+      control: ittBusControlSettings,
     },
     null,
     2
@@ -2874,6 +2918,51 @@ function getIttBusTripsSnapshot() {
   });
 }
 
+app.get('/api/itt-bus/settings', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ success: true, settings: ittBusControlSettings });
+});
+
+app.put('/api/itt-bus/settings', (req: Request, res: Response) => {
+  const operator = getFlightNotesOperator(req);
+  if (!operator) return res.status(401).json({ success: false, error: 'Sign in as an operator to change settings.' });
+  if (!isIttSupervisor(operator)) {
+    return res.status(403).json({ success: false, code: 'SUPERVISOR_REQUIRED', error: 'Only a supervisor can change rush limits.' });
+  }
+  const body = req.body || {};
+  const limit = (v: unknown): number | null | 'bad' => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 1 && n <= 1440 ? n : 'bad';
+  };
+  const warning = limit(body.rushWarningMinutes);
+  const critical = limit(body.rushCriticalMinutes);
+  const cw = Number(body.congestionWindowMinutes);
+  const congestion = Number.isInteger(cw) && cw >= 1 && cw <= 240 ? cw : null;
+  if (warning === 'bad' || critical === 'bad' || congestion === null) {
+    return res.status(400).json({ success: false, code: 'INVALID_THRESHOLD', error: 'Rush limits must be 1 to 1440 minutes and the congestion window 1 to 240 minutes.' });
+  }
+  if (warning !== null && critical !== null && critical >= warning) {
+    return res.status(400).json({ success: false, code: 'INVALID_THRESHOLD', error: 'Critical minutes must be less than warning minutes.' });
+  }
+  void withIttMovementLock(() => {
+    const previous = ittBusControlSettings;
+    ittBusControlSettings = { rushWarningMinutes: warning, rushCriticalMinutes: critical, congestionWindowMinutes: congestion };
+    try {
+      savePersistentIttBusMovements();
+    } catch (err) {
+      ittBusControlSettings = previous;
+      console.error('[IttBusSettings] Save failed.', err);
+      return res.status(500).json({ success: false, error: 'Could not save settings. Nothing changed.' });
+    }
+    broadcast('itt_bus:settings_update', { settings: ittBusControlSettings });
+    return res.json({ success: true, settings: ittBusControlSettings });
+  }).catch((err) => {
+    console.error('[IttBusSettings] Unexpected error.', err);
+    if (!res.headersSent) res.status(500).json({ success: false, error: 'Could not save settings.' });
+  });
+});
+
 app.get('/api/itt-bus/trips', (_req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json({ success: true, trips: getIttBusTripsSnapshot(), tripCounter: ittBusTripCounter, collectionVersion: ittBusTripsSnapshotVersion });
@@ -3058,6 +3147,112 @@ app.post('/api/itt-bus/trips/:tripId/arrive', (req: Request, res: Response) => {
   }).catch((err) => {
     console.error('[IttBusTrips] Unexpected arrive error.', err);
     if (!res.headersSent) res.status(500).json({ success: false, error: 'Could not mark arrived.' });
+  });
+});
+
+app.post('/api/itt-bus/trips/:tripId/handover', (req: Request, res: Response) => {
+  const operator = getFlightNotesOperator(req);
+  if (!operator) return res.status(401).json({ success: false, error: 'Sign in as an operator to confirm the handover.' });
+  const tripId = String(req.params.tripId || '').trim();
+  const clientVersion = Number(req.body?.recordVersion);
+  void withIttMovementLock(() => {
+    const idx = persistentIttBusTrips.findIndex((t) => t.tripId === tripId);
+    if (idx < 0) return res.status(404).json({ success: false, error: 'Trip not found.' });
+    const trip = persistentIttBusTrips[idx];
+    if (trip.status !== 'Arrived') {
+      return res.status(409).json({ success: false, code: 'NOT_ARRIVED', error: 'Confirm the bus arrival before the handover.', trip });
+    }
+    if (trip.handoverStatus === 'Confirmed') {
+      return res.status(409).json({ success: false, code: 'ALREADY_HANDED_OVER', error: 'Handover is already confirmed.', trip });
+    }
+    if (Number.isFinite(clientVersion) && clientVersion !== (trip.recordVersion || 0)) {
+      return res.status(409).json({ success: false, code: 'VERSION_CONFLICT', error: 'Trip was updated by another operator. Refresh and retry.', trip });
+    }
+    const serverNowIso = new Date().toISOString();
+    const nextVersion = (trip.recordVersion || 0) + 1;
+    const updated: IttBusTripRecord = {
+      ...trip,
+      handoverStatus: 'Confirmed',
+      handedOverBy: operator.name,
+      handedOverAt: serverNowIso,
+      updatedAt: serverNowIso,
+      recordVersion: nextVersion,
+      auditEvents: [{ id: `evt-${Date.now()}`, action: 'HANDOVER_CONFIRMED', operator: operator.name, at: serverNowIso, fromVersion: trip.recordVersion || 0, toVersion: nextVersion }, ...(trip.auditEvents || [])],
+    };
+    const previousTrips = persistentIttBusTrips;
+    const previousVersion = ittBusTripsSnapshotVersion;
+    persistentIttBusTrips = previousTrips.map((t) => (t.tripId === tripId ? updated : t));
+    ittBusTripsSnapshotVersion = previousVersion + 1;
+    try {
+      savePersistentIttBusMovements();
+    } catch (err) {
+      persistentIttBusTrips = previousTrips;
+      ittBusTripsSnapshotVersion = previousVersion;
+      console.error('[IttBusTrips] Handover save failed.', err);
+      return res.status(500).json({ success: false, error: 'Could not save the handover. Nothing changed.' });
+    }
+    broadcast('itt_bus:movement_update', { trips: getIttBusTripsSnapshot(), trip: updated, snapshotVersion: ittBusSnapshotVersion, collectionVersion: ittBusTripsSnapshotVersion });
+    return res.json({ success: true, trip: updated, trips: getIttBusTripsSnapshot(), collectionVersion: ittBusTripsSnapshotVersion });
+  }).catch((err) => {
+    console.error('[IttBusTrips] Unexpected handover error.', err);
+    if (!res.headersSent) res.status(500).json({ success: false, error: 'Could not confirm the handover.' });
+  });
+});
+
+const ITT_TRIP_EXCEPTION_CODES = ['BUS_DELAYED', 'BUS_CHANGED', 'PAX_NOT_LOCATED', 'PARTIAL_TRANSFER', 'MISSED_CONNECTION', 'CANCELLED'];
+
+app.post('/api/itt-bus/trips/:tripId/exception', (req: Request, res: Response) => {
+  const operator = getFlightNotesOperator(req);
+  if (!operator) return res.status(401).json({ success: false, error: 'Sign in as an operator to record an exception.' });
+  const tripId = String(req.params.tripId || '').trim();
+  const code = String(req.body?.code || '').trim().toUpperCase();
+  const note = String(req.body?.note || '').trim().slice(0, 300);
+  const clientVersion = Number(req.body?.recordVersion);
+  if (!ITT_TRIP_EXCEPTION_CODES.includes(code)) {
+    return res.status(400).json({ success: false, code: 'INVALID_EXCEPTION', error: 'Choose a valid exception type.' });
+  }
+  if (code === 'CANCELLED' && !isIttSupervisor(operator)) {
+    return res.status(403).json({ success: false, code: 'SUPERVISOR_REQUIRED', error: 'Only a supervisor can cancel a trip.' });
+  }
+  void withIttMovementLock(() => {
+    const idx = persistentIttBusTrips.findIndex((t) => t.tripId === tripId);
+    if (idx < 0) return res.status(404).json({ success: false, error: 'Trip not found.' });
+    const trip = persistentIttBusTrips[idx];
+    if (code === 'CANCELLED' && trip.status !== 'In Transit') {
+      return res.status(409).json({ success: false, code: 'CANNOT_CANCEL', error: 'Only an In Transit trip can be cancelled.', trip });
+    }
+    if (Number.isFinite(clientVersion) && clientVersion !== (trip.recordVersion || 0)) {
+      return res.status(409).json({ success: false, code: 'VERSION_CONFLICT', error: 'Trip was updated by another operator. Refresh and retry.', trip });
+    }
+    const serverNowIso = new Date().toISOString();
+    const nextVersion = (trip.recordVersion || 0) + 1;
+    const cancelling = code === 'CANCELLED';
+    const exception = { code, note, operator: operator.name, at: serverNowIso };
+    const updated: IttBusTripRecord = {
+      ...trip,
+      ...(cancelling ? { status: 'Cancelled' as const } : {}),
+      exceptions: [...(trip.exceptions || []), exception],
+      updatedAt: serverNowIso,
+      recordVersion: nextVersion,
+      auditEvents: [{ id: `evt-${Date.now()}`, action: cancelling ? 'CANCELLED' : 'EXCEPTION_ADDED', operator: operator.name, at: serverNowIso, fromVersion: trip.recordVersion || 0, toVersion: nextVersion }, ...(trip.auditEvents || [])],
+    };
+    const previousTrips = persistentIttBusTrips;
+    const previousVersion = ittBusTripsSnapshotVersion;
+    persistentIttBusTrips = previousTrips.map((t) => (t.tripId === tripId ? updated : t));
+    ittBusTripsSnapshotVersion = previousVersion + 1;
+    try {
+      savePersistentIttBusMovements();
+    } catch (err) {
+      persistentIttBusTrips = previousTrips;
+      ittBusTripsSnapshotVersion = previousVersion;
+      console.error('[IttBusTrips] Exception save failed.', err);
+      return res.status(500).json({ success: false, error: 'Could not save the exception. Nothing changed.' });
+    }
+    broadcast('itt_bus:movement_update', { trips: getIttBusTripsSnapshot(), trip: updated, snapshotVersion: ittBusSnapshotVersion, collectionVersion: ittBusTripsSnapshotVersion });
+    return res.json({ success: true, trip: updated, trips: getIttBusTripsSnapshot(), collectionVersion: ittBusTripsSnapshotVersion });
+  }).catch((err) => {
+    console.error('[IttBusTrips] Unexpected exception error.', err);
+    if (!res.headersSent) res.status(500).json({ success: false, error: 'Could not record the exception.' });
   });
 });
 

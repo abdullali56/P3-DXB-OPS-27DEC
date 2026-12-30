@@ -20,6 +20,7 @@ import {
 } from '../../utils/ittBusTrips';
 import type { IttBusTrip } from '../../utils/ittBusTrips';
 import { ITT_BUS_TOOL_ID, ITT_BUS_DISPATCH_TOOL_ID } from '../floating/ToolRegistry';
+import { IttBusStatusChip } from './IttBusStatusChip';
 
 const BOARD_FILTERS: { id: IttTripFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -53,7 +54,10 @@ export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?
   }, [effectiveShift]);
 
   const filtered = useMemo(() => filterTrips(trips, filter, search), [trips, filter, search]);
-  const historyTrips = useMemo(() => filtered.filter((t) => t.status === 'Arrived').filter(inShift), [filtered, inShift]);
+  const historyTrips = useMemo(
+    () => filtered.filter((t) => t.status === 'Arrived' || t.status === 'Cancelled').filter(inShift),
+    [filtered, inShift],
+  );
 
   const resetSearch = useCallback(() => {
     setSearch('');
@@ -146,17 +150,19 @@ export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[940px] border-collapse text-xs">
+          <table className="w-full min-w-[1080px] border-collapse text-xs">
             <thead>
               <tr className="text-[10px] uppercase tracking-wide text-[var(--theme-text-secondary)] border-y border-[var(--theme-border)] bg-[var(--theme-bg)]">
                 <th className="px-2 py-1.5 text-left font-semibold">Trip ID</th>
                 <th className="px-2 py-1.5 text-left font-semibold">Bus</th>
                 <th className="px-2 py-1.5 text-left font-semibold">Route</th>
                 <th className="px-2 py-1.5 text-left font-semibold">PAX</th>
+                <th className="px-2 py-1.5 text-left font-semibold">Status</th>
                 <th className="px-2 py-1.5 text-left font-semibold">Release Time</th>
                 <th className="px-2 py-1.5 text-left font-semibold">Arrival Time</th>
                 <th className="px-2 py-1.5 text-left font-semibold">Duration</th>
                 <th className="px-2 py-1.5 text-left font-semibold">Receiving Staff</th>
+                <th className="px-2 py-1.5 text-left font-semibold">Handover</th>
                 <th className="px-2 py-1.5 text-left font-semibold">Escorted By</th>
                 <th className="px-2 py-1.5 text-left font-semibold">Note</th>
               </tr>
@@ -164,6 +170,12 @@ export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?
             <tbody>
               {historyTrips.slice(0, historyLimit).map((t) => {
                 const cabins = tripCabinBreakdown(t);
+                const handoverText =
+                  t.handoverStatus === 'Confirmed'
+                    ? `Confirmed · ${t.handedOverBy || '-'} · ${gstHmFromIso(t.handedOverAt || '') || '-'}`
+                    : t.status === 'Arrived'
+                      ? 'Pending'
+                      : '—';
                 return (
                   <tr
                     key={t.tripId}
@@ -183,12 +195,14 @@ export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?
                         <div className="text-[10px] text-[var(--theme-text-secondary)]">{cabinLabel(cabins)}</div>
                       )}
                     </td>
+                    <td className="px-2 py-1.5"><IttBusStatusChip status={t.status} /></td>
                     <td className="px-2 py-1.5 whitespace-nowrap">{gstHmFromIso(t.releaseTimestamp)}</td>
                     <td className="px-2 py-1.5 whitespace-nowrap">{t.arrivalTimestamp ? gstHmFromIso(t.arrivalTimestamp) : '-'}</td>
                     <td className="px-2 py-1.5 whitespace-nowrap">
                       {formatDuration(journeyDurationMinutes(t.releaseTimestamp, t.arrivalTimestamp))}
                     </td>
                     <td className="px-2 py-1.5 whitespace-nowrap">{t.receivedBy || t.releasedBy || '-'}</td>
+                    <td className="px-2 py-1.5 whitespace-nowrap">{handoverText}</td>
                     <td className="px-2 py-1.5 whitespace-nowrap">{t.escortedBy || '-'}</td>
                     <td className="px-2 py-1.5 min-w-[160px] max-w-[260px] break-words">{t.arrivalNote || '-'}</td>
                   </tr>
@@ -196,7 +210,7 @@ export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?
               })}
               {historyTrips.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-2 py-4 text-center text-[var(--theme-text-secondary)]">No completed trips</td>
+                  <td colSpan={12} className="px-2 py-4 text-center text-[var(--theme-text-secondary)]">No completed trips</td>
                 </tr>
               )}
             </tbody>

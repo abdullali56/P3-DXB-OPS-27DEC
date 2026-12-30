@@ -179,6 +179,71 @@ export interface ArriveTripDetails {
   arrivalNote?: string;
 }
 
+/** Confirms the passenger handover on an arrived trip. */
+export async function confirmHandover(
+  operatorId: string,
+  tripId: string,
+  recordVersion?: number
+): Promise<ArriveTripResult> {
+  try {
+    const res = await fetch(`/api/itt-bus/trips/${encodeURIComponent(tripId)}/handover`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-operator-id': operatorId },
+      body: JSON.stringify({ recordVersion }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (res.status === 409) {
+      await IttBusTripStore.refreshFromServer();
+      return {
+        ok: false,
+        conflict: true,
+        alreadyArrived: payload?.code === 'ALREADY_HANDED_OVER',
+        error: payload?.error || 'Trip changed. Reload and try again.',
+      };
+    }
+    if (!res.ok) return { ok: false, error: payload?.error || 'Could not confirm the handover.' };
+    if (Array.isArray(payload?.trips)) {
+      IttBusTripStore.applySnapshot(payload.trips, payload?.collectionVersion ?? payload?.snapshotVersion);
+    } else if (payload?.trip) {
+      IttBusTripStore.applyUpdate([payload.trip]);
+    }
+    return { ok: true, trip: payload?.trip };
+  } catch {
+    return { ok: false, error: 'Could not confirm the handover. Check the connection and try again.' };
+  }
+}
+
+/** Records an exception (delay, changed bus, missed connection, cancel, ...) on a trip. */
+export async function addTripException(
+  operatorId: string,
+  tripId: string,
+  code: string,
+  note: string,
+  recordVersion?: number
+): Promise<ArriveTripResult> {
+  try {
+    const res = await fetch(`/api/itt-bus/trips/${encodeURIComponent(tripId)}/exception`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-operator-id': operatorId },
+      body: JSON.stringify({ code, note, recordVersion }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (res.status === 409) {
+      await IttBusTripStore.refreshFromServer();
+      return { ok: false, conflict: true, error: payload?.error || 'Trip changed. Reload and try again.' };
+    }
+    if (!res.ok) return { ok: false, error: payload?.error || 'Could not record the exception.' };
+    if (Array.isArray(payload?.trips)) {
+      IttBusTripStore.applySnapshot(payload.trips, payload?.collectionVersion ?? payload?.snapshotVersion);
+    } else if (payload?.trip) {
+      IttBusTripStore.applyUpdate([payload.trip]);
+    }
+    return { ok: true, trip: payload?.trip };
+  } catch {
+    return { ok: false, error: 'Could not record the exception. Check the connection and try again.' };
+  }
+}
+
 export async function arriveTrip(
   operatorId: string,
   tripId: string,

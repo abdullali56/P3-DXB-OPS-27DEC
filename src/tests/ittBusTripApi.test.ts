@@ -30,12 +30,12 @@ function stopServer(h: ServerHandle) {
   else h.child.kill('SIGTERM');
 }
 
-async function openClient(base: string, id: string, name: string, station: string = 'Terminal 3 Concourse A') {
+async function openClient(base: string, id: string, name: string, station: string = 'Terminal 3 Concourse A', role: string = 'Operations Controller') {
   const ws = new WebSocket(base.replace('http', 'ws') + '/ws');
   ws.on('message', () => {});
   await new Promise<void>((resolve, reject) => { ws.once('open', () => resolve()); ws.once('error', reject); });
   ws.send(JSON.stringify({ type: 'user:identify', payload: { id } }));
-  ws.send(JSON.stringify({ type: 'user:join', payload: { id, name, role: 'Operations Controller', station, status: 'online', color: '#10b981', hasJoined: true } }));
+  ws.send(JSON.stringify({ type: 'user:join', payload: { id, name, role, station, status: 'online', color: '#10b981', hasJoined: true } }));
   await sleep(500);
   return ws;
 }
@@ -54,6 +54,7 @@ async function main() {
   const base = server.base;
   const ws = await openClient(base, 'opAlpha', 'AlphaOp', 'Terminal 3 Concourse A');
   const ws2 = await openClient(base, 'opCharlie', 'CharlieOp', 'Terminal 3 Concourse C');
+  const wsSup = await openClient(base, 'opSup', 'SupOp', 'Terminal 3 Concourse A', 'Supervisor');
   try {
     // release 1
     const r1 = await post(base, '/api/itt-bus/trips/release', { busNumber: '12', fromArea: 'A', toArea: 'C', idempotencyKey: 'k1' }, 'opAlpha');
@@ -103,6 +104,34 @@ async function main() {
     // arrive ITT-002 from the receiving area (no escort or note)
     const a4 = await post(base, '/api/itt-bus/trips/ITT-002/arrive', { idempotencyKey: 'a4', recordVersion: 1 }, 'opCharlie');
     check('arrive without escort 200', a4.status === 200 && a4.payload?.trip?.escortedBy === '' && a4.payload?.trip?.arrivalNote === '');
+    // handover: only after arrival, once
+    const hEarly = await post(base, '/api/itt-bus/trips/ITT-003/handover', { recordVersion: 1 }, 'opCharlie');
+    check('handover before arrival 409', hEarly.status === 409 && hEarly.payload?.code === 'NOT_ARRIVED');
+    const hStale = await post(base, '/api/itt-bus/trips/ITT-001/handover', { recordVersion: 1 }, 'opAlpha');
+    check('handover stale version 409', hStale.status === 409 && hStale.payload?.code === 'VERSION_CONFLICT');
+    const h1 = await post(base, '/api/itt-bus/trips/ITT-001/handover', { recordVersion: 2 }, 'opAlpha');
+    check('handover 200', h1.status === 200, JSON.stringify(h1.payload));
+    check('handover confirmed', h1.payload?.trip?.handoverStatus === 'Confirmed');
+    check('handover by operator', h1.payload?.trip?.handedOverBy === 'AlphaOp');
+    const h2 = await post(base, '/api/itt-bus/trips/ITT-001/handover', { recordVersion: 3 }, 'opCharlie');
+    check('second handover 409', h2.status === 409 && h2.payload?.code === 'ALREADY_HANDED_OVER');
+
+    // exceptions
+    const ex1 = await post(base, '/api/itt-bus/trips/ITT-002/exception', { code: 'BUS_DELAYED', note: 'Traffic at gate', recordVersion: 2 }, 'opAlpha');
+    check('exception 200', ex1.status === 200, JSON.stringify(ex1.payload));
+    check('exception saved', ex1.payload?.trip?.exceptions?.length === 1 && ex1.payload?.trip?.exceptions[0].code === 'BUS_DELAYED');
+    check('exception note saved', ex1.payload?.trip?.exceptions[0].note === 'Traffic at gate');
+    check('exception keeps arrived status', ex1.payload?.trip?.status === 'Arrived');
+    const exBad = await post(base, '/api/itt-bus/trips/ITT-002/exception', { code: 'NOT_A_CODE', recordVersion: 3 }, 'opAlpha');
+    check('unknown exception 400', exBad.status === 400 && exBad.payload?.code === 'INVALID_EXCEPTION');
+    const exCancelOp = await post(base, '/api/itt-bus/trips/ITT-004/exception', { code: 'CANCELLED', note: '', recordVersion: 1 }, 'opAlpha');
+    check('cancel by operator 403', exCancelOp.status === 403 && exCancelOp.payload?.code === 'SUPERVISOR_REQUIRED');
+    const exCancelSup = await post(base, '/api/itt-bus/trips/ITT-004/exception', { code: 'CANCELLED', note: 'Bus went mechanical', recordVersion: 1 }, 'opSup');
+    check('cancel by supervisor 200', exCancelSup.status === 200, JSON.stringify(exCancelSup.payload));
+    check('cancel sets status Cancelled', exCancelSup.payload?.trip?.status === 'Cancelled');
+    const exCancelAgain = await post(base, '/api/itt-bus/trips/ITT-004/exception', { code: 'CANCELLED', note: '', recordVersion: 2 }, 'opSup');
+    check('second cancel 409', exCancelAgain.status === 409 && exCancelAgain.payload?.code === 'CANNOT_CANCEL');
+
     // unauthorized (no operator) -> 401
     const u = await post(base, '/api/itt-bus/trips/release', { busNumber: '1', fromArea: 'A', toArea: 'C', idempotencyKey: 'kx' });
     check('unauth 401', u.status === 401);
@@ -119,9 +148,14 @@ async function main() {
     const persistedFirst = t.trips.find((x: any) => x.tripId === 'ITT-001');
     check('persisted escort', persistedFirst?.escortedBy === 'KHAN');
     check('persisted arrival note', persistedFirst?.arrivalNote === 'PAX RUSH TO GATE BY KHAN');
+    check('persisted handover', persistedFirst?.handoverStatus === 'Confirmed' && persistedFirst?.handedOverBy === 'AlphaOp');
+    const persistedSecond = t.trips.find((x: any) => x.tripId === 'ITT-002');
+    check('persisted exception', persistedSecond?.exceptions?.[0]?.code === 'BUS_DELAYED');
+    const persistedCancelled = t.trips.find((x: any) => x.tripId === 'ITT-004');
+    check('persisted cancelled status', persistedCancelled?.status === 'Cancelled');
     stopServer(server2);
   } finally {
-    try { ws.close(); ws2.close(); } catch {}
+    try { ws.close(); ws2.close(); wsSup.close(); } catch {}
     stopServer(server);
   }
   console.log(`\nSummary: ${passed} passed, ${failed} failed`);

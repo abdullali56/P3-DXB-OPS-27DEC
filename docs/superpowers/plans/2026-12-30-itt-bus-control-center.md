@@ -343,7 +343,7 @@ git commit -m "feat: add ITT bus live dashboard indicators"
   - Server file key `control`: `{ rushWarningMinutes: number | null; rushCriticalMinutes: number | null; congestionWindowMinutes: number }`, default `{ rushWarningMinutes: null, rushCriticalMinutes: null, congestionWindowMinutes: 20 }`.
   - `GET /api/itt-bus/settings` → `{ success: true, settings }`.
   - `PUT /api/itt-bus/settings` (header `x-operator-id`) body `{ rushWarningMinutes, rushCriticalMinutes, congestionWindowMinutes }` → 401 if not signed in, 403 `SUPERVISOR_REQUIRED` if not a supervisor, 400 `INVALID_THRESHOLD` unless each rush value is `null` or an integer 1–1440 and `rushCriticalMinutes < rushWarningMinutes` when both are set, and `congestionWindowMinutes` is an integer 1–240. Saves atomically (same save function), returns `{ success: true, settings }`.
-  - `export function isIttSupervisor(user: { role?: string } | null | undefined): boolean` in `server.ts` (role lower-case contains `supervisor`, `controller` or `manager`).
+  - `export function isIttSupervisor(user: { role?: string } | null | undefined): boolean` in `server.ts` (role lower-case contains `supervisor` or `manager`; "Operations Controller" is a normal operator role, not a supervisor).
   - `src/utils/ittBusSettingsStore.ts`: `DEFAULT_ITT_BUS_SETTINGS`, `useIttBusSettings(): { settings: IttBusThresholds; loaded: boolean }` (fetches `/api/itt-bus/settings` on first subscribe, caches in module state, `useSyncExternalStore`), `saveIttBusSettings(operatorId, settings): Promise<{ ok: boolean; settings?: IttBusThresholds; error?: string }>`, `refreshIttBusSettings()`.
   - `src/utils/ittBusMetrics.ts` adds `export type IttRushLevel = 'Normal' | 'Rush' | 'Critical' | 'NotSet' | 'NoFlight'` and `export function classifyIttRush(minutesRemaining: number | null, thresholds: IttBusThresholds): IttRushLevel` — `null` minutes or unset thresholds → `'NotSet'`; `<= rushCriticalMinutes` or negative → `'Critical'`; `<= rushWarningMinutes` → `'Rush'`; else `'Normal'`.
   - `IttBusRushMonitor({ trips, onOpenTool }: { trips: IttBusTrip[]; onOpenTool?: (id: string) => void })` — lists `In Transit` trips with an outbound flight, sorted Critical → Rush → Normal → NoFlight → NotSet, each row showing Trip ID, Bus, Direction, Inbound/Outbound, PAX, Released time, minutes to outbound STD/ETD, and the rush label as text. When thresholds are unset it shows `Rush limits not set - set them in Supervisor settings` and lists trips without a rush label. Header button `Open Dispatch`.
@@ -352,7 +352,7 @@ git commit -m "feat: add ITT bus live dashboard indicators"
 
 `src/tests/ittBusSettingsApi.test.ts` (copy the server spawn/stop and `openClient` helpers from `ittBusTripApi.test.ts`; use port 3101 and a temp data file; override the settings file path with the same `ITT_BUS_MOVEMENTS_FILE` env):
 - `GET /api/itt-bus/settings` → 200 with `rushWarningMinutes === null`, `congestionWindowMinutes === 20`.
-- `PUT` as operator `opAlpha` (role `Operations Controller`) → 403 `SUPERVISOR_REQUIRED`.
+- `PUT` as operator `opAlpha` (role `Operations Controller`) → 403 `SUPERVISOR_REQUIRED` (so "controller" must not count as supervisor).
 - `PUT` as `opSup` with role `Supervisor` and `{ rushWarningMinutes: 60, rushCriticalMinutes: 30, congestionWindowMinutes: 15 }` → 200 and values saved.
 - `PUT` with critical 70 > warning 60 → 400 `INVALID_THRESHOLD`; warning `"abc"` → 400.
 - After a server restart the saved thresholds load.
@@ -694,7 +694,7 @@ cd P3-DXB-OPS-27DEC && npx tsx src/tests/ittBusTeamsMessage.test.ts && npm run l
 
 - [ ] **Step 1: Write the failing unit test**
 
-Add checks: trips `A->C` and `C->A` and `A->T2`; filter `'alpha-to-charlie'` returns only the `A->C` trip; `'charlie-to-alpha'` only `C->A`; `isSupervisorRole('Operations Controller') === true`, `isSupervisorRole('Supervisor') === true`, `isSupervisorRole('Agent') === false`, `isSupervisorRole('') === false`.
+Add checks: trips `A->C` and `C->A` and `A->T2`; filter `'alpha-to-charlie'` returns only the `A->C` trip; `'charlie-to-alpha'` only `C->A`; `isSupervisorRole('Operations Controller') === false`, `isSupervisorRole('Supervisor') === true`, `isSupervisorRole('Manager') === true`, `isSupervisorRole('Agent') === false`, `isSupervisorRole('') === false`.
 
 - [ ] **Step 2: Run test to verify it fails**
 

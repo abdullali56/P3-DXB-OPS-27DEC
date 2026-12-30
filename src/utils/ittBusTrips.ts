@@ -7,13 +7,35 @@
  *
  * Bus number is NOT a primary key. Every release creates a new immutable Trip.
  */
-export type IttTripStatus = 'In Transit' | 'Arrived';
+export type IttTripStatus = 'In Transit' | 'Arrived' | 'Cancelled';
+
+export type IttTripExceptionCode =
+  | 'BUS_DELAYED'
+  | 'BUS_CHANGED'
+  | 'PAX_NOT_LOCATED'
+  | 'PARTIAL_TRANSFER'
+  | 'MISSED_CONNECTION'
+  | 'CANCELLED';
+
+export interface IttTripException {
+  code: IttTripExceptionCode;
+  note: string;
+  operator: string;
+  at: string;
+}
 
 export type IttBusRouteArea = 'A' | 'C';
 
 export interface IttBusTripAuditEvent {
   id: string;
-  action: 'RELEASED' | 'ARRIVED' | 'ESCORT_UPDATED' | 'ESCORT_CLEARED';
+  action:
+    | 'RELEASED'
+    | 'ARRIVED'
+    | 'ESCORT_UPDATED'
+    | 'ESCORT_CLEARED'
+    | 'HANDOVER_CONFIRMED'
+    | 'EXCEPTION_ADDED'
+    | 'CANCELLED';
   operator: string;
   at: string;
   fromVersion: number;
@@ -48,6 +70,11 @@ export interface IttBusTrip {
   escortedBy?: string;
   /** Operator note saved with the arrival, for example "PAX RUSH TO GATE BY KHAN". */
   arrivalNote?: string;
+  /** Set to Pending when an arrived trip is read without this field. */
+  handoverStatus?: 'Pending' | 'Confirmed';
+  handedOverBy?: string;
+  handedOverAt?: string;
+  exceptions?: IttTripException[];
   status: IttTripStatus;
   migrationReviewStatus: 'OK' | 'REVIEW';
   createdAt: string; // UTC ISO
@@ -169,6 +196,7 @@ export function tripHaystack(t: IttBusTrip): string {
     t.tripId, t.internalId, t.busNumber, t.inboundFlight, t.outboundFlight, t.destination,
     t.gate, t.fromArea, t.toArea, t.route, t.status, t.operationalDate,
     t.releasedBy, t.receivedBy, t.escortedBy, t.arrivalNote, t.releaseTimestamp, t.arrivalTimestamp,
+    t.handoverStatus, t.handedOverBy, ...(t.exceptions || []).flatMap((e) => [e.code, e.note]),
     t.migrationReviewStatus, String(t.passengerCount), String(t.dispatchPaxSnapshot),
     ...(tripCabinBreakdown(t) ? [cabinLabel(tripCabinBreakdown(t))] : []),
     ...(t.linkedConnectionIds || []),
