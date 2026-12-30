@@ -14,7 +14,8 @@ import {
   nextIttBusDeparture,
   type IttBusRouteConfig,
 } from '../../utils/ittBusRoutes';
-import { ITT_BUS_TOOL_ID, ITT_BUS_DISPATCH_TOOL_ID } from '../floating/ToolRegistry';
+import { ITT_BUS_TOOL_ID } from '../floating/ToolRegistry';
+import { requestIttBusPage } from '../../utils/ittBusPageStore';
 
 const inputCls =
   'w-full border border-[var(--theme-border)] rounded-md px-2 py-1.5 text-xs bg-[var(--theme-bg)] text-[var(--theme-text)] focus:outline-none focus:border-blue-500';
@@ -152,14 +153,14 @@ export default function IttBusRouteSchedule({
             )}
             <button
               type="button"
-              onClick={() => onOpenTool?.(ITT_BUS_DISPATCH_TOOL_ID)}
+              onClick={() => { requestIttBusPage('dispatch'); onOpenTool?.(ITT_BUS_TOOL_ID); }}
               className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
             >
               Open Dispatch
             </button>
             <button
               type="button"
-              onClick={() => onOpenTool?.(ITT_BUS_TOOL_ID)}
+              onClick={() => { requestIttBusPage('operations'); onOpenTool?.(ITT_BUS_TOOL_ID); }}
               className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
             >
               Open Live Board

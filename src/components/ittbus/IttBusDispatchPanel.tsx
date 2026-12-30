@@ -22,7 +22,7 @@ import { IttFlightDetailCard } from './IttFlightDetailCard';
 import { activeTripsForBus, gstHmFromIso } from '../../utils/ittBusTrips';
 import type { IttBusTrip } from '../../utils/ittBusTrips';
 import { buildIttBusTeamsUpdate, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
-import { ITT_BUS_TOOL_ID } from '../floating/ToolRegistry';
+import type { IttBusPage } from '../../utils/ittBusPageStore';
 
 const genKey = () => `rk-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
@@ -138,7 +138,7 @@ const T2_CHECKS: { key: keyof T2Checks; label: string }[] = [
   { key: 'auth', label: 'Release authorized' },
 ];
 
-export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (toolId: string) => void } = {}) {
+export default function IttBusDispatchPanel({ onOpenPage }: { onOpenPage?: (page: IttBusPage) => void } = {}) {
   const operatorId = (useActiveUserId() || '').trim();
   const liveFlights = useGlobalLiveFlights();
   const trips = useIttBusTrips();
@@ -374,7 +374,7 @@ export default function IttBusDispatchPanel({ onOpenTool }: { onOpenTool?: (tool
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => onOpenTool?.(ITT_BUS_TOOL_ID)}
+              onClick={() => onOpenPage?.('operations')}
               className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
             >
               Open Live Board

@@ -28,7 +28,7 @@ import {
 } from '../../utils/ittBusTrips';
 import type { IttBusTrip } from '../../utils/ittBusTrips';
 import { buildIttBusTeamsUpdate, buildIttT2Update, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
-import { ITT_BUS_DISPATCH_TOOL_ID, ITT_BUS_HISTORY_TOOL_ID } from '../floating/ToolRegistry';
+import type { IttBusPage } from '../../utils/ittBusPageStore';
 import { useIttBusSettings } from '../../utils/ittBusSettingsStore';
 import { computeIttBusMetrics } from '../../utils/ittBusMetrics';
 import { ittBusRushList } from '../../utils/ittBusRush';
@@ -85,7 +85,7 @@ function loadArrivalDefaults(): { escortedBy: string; arrivalNote: string } {
   return { escortedBy: DEFAULT_ARRIVAL_ESCORT, arrivalNote: DEFAULT_ARRIVAL_NOTE };
 }
 
-export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (toolId: string) => void } = {}) {
+export default function IttBusOperationsScreen({ onOpenPage }: { onOpenPage?: (page: IttBusPage) => void } = {}) {
   const operatorId = (useActiveUserId() || '').trim();
   const trips = useIttBusTrips();
   const liveFlights = useGlobalLiveFlights();
@@ -310,14 +310,14 @@ export default function IttBusOperationsScreen({ onOpenTool }: { onOpenTool?: (t
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onOpenTool?.(ITT_BUS_DISPATCH_TOOL_ID)}
+            onClick={() => onOpenPage?.('dispatch')}
             className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
           >
             Open Dispatch
           </button>
           <button
             type="button"
-            onClick={() => onOpenTool?.(ITT_BUS_HISTORY_TOOL_ID)}
+            onClick={() => onOpenPage?.('history')}
             className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
           >
             Open History

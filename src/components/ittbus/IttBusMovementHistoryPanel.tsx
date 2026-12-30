@@ -19,7 +19,7 @@ import {
   IttTripFilter,
 } from '../../utils/ittBusTrips';
 import type { IttBusTrip } from '../../utils/ittBusTrips';
-import { ITT_BUS_TOOL_ID, ITT_BUS_DISPATCH_TOOL_ID } from '../floating/ToolRegistry';
+import type { IttBusPage } from '../../utils/ittBusPageStore';
 import { IttBusStatusChip } from './IttBusStatusChip';
 import { useActiveUserId } from '../../utils/userPreferencesStore';
 import { buildIttShiftHandover, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
@@ -32,7 +32,7 @@ const BOARD_FILTERS: { id: IttTripFilter; label: string }[] = [
   { id: 'charlie', label: 'Charlie' },
 ];
 
-export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?: (toolId: string) => void } = {}) {
+export default function IttBusMovementHistoryPanel({ onOpenPage }: { onOpenPage?: (page: IttBusPage) => void } = {}) {
   const trips = useIttBusTrips();
   const operatorId = (useActiveUserId() || '').trim();
   const [copiedHandover, setCopiedHandover] = useState(false);
@@ -102,14 +102,14 @@ export default function IttBusMovementHistoryPanel({ onOpenTool }: { onOpenTool?
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => onOpenTool?.(ITT_BUS_TOOL_ID)}
+              onClick={() => onOpenPage?.('operations')}
               className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
             >
               Open Live Board
             </button>
             <button
               type="button"
-              onClick={() => onOpenTool?.(ITT_BUS_DISPATCH_TOOL_ID)}
+              onClick={() => onOpenPage?.('dispatch')}
               className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
             >
               Open Dispatch
