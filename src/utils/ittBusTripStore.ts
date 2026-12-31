@@ -122,16 +122,44 @@ export interface ReleaseTripInput {
   linkedConnectionIds?: string[];
   force?: boolean;
   idempotencyKey: string;
+  /** When set, the server releases this Pending/Assigned trip instead of creating a new one. */
+  tripId?: string;
+  recordVersion?: number;
 }
 
 export interface ReleaseTripResult {
   ok: boolean;
   trip?: IttBusTrip;
   activeTrip?: IttBusTrip;
+  existingTrip?: IttBusTrip;
   busActive?: boolean;
   conflict?: boolean;
+  alreadyReleased?: boolean;
+  notAssigned?: boolean;
+  notPending?: boolean;
+  sourceExists?: boolean;
   error?: string;
   unconfirmed?: boolean;
+}
+
+export interface CreateTripInput {
+  source: 'manual' | 'action-plan';
+  sourceKey?: string;
+  busNumber?: string;
+  fromArea: string;
+  toArea: string;
+  inboundFlight?: string;
+  outboundFlight?: string;
+  destination?: string;
+  gate?: string;
+  inboundGate?: string;
+  firstClass?: number;
+  businessClass?: number;
+  premiumEconomy?: number;
+  economyClass?: number;
+  dueAt?: string;
+  force?: boolean;
+  idempotencyKey: string;
 }
 
 export interface ArriveTripResult {
@@ -145,14 +173,23 @@ export interface ArriveTripResult {
 
 export async function releaseTrip(operatorId: string, input: ReleaseTripInput): Promise<ReleaseTripResult> {
   try {
+    const body: Record<string, unknown> = { ...input };
+    if (input.tripId === undefined) delete body.tripId;
+    if (input.recordVersion === undefined) delete body.recordVersion;
     const res = await fetch('/api/itt-bus/trips/release', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-operator-id': operatorId },
-      body: JSON.stringify(input),
+      body: JSON.stringify(body),
     });
     const payload = await res.json().catch(() => ({}));
     if (res.status === 409 && payload?.code === 'BUS_ACTIVE') {
       return { ok: false, busActive: true, activeTrip: payload?.activeTrip, error: payload?.error };
+    }
+    if (res.status === 409 && payload?.code === 'ALREADY_RELEASED') {
+      return { ok: false, alreadyReleased: true, trip: payload?.trip, error: payload?.error || 'Trip is already released.' };
+    }
+    if (res.status === 409 && payload?.code === 'NOT_ASSIGNED') {
+      return { ok: false, notAssigned: true, error: payload?.error || 'Assign a bus before release.' };
     }
     if (res.status === 409) {
       await IttBusTripStore.refreshFromServer();
@@ -173,6 +210,81 @@ export async function releaseTrip(operatorId: string, input: ReleaseTripInput): 
     return { ok: true, trip: payload?.trip };
   } catch {
     return { ok: false, error: 'Could not release bus. Check the connection and try again.' };
+  }
+}
+
+function applyTripResponse(payload: any): void {
+  if (Array.isArray(payload?.trips)) {
+    IttBusTripStore.applySnapshot(payload.trips, payload?.collectionVersion ?? payload?.snapshotVersion);
+  } else if (payload?.trip) {
+    IttBusTripStore.applyUpdate([payload.trip]);
+  }
+}
+
+/** Adds a manual Pending transfer or saves an Action Plan connection with a bus. */
+export async function createTrip(operatorId: string, input: CreateTripInput): Promise<ReleaseTripResult> {
+  try {
+    const res = await fetch('/api/itt-bus/trips', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-operator-id': operatorId },
+      body: JSON.stringify(input),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (res.status === 409 && payload?.code === 'BUS_ACTIVE') {
+      return { ok: false, busActive: true, activeTrip: payload?.activeTrip, error: payload?.error };
+    }
+    if (res.status === 409 && payload?.code === 'SOURCE_EXISTS') {
+      return { ok: false, sourceExists: true, existingTrip: payload?.existingTrip || payload?.trip, error: payload?.error };
+    }
+    if (res.status === 409) {
+      return { ok: false, conflict: true, error: payload?.error || 'Transfer already exists. Refresh and try again.' };
+    }
+    if (res.status === 202) {
+      if (payload?.trip) IttBusTripStore.applyUpdate([payload.trip]);
+      return { ok: true, unconfirmed: true, trip: payload?.trip };
+    }
+    if (!res.ok) {
+      return { ok: false, error: payload?.error || 'Could not add the transfer.' };
+    }
+    applyTripResponse(payload);
+    return { ok: true, trip: payload?.trip };
+  } catch {
+    return { ok: false, error: 'Could not add the transfer. Check the connection and try again.' };
+  }
+}
+
+/** Assigns a bus to a Pending trip. */
+export async function assignTrip(
+  operatorId: string,
+  tripId: string,
+  busNumber: string,
+  recordVersion?: number,
+  force?: boolean
+): Promise<ReleaseTripResult> {
+  try {
+    const res = await fetch(`/api/itt-bus/trips/${encodeURIComponent(tripId)}/assign`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-operator-id': operatorId },
+      body: JSON.stringify({ busNumber, recordVersion, force: Boolean(force) }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (res.status === 409 && payload?.code === 'BUS_ACTIVE') {
+      return { ok: false, busActive: true, activeTrip: payload?.activeTrip, error: payload?.error };
+    }
+    if (res.status === 409 && payload?.code === 'NOT_PENDING') {
+      return { ok: false, notPending: true, trip: payload?.trip, error: payload?.error || 'Trip is not Pending.' };
+    }
+    if (res.status === 409) {
+      await IttBusTripStore.refreshFromServer();
+      return { ok: false, conflict: true, error: payload?.error || 'Trip changed. Reload and try again.' };
+    }
+    if (!res.ok) {
+      return { ok: false, error: payload?.error || 'Could not assign the bus.' };
+    }
+    applyTripResponse(payload);
+    return { ok: true, trip: payload?.trip };
+  } catch {
+    return { ok: false, error: 'Could not assign the bus. Check the connection and try again.' };
   }
 }
 
