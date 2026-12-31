@@ -91,5 +91,19 @@ const c3 = computeIttBusCongestion([arrivedToday, cancelled, oldArrived], NOW, 2
 check('arrived and cancelled ignored', c3.length === 0);
 check('empty congestion', computeIttBusCongestion([], NOW, 20).length === 0);
 
+// Task 4: overdue grace and pre-release trips
+check('default grace 0', DEFAULT_ITT_BUS_THRESHOLDS.overdueGraceMinutes === 0);
+const pendingToday: IttBusTrip = { ...inTransit, tripId: 'ITT-040', status: 'Pending', busNumber: '', releaseTimestamp: '' };
+const assignedToday: IttBusTrip = { ...inTransit, tripId: 'ITT-041', status: 'Assigned', releaseTimestamp: '', firstClass: 1, businessClass: 0, premiumEconomy: 0, economyClass: 0, passengerCount: 1 };
+const mp = computeIttBusMetrics([inTransit, pendingToday, assignedToday], NOW, DEFAULT_ITT_BUS_THRESHOLDS);
+check('pending/assigned not active', mp.activeBuses === 1, String(mp.activeBuses));
+check('pending/assigned not released today', mp.busesReleasedToday === 1, String(mp.busesReleasedToday));
+check('pending/assigned not in pax total', mp.totalPassengersToday === 8, String(mp.totalPassengersToday));
+const t2Assigned: IttBusTrip = { ...assignedToday, tripId: 'ITT-042', fromArea: 'C', toArea: 'T2' };
+check('assigned T2 not counted', computeIttBusMetrics([t2Assigned], NOW, DEFAULT_ITT_BUS_THRESHOLDS).t2TransfersToday === 0);
+const withGrace = { ...DEFAULT_ITT_BUS_THRESHOLDS, overdueGraceMinutes: 12 };
+check('grace field is part of thresholds', withGrace.overdueGraceMinutes === 12);
+check('thresholds stay pure data', computeIttBusMetrics([], NOW, withGrace).activeBuses === 0);
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

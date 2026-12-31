@@ -102,6 +102,7 @@ export default function IttBusRushMonitor({
       rushWarningMinutes: clearRush ? null : numOrNull(warnStr),
       rushCriticalMinutes: clearRush ? null : numOrNull(critStr),
       congestionWindowMinutes: win,
+      overdueGraceMinutes: thresholds.overdueGraceMinutes,
     };
     setSaving(true);
     const res = await saveIttBusSettings(operatorId, next);

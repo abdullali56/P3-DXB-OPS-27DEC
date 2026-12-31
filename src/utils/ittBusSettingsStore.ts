@@ -23,10 +23,13 @@ function normalize(raw: unknown): IttBusThresholds {
     const n = Number(v);
     return v !== null && v !== undefined && v !== '' && Number.isInteger(n) ? n : fb;
   };
+  const rawGrace = int(r.overdueGraceMinutes, DEFAULT_ITT_BUS_THRESHOLDS.overdueGraceMinutes) ?? DEFAULT_ITT_BUS_THRESHOLDS.overdueGraceMinutes;
+  const overdueGraceMinutes = rawGrace >= 0 && rawGrace <= 240 ? rawGrace : DEFAULT_ITT_BUS_THRESHOLDS.overdueGraceMinutes;
   return {
     rushWarningMinutes: int(r.rushWarningMinutes, null),
     rushCriticalMinutes: int(r.rushCriticalMinutes, null),
     congestionWindowMinutes: int(r.congestionWindowMinutes, DEFAULT_ITT_BUS_THRESHOLDS.congestionWindowMinutes) ?? DEFAULT_ITT_BUS_THRESHOLDS.congestionWindowMinutes,
+    overdueGraceMinutes,
   };
 }
 

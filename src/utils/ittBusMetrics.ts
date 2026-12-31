@@ -12,12 +12,15 @@ export interface IttBusThresholds {
   rushWarningMinutes: number | null;
   rushCriticalMinutes: number | null;
   congestionWindowMinutes: number;
+  /** Minutes past the due time before a transfer shows as overdue. 0 = right at due time. */
+  overdueGraceMinutes: number;
 }
 
 export const DEFAULT_ITT_BUS_THRESHOLDS: IttBusThresholds = {
   rushWarningMinutes: null,
   rushCriticalMinutes: null,
   congestionWindowMinutes: 20,
+  overdueGraceMinutes: 0,
 };
 
 export type IttRushLevel = 'Normal' | 'Rush' | 'Critical' | 'NotSet' | 'NoFlight';
@@ -67,7 +70,11 @@ export function computeIttBusMetrics(
   const today = gstDateFromIso(nowIso);
   const active = list.filter((t) => t.status === 'In Transit');
   const todayTrips = list.filter(
-    (t) => t.status !== 'Cancelled' && gstDateFromIso(t.releaseTimestamp || t.createdAt || '') === today,
+    (t) =>
+      t.status !== 'Pending' &&
+      t.status !== 'Assigned' &&
+      t.status !== 'Cancelled' &&
+      gstDateFromIso(t.releaseTimestamp || t.createdAt || '') === today,
   );
   const releasedToday = todayTrips;
   const arrivedToday = todayTrips.filter((t) => t.status === 'Arrived');
