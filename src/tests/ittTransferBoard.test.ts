@@ -1,4 +1,6 @@
 import {
+  actionPlanSourceKey,
+  buildActionPlanCards,
   ITT_BOARD_COLUMNS,
   transferStage,
   overdueMinutes,
@@ -119,6 +121,40 @@ check('filter by spaced flight', filterBoardCards([assignedCard], 'EK 802').leng
 check('filter by bus number', filterBoardCards(filterSet, '118').some((c) => c.tripId === 'ITT-001'));
 check('empty query keeps all', filterBoardCards(filterSet, '   ').length === filterSet.length);
 check('no match empty', filterBoardCards(filterSet, 'zzz').length === 0);
+
+// Task 3: Pending cards from Action Plan connections
+const plan = (over: Record<string, unknown> = {}) => ({
+  id: 'p1', date: '2026-12-31', inboundFlight: 'EK 802', outboundFlight: 'EK 817',
+  inboundGate: 'A9', inboundBayGate: 'A09/A9', outboundGate: 'C18', outboundBayGate: 'C18/C18',
+  destination: 'LHR', classF: 0, classJ: 0, classW: 0, classY: 3, paxCount: 3,
+  std: '15:05/31', etdCtd: '15:05/31', outboundEtd: '15:05', connTime: '01:05',
+  isIttEligible: true, status: 'VALID', ...over,
+} as any);
+check('sourceKey compact', actionPlanSourceKey('ek 802', 'EK817', '2026-12-31') === 'EK802|EK817|2026-12-31');
+const planCards = buildActionPlanCards([plan()] as any, [], [], NOW, 0);
+check('one pending card from plan', planCards.length === 1 && planCards[0].stage === 'pending' && planCards[0].source === 'action-plan', JSON.stringify(planCards));
+if (planCards.length === 1) {
+  const pc = planCards[0];
+  check('plan card key', pc.key === 'ap:EK0802|EK0817|2026-12-31', pc.key);
+  check('plan card city', pc.city === 'LHR', pc.city);
+  check('plan card route A to C', pc.fromArea === 'A' && pc.toArea === 'C', `${pc.fromArea}/${pc.toArea}`);
+  check('plan card gates', pc.inboundGate === 'A9' && pc.gate === 'C18', `${pc.inboundGate}/${pc.gate}`);
+  check('plan card pax short', pc.paxShort === 'Y3', pc.paxShort);
+  check('plan card status line', pc.statusLine === 'Awaiting bus' && pc.busNumber === '');
+  check('plan card dueAt GST', pc.dueAt === '2026-12-31T11:05:00.000Z', pc.dueAt);
+}
+check('duplicate plan records give one card', buildActionPlanCards([plan(), plan({ id: 'p2' })] as any, [], [], NOW, 0).length === 1);
+const savedPending = { ...baseTrip, tripId: 'ITT-050', source: 'action-plan' as const, sourceKey: 'EK0802|EK0817|2026-12-31' };
+check('saved trip hides mirror', buildActionPlanCards([plan()] as any, [], [savedPending], NOW, 0).length === 0);
+check('cancelled saved trip still hides mirror', buildActionPlanCards([plan()] as any, [], [{ ...savedPending, status: 'Cancelled' as const }], NOW, 0).length === 0);
+check('not ITT eligible excluded', buildActionPlanCards([plan({ isIttEligible: false })] as any, [], [], NOW, 0).length === 0);
+check('completed plan excluded', buildActionPlanCards([plan({ lifecycleStatus: 'COMPLETED' })] as any, [], [], NOW, 0).length === 0);
+{
+  const cToA = buildActionPlanCards([plan({ inboundGate: 'C17', inboundBayGate: 'C17/C17', outboundGate: 'A9', outboundBayGate: 'A9/A9' })] as any, [], [], NOW, 0);
+  check('Charlie to Alpha included', cToA.length === 1 && cToA[0].fromArea === 'C' && cToA[0].toArea === 'A', JSON.stringify(cToA.map((c) => `${c.fromArea}/${c.toArea}/${c.inboundGate}/${c.gate}`)));
+}
+check('B gate excluded from auto-fill', buildActionPlanCards([plan({ outboundGate: 'B14', outboundBayGate: 'B14/B14' })] as any, [], [], NOW, 0).length === 0);
+check('missing departure time means no dueAt', buildActionPlanCards([plan({ std: '', etdCtd: '', outboundEtd: '' })] as any, [], [], NOW, 0)[0]?.dueAt === '');
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

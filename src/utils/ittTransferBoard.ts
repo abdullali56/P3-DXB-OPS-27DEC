@@ -8,9 +8,13 @@
  * by stage. No React, no fetch, no Date.now().
  */
 import type { DxbRawFlight } from '../types/flight';
+import type { ActionPlanRecord } from '../types/eccOperations';
 import type { IttBusTrip, IttTripCabins, IttTripStatus } from './ittBusTrips';
 import { gstDateFromIso, gstHmFromIso, paxShortLabel, tripCabinBreakdown } from './ittBusTrips';
 import { findIttBusFlight } from './ittBusFlightLookup';
+import { buildIttActionPlanRows } from './ittActionPlanAdapter';
+import { resolveSheetRoute } from './ittBusSheetRows';
+import { resolveActionPlanLegDate } from './flightActionPlanSelector';
 
 export type IttBoardStage = 'pending' | 'assigned' | 'intransit' | 'overdue' | 'closed';
 
@@ -184,6 +188,85 @@ export function mergeBoardColumns(
   grouped.intransit = sortCards(grouped.intransit);
   grouped.overdue = sortCards(grouped.overdue);
   return grouped;
+}
+
+/** Action Plan connection identity: compact uppercase inbound|outbound|date. */
+export function actionPlanSourceKey(inboundFlight: string, outboundFlight: string, operationalDate: string): string {
+  const part = (v: string) => String(v || '').toUpperCase().replace(/\s+/g, '');
+  return `${part(inboundFlight)}|${part(outboundFlight)}|${part(operationalDate)}`;
+}
+
+const HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Pending Bus cards from Action Plan connections. Unsaved mirrors only. */
+export function buildActionPlanCards(
+  actionPlans: ActionPlanRecord[],
+  liveFlights: DxbRawFlight[],
+  existingTrips: IttBusTrip[],
+  nowMs: number,
+  graceMinutes: number,
+): IttTransferCard[] {
+  void graceMinutes;
+  const rows = buildIttActionPlanRows(Array.isArray(actionPlans) ? actionPlans : [], liveFlights || [], nowMs);
+  const taken = new Set<string>();
+  for (const trip of existingTrips || []) {
+    if (trip?.sourceKey) taken.add(trip.sourceKey.toUpperCase());
+  }
+  const seen = new Set<string>();
+  const out: IttTransferCard[] = [];
+  for (const row of rows) {
+    if (!row.isIttEligible || row.isCompleted) continue;
+    const route = resolveSheetRoute(row.arrivalArea, row.gateArea);
+    if (!route) continue;
+    const key = actionPlanSourceKey(row.inboundFlight, row.outboundFlight, row.operationalDateIso);
+    if (seen.has(key) || taken.has(key)) continue;
+    seen.add(key);
+
+    const plan = row.plan;
+    const outboundDate = resolveActionPlanLegDate(
+      plan.std || plan.etdCtd || plan.outboundEtd,
+      plan.outboundDateDay,
+      plan.date,
+      row.operationalDateIso,
+    ).isoDate;
+    let dueAt = '';
+    const hm = String(row.departureTime || '').trim();
+    if (HM_RE.test(hm) && /^\d{4}-\d{2}-\d{2}$/.test(outboundDate || '')) {
+      const parsed = Date.parse(`${outboundDate}T${hm}:00+04:00`);
+      if (Number.isFinite(parsed)) dueAt = new Date(parsed).toISOString();
+    }
+
+    const cabins: IttTripCabins = {
+      firstClass: row.classF,
+      businessClass: row.classJ,
+      premiumEconomy: row.classW,
+      economyClass: row.classY,
+    };
+    const fromArea = route === 'Alpha → Charlie' ? 'A' : 'C';
+    out.push({
+      key: `ap:${key}`,
+      tripId: '',
+      source: 'action-plan',
+      sourceKey: key,
+      city: (row.destination || '—').toUpperCase(),
+      inboundFlight: row.inboundFlight || '',
+      outboundFlight: row.outboundFlight || '',
+      inboundGate: row.inboundGate || '',
+      gate: row.outboundGate || '',
+      fromArea,
+      toArea: fromArea === 'A' ? 'C' : 'A',
+      dueAt,
+      dueLabel: gstHmFromIso(dueAt) || '—',
+      paxShort: paxShortLabel(cabins),
+      busNumber: '',
+      stage: 'pending',
+      statusLine: 'Awaiting bus',
+      overdueMinutes: null,
+      cabins,
+      releaseTimestamp: '',
+    });
+  }
+  return out;
 }
 
 export function filterBoardCards(cards: IttTransferCard[], query: string): IttTransferCard[] {
