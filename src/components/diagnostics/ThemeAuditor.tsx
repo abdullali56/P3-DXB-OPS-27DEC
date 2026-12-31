@@ -250,55 +250,49 @@ export const ThemeAuditor: React.FC = () => {
           <span className="text-[10px] text-[var(--theme-text-secondary)] font-mono">Single Provider Architecture</span>
         </div>
 
-        <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
-          <table className="w-full text-left text-xs font-sans">
-            <thead className="bg-[var(--theme-toolbar)] text-[var(--theme-text-secondary)] uppercase text-[10px] font-mono font-bold border-b border-[var(--theme-border)]">
-              <tr>
-                <th className="py-2.5 px-4">Component / Module</th>
-                <th className="py-2.5 px-3">Category</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">Expected Theme</th>
-                <th className="py-2.5 px-4">Scan Findings</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--theme-border)] font-mono">
-              {scanSummary.items.map((item) => (
-                <tr key={item.id} className="hover:bg-[var(--theme-hover)] transition-colors">
-                  <td className="py-2.5 px-4">
-                    <div className="font-bold text-[var(--theme-text)] text-xs">{item.name}</div>
-                    <div className="text-[10px] text-[var(--theme-text-secondary)]">{item.file}</div>
-                  </td>
-                  <td className="py-2.5 px-3 text-[var(--theme-text-secondary)] font-sans text-xs whitespace-nowrap">
-                    {item.category}
-                  </td>
-                  <td className="py-2.5 px-3 whitespace-nowrap">
-                    {item.status === 'CONNECTED' ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                        CONNECTED
-                      </span>
-                    ) : item.status === 'PARTIAL' ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">
-                        <CheckCircle2 className="w-3 h-3 text-amber-400" />
-                        INHERITED
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40">
-                        <AlertTriangle className="w-3 h-3 text-rose-400" />
-                        VIOLATION ({item.violationsCount})
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-3 text-[var(--theme-text-secondary)] text-xs whitespace-nowrap">
-                    {item.expectedTheme}
-                  </td>
-                  <td className="py-2.5 px-4 text-[var(--theme-text-secondary)] text-[11px] font-sans">
-                    {item.details}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="max-h-[420px] overflow-y-auto divide-y divide-[var(--theme-border)]">
+          {scanSummary.items.map((item) => (
+            <div key={item.id} className="flex flex-col gap-3 p-3 hover:bg-[var(--theme-hover)] transition-colors">
+              <div className="flex items-start justify-between gap-2 flex-wrap">
+                <div className="min-w-0">
+                  <div className="font-bold text-[var(--theme-text)] text-xs">{item.name}</div>
+                  <div className="text-[10px] text-[var(--theme-text-secondary)] font-mono break-all">{item.file}</div>
+                </div>
+                <div className="shrink-0">
+                  {item.status === 'CONNECTED' ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                      CONNECTED
+                    </span>
+                  ) : item.status === 'PARTIAL' ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                      <CheckCircle2 className="w-3 h-3 text-amber-400" />
+                      INHERITED
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40">
+                      <AlertTriangle className="w-3 h-3 text-rose-400" />
+                      VIOLATION ({item.violationsCount})
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="min-w-0">
+                  <span className="text-[var(--theme-text-secondary)] block font-mono">Category</span>
+                  <span className="text-[var(--theme-text-secondary)] text-xs break-words whitespace-pre-wrap">{item.category}</span>
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[var(--theme-text-secondary)] block font-mono">Expected Theme</span>
+                  <span className="text-[var(--theme-text-secondary)] text-xs break-words whitespace-pre-wrap">{item.expectedTheme}</span>
+                </div>
+                <div className="min-w-0 sm:col-span-2">
+                  <span className="text-[var(--theme-text-secondary)] block font-mono">Scan Findings</span>
+                  <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{item.details}</span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

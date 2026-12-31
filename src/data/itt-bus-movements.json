@@ -4,6 +4,313 @@
   "audit": [],
   "trips": [
     {
+      "internalId": "trip-1798708096400-4xnn6k",
+      "tripId": "ITT-006",
+      "busNumber": "999",
+      "fromArea": "A",
+      "toArea": "C",
+      "route": "A -> C",
+      "operationalDate": "",
+      "inboundFlight": "EK 180",
+      "outboundFlight": "EK 504",
+      "destination": "Mumbai",
+      "gate": "REMOTE",
+      "passengerCount": 0,
+      "linkedConnectionIds": [],
+      "firstClass": 0,
+      "businessClass": 0,
+      "premiumEconomy": 0,
+      "economyClass": 0,
+      "dispatchPaxSnapshot": 0,
+      "releaseTimestamp": "2026-12-31T09:09:07.516Z",
+      "arrivalTimestamp": "",
+      "releasedBy": "ALI",
+      "receivedBy": "",
+      "status": "In Transit",
+      "source": "manual",
+      "migrationReviewStatus": "OK",
+      "createdAt": "2026-12-31T09:08:16.400Z",
+      "updatedAt": "2026-12-31T09:09:07.516Z",
+      "recordVersion": 2,
+      "idempotencyKey": "rk-1798708096390-8fk48ub",
+      "idempotencyFingerprint": "{\"create\":true,\"source\":\"manual\",\"sourceKey\":null,\"busNumber\":\"999\",\"fromArea\":\"A\",\"toArea\":\"C\",\"inboundFlight\":\"EK 180\",\"outboundFlight\":\"EK 504\",\"destination\":\"Mumbai\",\"gate\":\"REMOTE\",\"inboundGate\":\"\",\"passengerCount\":0,\"cabinFingerprint\":[0,0,0,0],\"dueAt\":\"\",\"operationalDate\":\"\",\"linkedConnectionIds\":[],\"force\":false}",
+      "auditEvents": [
+        {
+          "id": "evt-1798708147516",
+          "action": "RELEASED",
+          "operator": "ALI",
+          "at": "2026-12-31T09:09:07.516Z",
+          "fromVersion": 1,
+          "toVersion": 2
+        },
+        {
+          "id": "evt-1798708096400",
+          "action": "ASSIGNED",
+          "operator": "ALI",
+          "at": "2026-12-31T09:08:16.400Z",
+          "fromVersion": 0,
+          "toVersion": 1
+        }
+      ]
+    },
+    {
+      "internalId": "trip-1798701821189-6lpi6q",
+      "tripId": "ITT-005",
+      "busNumber": "100",
+      "fromArea": "A",
+      "toArea": "C",
+      "route": "A -> C",
+      "operationalDate": "",
+      "inboundFlight": "EK863",
+      "outboundFlight": "EK181",
+      "destination": "Brussels",
+      "gate": "C11",
+      "passengerCount": 13,
+      "linkedConnectionIds": [],
+      "firstClass": 1,
+      "businessClass": 1,
+      "premiumEconomy": 1,
+      "economyClass": 10,
+      "dispatchPaxSnapshot": 13,
+      "releaseTimestamp": "2026-12-31T08:20:32.655Z",
+      "arrivalTimestamp": "2026-12-31T08:21:04.454Z",
+      "releasedBy": "ALI",
+      "receivedBy": "ALI",
+      "status": "Arrived",
+      "source": "manual",
+      "migrationReviewStatus": "OK",
+      "createdAt": "2026-12-31T07:23:41.189Z",
+      "updatedAt": "2026-12-31T08:21:34.227Z",
+      "recordVersion": 9,
+      "idempotencyKey": "rk-1798701821185-4qhh4we",
+      "idempotencyFingerprint": "{\"create\":true,\"source\":\"manual\",\"sourceKey\":null,\"busNumber\":\"100\",\"fromArea\":\"A\",\"toArea\":\"C\",\"inboundFlight\":\"EK863\",\"outboundFlight\":\"EK181\",\"destination\":\"Brussels\",\"gate\":\"C11\",\"inboundGate\":\"\",\"passengerCount\":13,\"cabinFingerprint\":[1,1,1,10],\"dueAt\":\"\",\"operationalDate\":\"\",\"linkedConnectionIds\":[],\"force\":false}",
+      "auditEvents": [
+        {
+          "id": "evt-1798705294227",
+          "action": "HANDOVER_CONFIRMED",
+          "operator": "ALI",
+          "at": "2026-12-31T08:21:34.227Z",
+          "fromVersion": 8,
+          "toVersion": 9
+        },
+        {
+          "id": "evt-1798705264454",
+          "action": "ARRIVED",
+          "operator": "ALI",
+          "at": "2026-12-31T08:21:04.454Z",
+          "fromVersion": 7,
+          "toVersion": 8
+        },
+        {
+          "id": "evt-1798705232655",
+          "action": "RELEASED",
+          "operator": "ALI",
+          "at": "2026-12-31T08:20:32.655Z",
+          "fromVersion": 6,
+          "toVersion": 7
+        },
+        {
+          "id": "evt-1798704967371",
+          "action": "EXCEPTION_ADDED",
+          "operator": "ALI",
+          "at": "2026-12-31T08:16:07.371Z",
+          "fromVersion": 5,
+          "toVersion": 6
+        },
+        {
+          "id": "evt-1798703971150",
+          "action": "EXCEPTION_ADDED",
+          "operator": "ALI",
+          "at": "2026-12-31T07:59:31.150Z",
+          "fromVersion": 4,
+          "toVersion": 5
+        },
+        {
+          "id": "evt-1798703966703",
+          "action": "EXCEPTION_ADDED",
+          "operator": "ALI",
+          "at": "2026-12-31T07:59:26.703Z",
+          "fromVersion": 3,
+          "toVersion": 4
+        },
+        {
+          "id": "evt-1798701925758",
+          "action": "EXCEPTION_ADDED",
+          "operator": "ALI",
+          "at": "2026-12-31T07:25:25.758Z",
+          "fromVersion": 2,
+          "toVersion": 3
+        },
+        {
+          "id": "evt-1798701919849",
+          "action": "EXCEPTION_ADDED",
+          "operator": "ALI",
+          "at": "2026-12-31T07:25:19.849Z",
+          "fromVersion": 1,
+          "toVersion": 2
+        },
+        {
+          "id": "evt-1798701821189",
+          "action": "ASSIGNED",
+          "operator": "ALI",
+          "at": "2026-12-31T07:23:41.189Z",
+          "fromVersion": 0,
+          "toVersion": 1
+        }
+      ],
+      "exceptions": [
+        {
+          "code": "BUS_DELAYED",
+          "note": "",
+          "operator": "ALI",
+          "at": "2026-12-31T07:25:19.849Z"
+        },
+        {
+          "code": "BUS_DELAYED",
+          "note": "",
+          "operator": "ALI",
+          "at": "2026-12-31T07:25:25.758Z"
+        },
+        {
+          "code": "BUS_DELAYED",
+          "note": "",
+          "operator": "ALI",
+          "at": "2026-12-31T07:59:26.703Z"
+        },
+        {
+          "code": "BUS_DELAYED",
+          "note": "",
+          "operator": "ALI",
+          "at": "2026-12-31T07:59:31.150Z"
+        },
+        {
+          "code": "PARTIAL_TRANSFER",
+          "note": "",
+          "operator": "ALI",
+          "at": "2026-12-31T08:16:07.371Z"
+        }
+      ],
+      "escortedBy": "",
+      "arrivalNote": "PAX RUSH TO GATE BY KHAN",
+      "handoverStatus": "Confirmed",
+      "handedOverBy": "ALI",
+      "handedOverAt": "2026-12-31T08:21:34.227Z"
+    },
+    {
+      "internalId": "trip-1798628294678-rdf8ag",
+      "tripId": "ITT-004",
+      "busNumber": "777",
+      "fromArea": "A",
+      "toArea": "C",
+      "route": "A -> C",
+      "operationalDate": "",
+      "inboundFlight": "EK 180",
+      "outboundFlight": "EK 504",
+      "destination": "Mumbai",
+      "gate": "REMOTE",
+      "passengerCount": 4,
+      "linkedConnectionIds": [],
+      "firstClass": 1,
+      "businessClass": 0,
+      "premiumEconomy": 0,
+      "economyClass": 3,
+      "dispatchPaxSnapshot": 4,
+      "releaseTimestamp": "2026-12-30T10:58:14.678Z",
+      "arrivalTimestamp": "2026-12-30T10:59:21.793Z",
+      "releasedBy": "ALI",
+      "receivedBy": "ALI",
+      "status": "Arrived",
+      "migrationReviewStatus": "OK",
+      "createdAt": "2026-12-30T10:58:14.678Z",
+      "updatedAt": "2026-12-30T10:59:21.793Z",
+      "recordVersion": 2,
+      "idempotencyKey": "rk-1798628294673-2r6cxet",
+      "idempotencyFingerprint": "{\"busNumber\":\"777\",\"fromArea\":\"A\",\"toArea\":\"C\",\"inboundFlight\":\"EK 180\",\"outboundFlight\":\"EK 504\",\"destination\":\"Mumbai\",\"gate\":\"REMOTE\",\"passengerCount\":4,\"cabinFingerprint\":[1,0,0,3],\"t2Fingerprint\":null,\"operationalDate\":\"\",\"linkedConnectionIds\":[],\"force\":false}",
+      "auditEvents": [
+        {
+          "id": "evt-1798628361793",
+          "action": "ARRIVED",
+          "operator": "ALI",
+          "at": "2026-12-30T10:59:21.793Z",
+          "fromVersion": 1,
+          "toVersion": 2
+        },
+        {
+          "id": "evt-1798628294678",
+          "action": "RELEASED",
+          "operator": "ALI",
+          "at": "2026-12-30T10:58:14.678Z",
+          "fromVersion": 0,
+          "toVersion": 1
+        }
+      ],
+      "escortedBy": "guided",
+      "arrivalNote": "PAX RUSH TO GATE BY KHAN",
+      "handoverStatus": "Pending"
+    },
+    {
+      "internalId": "trip-1798628201993-rvaxsc",
+      "tripId": "ITT-003",
+      "busNumber": "677",
+      "fromArea": "A",
+      "toArea": "C",
+      "route": "A -> C",
+      "operationalDate": "",
+      "inboundFlight": "",
+      "outboundFlight": "",
+      "destination": "Doha",
+      "gate": "REMOTE",
+      "passengerCount": 7,
+      "linkedConnectionIds": [],
+      "firstClass": 1,
+      "businessClass": 1,
+      "premiumEconomy": 1,
+      "economyClass": 4,
+      "dispatchPaxSnapshot": 7,
+      "releaseTimestamp": "2026-12-30T10:56:41.993Z",
+      "arrivalTimestamp": "2026-12-30T10:59:31.592Z",
+      "releasedBy": "ALI",
+      "receivedBy": "ALI",
+      "status": "Arrived",
+      "migrationReviewStatus": "OK",
+      "createdAt": "2026-12-30T10:56:41.993Z",
+      "updatedAt": "2026-12-30T10:59:42.712Z",
+      "recordVersion": 3,
+      "idempotencyKey": "rk-1798628201990-sxm9dfy",
+      "idempotencyFingerprint": "{\"busNumber\":\"677\",\"fromArea\":\"A\",\"toArea\":\"C\",\"inboundFlight\":\"\",\"outboundFlight\":\"\",\"destination\":\"Doha\",\"gate\":\"REMOTE\",\"passengerCount\":7,\"cabinFingerprint\":[1,1,1,4],\"t2Fingerprint\":null,\"operationalDate\":\"\",\"linkedConnectionIds\":[],\"force\":false}",
+      "auditEvents": [
+        {
+          "id": "evt-1798628382712",
+          "action": "HANDOVER_CONFIRMED",
+          "operator": "ALI",
+          "at": "2026-12-30T10:59:42.712Z",
+          "fromVersion": 2,
+          "toVersion": 3
+        },
+        {
+          "id": "evt-1798628371592",
+          "action": "ARRIVED",
+          "operator": "ALI",
+          "at": "2026-12-30T10:59:31.592Z",
+          "fromVersion": 1,
+          "toVersion": 2
+        },
+        {
+          "id": "evt-1798628201993",
+          "action": "RELEASED",
+          "operator": "ALI",
+          "at": "2026-12-30T10:56:41.993Z",
+          "fromVersion": 0,
+          "toVersion": 1
+        }
+      ],
+      "escortedBy": "",
+      "arrivalNote": "PAX RUSH TO GATE BY KHAN",
+      "handoverStatus": "Confirmed",
+      "handedOverBy": "ALI",
+      "handedOverAt": "2026-12-30T10:59:42.712Z"
+    },
+    {
       "internalId": "trip-1797522394596-stbyk3",
       "tripId": "ITT-002",
       "busNumber": "123",
@@ -46,7 +353,8 @@
           "fromVersion": 0,
           "toVersion": 1
         }
-      ]
+      ],
+      "handoverStatus": "Pending"
     },
     {
       "internalId": "trip-1797521519271-kbo4ny",
@@ -91,9 +399,16 @@
           "fromVersion": 0,
           "toVersion": 1
         }
-      ]
+      ],
+      "handoverStatus": "Pending"
     }
   ],
-  "tripCounter": 2,
-  "tripsSnapshotVersion": 4
+  "tripCounter": 6,
+  "tripsSnapshotVersion": 20,
+  "control": {
+    "rushWarningMinutes": null,
+    "rushCriticalMinutes": null,
+    "congestionWindowMinutes": 20,
+    "overdueGraceMinutes": 0
+  }
 }

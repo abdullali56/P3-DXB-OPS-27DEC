@@ -109,14 +109,14 @@ export const ActionPlanConnectionDetailModal: React.FC<ActionPlanConnectionDetai
 
   return (
     <div
-      className="fixed inset-0 z-[140] flex items-center justify-center bg-[var(--theme-overlay)] backdrop-blur-sm p-3 sm:p-5"
+      className="fixed inset-0 z-[140] flex items-center justify-center bg-[var(--theme-overlay)] backdrop-blur-sm p-3 sm:p-5 animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       aria-label={`Action Plan Connection Detail ${activeConnection.inbound.displayFlight}`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[92vh] bg-[var(--theme-modal)] border border-[var(--theme-border)] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[92vh] bg-[var(--theme-modal)] border border-[var(--theme-border)] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 sm:px-6 py-3.5 border-b border-[var(--theme-border)] bg-[var(--theme-toolbar)] flex items-center justify-between gap-3 shrink-0">

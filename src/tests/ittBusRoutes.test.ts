@@ -50,8 +50,8 @@ const seedCheck = validateIttBusRoutes(seed?.routes);
 check('seed valid', seedCheck.ok === true, seedCheck.ok ? '' : seedCheck.error);
 const seedRoutes = seedCheck.ok ? seedCheck.routes : [];
 check('seed has six routes', seedRoutes.length === 6, String(seedRoutes.length));
-check('seed all inactive', seedRoutes.every((r) => r.active === false));
-check('seed all unverified', seedRoutes.every((r) => r.verified === false));
+check('seed all active', seedRoutes.every((r) => r.active === true));
+check('seed all verified', seedRoutes.every((r) => r.verified === true));
 check(
   'seed colours',
   seedRoutes.map((r) => r.colorName).join(',') === 'Orange,Green,Brown,Purple,Red,Sky Blue',

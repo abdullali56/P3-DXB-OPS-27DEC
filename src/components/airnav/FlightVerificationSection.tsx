@@ -87,7 +87,7 @@ export const FlightVerificationSection: React.FC<FlightVerificationSectionProps>
           <button
             type="button"
             onClick={handleOpenLiveTrack}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-500 border border-sky-500/40 text-[10px] font-mono font-bold transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[32px] rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-500 border border-sky-500/40 text-[10px] font-mono font-bold transition-colors cursor-pointer whitespace-nowrap"
           >
             <span aria-hidden="true">✈</span>
             <span>LIVE TRACK</span>
@@ -98,7 +98,7 @@ export const FlightVerificationSection: React.FC<FlightVerificationSectionProps>
               href={trackingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-mono font-bold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[32px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-mono font-bold transition-colors whitespace-nowrap"
             >
               <ExternalLink className="w-3 h-3" aria-hidden="true" />
               <span>Open AirNav Radar</span>

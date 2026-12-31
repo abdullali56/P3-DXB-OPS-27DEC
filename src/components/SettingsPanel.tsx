@@ -920,7 +920,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   });
 
   return (
-    <div className="bg-[var(--theme-card)]/90 rounded-xl border border-[var(--theme-border)] shadow-xl overflow-hidden flex flex-col min-h-[650px]">
+    <div className="bg-[var(--theme-card)]/90 rounded-xl border border-[var(--theme-border)] shadow-xl overflow-hidden flex flex-col min-h-[auto] sm:min-h-[650px]">
       {/* Header */}
       <div className="px-3 py-3 sm:px-6 sm:py-4 border-b border-[var(--theme-border)] bg-[var(--theme-bg)]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-3">
@@ -995,13 +995,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       )}
 
       {/* Sub-Navigation Tabs */}
-      <div className="border-b border-[var(--theme-border)] bg-[var(--theme-bg)]/40 px-3 sm:px-6 py-2 flex items-start gap-4 overflow-x-auto scrollbar-none">
+      <div className="border-b border-[var(--theme-border)] bg-[var(--theme-bg)]/40 px-3 sm:px-6 py-2 flex flex-wrap items-start gap-4">
         {SETTING_TAB_GROUPS.map((group) => (
-          <div key={group.label} className="flex flex-col gap-1 shrink-0">
+          <div key={group.label} className="flex flex-col gap-1 min-w-0">
             <span className="px-1 text-[9px] font-bold uppercase tracking-wider text-[var(--theme-text-secondary)]">
               {group.label}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {group.tabs.map((tab) => {
                 const Icon = tab.icon;
                 const label = typeof tab.label === 'function' ? tab.label(store) : tab.label;
@@ -1009,7 +1009,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as any)}
-                    className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
                       activeTab === tab.id
                         ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
                         : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -1470,7 +1470,50 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
           {/* Table of mappings */}
           <div className="border border-[var(--theme-border)] rounded-lg overflow-hidden flex-1 bg-[var(--theme-bg)]">
-            <div className="overflow-x-auto max-h-[62vh]">
+            {/* Mobile card list */}
+            <div className="sm:hidden max-h-[62vh] overflow-y-auto p-2 space-y-2">
+              {filteredMappings.length === 0 ? (
+                <div className="py-8 text-center text-[var(--theme-text-secondary)] text-xs">
+                  No stand ↔ gate mappings found matching search.
+                </div>
+              ) : (
+                filteredMappings.map((item, idx) => (
+                  <div
+                    key={`${item.id || item.stand}-${idx}`}
+                    className="flex items-center justify-between gap-2 p-3 rounded-lg bg-[var(--theme-card)] border border-[var(--theme-border)]"
+                  >
+                    <div className="min-w-0 flex flex-col gap-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                        <span className="font-bold text-[var(--theme-text)]">{item.stand}</span>
+                        <span className="text-[var(--theme-text-secondary)]">↔</span>
+                        <span className="text-amber-300 font-bold">{item.gate}</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] text-[var(--theme-text-secondary)] text-[10px] w-fit">
+                        {item.area} Area
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => handleStartEdit(item)}
+                        className="p-1.5 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)] transition-colors cursor-pointer"
+                        title={`Edit Stand ${item.stand} Mapping`}
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(item)}
+                        className="p-1.5 rounded text-[var(--theme-text-secondary)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                        title={`Delete Stand ${item.stand} Mapping`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden sm:block overflow-x-auto max-h-[62vh]">
               <table className="w-full text-left text-xs font-mono">
                 <thead className="bg-[var(--theme-card)] text-[var(--theme-text-secondary)] border-b border-[var(--theme-border)] sticky top-0 z-10 uppercase tracking-wider text-[11px]">
                   <tr>

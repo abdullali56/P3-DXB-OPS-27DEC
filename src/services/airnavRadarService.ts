@@ -89,6 +89,8 @@ export class AirNavRadarService {
   private cache = new Map<string, CacheEntry>();
   private inFlight = new Map<string, Promise<AirNavVerificationApiResponse>>();
   private syncInFlight = false;
+  private apiDisabledUntil = 0;
+  private static readonly API_COOLDOWN_MS = 5 * 60 * 1000;
   private syncState: AirNavSyncState = {
     status: 'MANUAL',
     authorizedApiAvailable: false,
@@ -109,6 +111,7 @@ export class AirNavRadarService {
   public getConfig() {
     const apiKey = String(process.env.AIRNAV_API_KEY || process.env.RADARBOX_API_KEY || '').trim();
     const baseUrl = String(process.env.AIRNAV_API_BASE_URL || '').trim().replace(/\/+$/, '');
+    const manuallyDisabled = Date.now() < this.apiDisabledUntil;
     const refreshIntervalSeconds = Math.max(
       30,
       Number(process.env.AIRNAV_REFRESH_INTERVAL_SECONDS) || DEFAULT_REFRESH_INTERVAL_SECONDS
@@ -124,7 +127,7 @@ export class AirNavRadarService {
     return {
       apiKey,
       baseUrl,
-      authorizedApiAvailable: Boolean(apiKey && baseUrl),
+      authorizedApiAvailable: Boolean(apiKey && baseUrl) && !manuallyDisabled,
       refreshIntervalSeconds,
       staleThresholdSeconds,
       maxFlightsPerCycle,
@@ -294,6 +297,7 @@ export class AirNavRadarService {
 
     try {
       if (selection.eligible.length === 0) {
+        this.apiDisabledUntil = 0;
         this.syncState = {
           ...this.syncState,
           status: 'SYNCED',
@@ -432,6 +436,7 @@ export class AirNavRadarService {
 
       const trackedFlightsCount = this.countCachedSnapshots();
       if (anySuccess) {
+        this.apiDisabledUntil = 0;
         this.syncState = {
           ...this.syncState,
           status: rateLimited ? 'STALE' : 'SYNCED',
@@ -445,15 +450,30 @@ export class AirNavRadarService {
             : limitationMessage,
         };
       } else {
-        // Preserve previous lastSyncedAt and previously verified snapshots intact!
-        this.syncState = {
-          ...this.syncState,
-          status: trackedFlightsCount > 0 ? 'STALE' : 'UNAVAILABLE',
-          trackedFlightsCount,
-          rateLimited,
-          errorMessage: errorMessage || 'Authorized AirNav Radar API did not return data.',
-          limitationMessage: rateLimited ? errorMessage : limitationMessage,
-        };
+        console.error('[AirNavSync] Authorized API sync failed:', errorMessage || 'no data returned');
+        if (trackedFlightsCount === 0) {
+          // Fall back to manual mode when there are no cached snapshots.
+          this.apiDisabledUntil = Date.now() + AirNavRadarService.API_COOLDOWN_MS;
+          this.syncState = {
+            ...this.syncState,
+            status: 'MANUAL',
+            authorizedApiAvailable: false,
+            trackedFlightsCount,
+            rateLimited,
+            errorMessage: errorMessage || 'Authorized AirNav Radar API did not return data.',
+            limitationMessage: 'Authorized AirNav Radar API failed; falling back to manual verification mode.',
+          };
+        } else {
+          // Preserve previous lastSyncedAt and previously verified snapshots intact!
+          this.syncState = {
+            ...this.syncState,
+            status: 'STALE',
+            trackedFlightsCount,
+            rateLimited,
+            errorMessage: errorMessage || 'Authorized AirNav Radar API did not return data.',
+            limitationMessage: rateLimited ? errorMessage : limitationMessage,
+          };
+        }
       }
     } finally {
       this.syncInFlight = false;

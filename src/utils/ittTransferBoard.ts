@@ -77,6 +77,27 @@ export function resolveTripDueAt(trip: IttBusTrip, liveFlights: DxbRawFlight[]):
   return flight.estimatedOffBlockTime || flight.scheduledoffblockTime || '';
 }
 
+/** ms of the last 05:00 or 17:00 GST boundary at or before now. */
+export function currentShiftStartMs(nowMs: number): number {
+  // Shift boundaries at 05:00 and 17:00 GST (UTC+4).
+  const GST_OFFSET_MS = 4 * 60 * 60 * 1000;
+  const boundariesGstHours = [5, 17];
+  let best = 0;
+  // Candidate GST days: today and yesterday.
+  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+    const gstDayMs = nowMs + GST_OFFSET_MS - dayOffset * 24 * 60 * 60 * 1000;
+    const gst = new Date(gstDayMs);
+    const y = gst.getUTCFullYear();
+    const m = gst.getUTCMonth();
+    const d = gst.getUTCDate();
+    for (const h of boundariesGstHours) {
+      const candidate = Date.UTC(y, m, d, h, 0, 0, 0) - GST_OFFSET_MS;
+      if (candidate <= nowMs && candidate > best) best = candidate;
+    }
+  }
+  return best;
+}
+
 /** True when a closed trip closed today (GST). */
 export function closedOnGstDate(trip: IttBusTrip, todayGst: string): boolean {
   if (trip.status === 'Arrived') return gstDateFromIso(trip.arrivalTimestamp) === todayGst;
@@ -123,7 +144,12 @@ export function buildTripCards(
     if (!trip || !trip.tripId) continue;
     const dueAt = resolveTripDueAt(trip, liveFlights);
     const stage = transferStage(trip.status, dueAt, nowMs, graceMinutes);
-    if (stage === 'closed' && !closedOnGstDate(trip, todayGst)) continue;
+    if (stage === 'closed') {
+      if (!closedOnGstDate(trip, todayGst)) continue;
+      // Keep completed trips only within the current shift window (until 05:00/17:00 GST).
+      const arrivalMs = Date.parse(trip.arrivalTimestamp || trip.releaseTimestamp || '') || 0;
+      if (arrivalMs > 0 && arrivalMs < currentShiftStartMs(nowMs)) continue;
+    }
     const overdue = stage === 'overdue' ? overdueMinutes(dueAt, nowMs, graceMinutes) : null;
     const cabins = tripCabinBreakdown(trip);
     out.push({

@@ -142,8 +142,9 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
     }
   };
   const [displayCount, setDisplayCount] = useState<number>(isAoccOverview ? 25 : 100);
-  const [overviewFiltersOpen, setOverviewFiltersOpen] = useState<boolean>(()=>{ try { return localStorage.getItem('dxb_aocc_arr_filters_open')==='1'; } catch { return false; } });
-  const toggleOverviewFilters = () => setOverviewFiltersOpen((v)=>{ const n=!v; try { localStorage.setItem('dxb_aocc_arr_filters_open', n?'1':'0'); } catch {} return n; });
+  const arrFiltersKey = isAoccOverview ? 'dxb_aocc_arr_filters_open' : 'dxb_arr_filters_open';
+  const [filtersOpen, setFiltersOpen] = useState<boolean>(()=>{ try { const v = localStorage.getItem(arrFiltersKey); return v === null ? !isAoccOverview : v === '1'; } catch { return !isAoccOverview; } });
+  const toggleFilters = () => setFiltersOpen((v)=>{ const n=!v; try { localStorage.setItem(arrFiltersKey, n?'1':'0'); } catch {} return n; });
   const [sortField, setSortField] = useState<'countdown' | 'time' | 'flight' | 'status' | 'area'>('countdown');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const [notesOpen, setNotesOpen] = useState<boolean>(() => { try { const v = localStorage.getItem('dxb_arrivals_notes_open'); return v === null ? true : v === '1'; } catch { return true; } });
@@ -499,13 +500,12 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
           data-design-path="DXB OPS → Arrivals Module → Arrivals Live Feed → Filter Panel"
           className="flex flex-col gap-2.5 pt-2 border-t text-xs border-[var(--theme-border)]"
         >
-          {isAoccOverview && (
-            <button type="button" onClick={toggleOverviewFilters} aria-expanded={overviewFiltersOpen} aria-label="Arrival filters" className="min-h-[36px] w-full sm:w-auto sm:self-start max-w-full flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-xs text-[var(--theme-text)] hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer">
+          <button type="button" onClick={toggleFilters} aria-expanded={filtersOpen} aria-label="Arrival filters" className="min-h-[36px] w-full sm:w-auto sm:self-start max-w-full flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-xs text-[var(--theme-text)] hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer">
               <span>Arrival area: <strong>{selectedAreas.length===0 ? `All (${activeFlights.length})` : selectedAreas.join(', ')}</strong> · Status: <strong>{selectedStatuses.length===0 ? `All (${activeFlights.length})` : selectedStatuses.join(', ')}</strong></span>
-              <span className="font-semibold text-emerald-600 shrink-0">{overviewFiltersOpen ? 'Hide filters ⌃' : 'Change filters ⌄'}</span>
+              <span className="font-semibold text-emerald-600 shrink-0">{filtersOpen ? 'Hide filters ⌃' : 'Change filters ⌄'}</span>
             </button>
-          )}
-          {(!isAoccOverview || overviewFiltersOpen) && (<>
+          {filtersOpen && (
+          <div className={`flex flex-col gap-2.5 ${isAoccOverview ? 'animate-in fade-in slide-in-from-top-2 duration-150' : ''}`}>
           {/* Row 1: Arrival Area Multi-Select Filters */}
           {isAoccOverview ? (
             <div className="flex flex-col gap-2">
@@ -523,7 +523,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                     title={`Total visible arrivals across [${selectedAreas.join(' + ')}]: ${filteredFlights.length} flights`}
                   >
                     <span className="uppercase tracking-wider">Total Visible:</span>
-                    <span className="px-1.5 py-0.2 rounded-full font-mono font-black text-[11px] bg-emerald-600 text-[var(--theme-on-accent)] shadow-sm">
+                    <span className="px-1.5 py-0.2 rounded-full font-mono font-black text-[11px] bg-emerald-700 text-white shadow-sm">
                       {filteredFlights.length}
                     </span>
                   </div>
@@ -538,7 +538,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                   onClick={handleSelectAllAreas}
                   className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-between gap-1.5 select-none min-w-0 ${
                     selectedAreas.length === 0
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-[var(--theme-on-accent)] font-bold shadow-sm border border-emerald-500'
+                      ? 'bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-sm border border-emerald-600'
                       : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'
                   }`}
                   title={
@@ -579,7 +579,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                       onClick={() => toggleArea(area)}
                       className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-between gap-1.5 select-none min-w-0 ${
                         isSelected
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-[var(--theme-on-accent)] font-bold shadow-sm border border-emerald-500'
+                          ? 'bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-sm border border-emerald-600'
                           : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'
                       }`}
                       title={arrivalAreaButtonTitle(area, count, isSelected)}
@@ -625,7 +625,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                   onClick={handleSelectAllAreas}
                   className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-between gap-1.5 min-w-0 select-none ${
                     selectedAreas.length === 0
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-sm border border-emerald-500'
+                      ? 'bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-sm border border-emerald-600'
                       : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'
                   }`}
                   title={
@@ -664,7 +664,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                       onClick={() => toggleArea(area)}
                       className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-between gap-1.5 min-w-0 select-none ${
                         isSelected
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-sm border border-emerald-500'
+                          ? 'bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-sm border border-emerald-600'
                           : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'
                       }`}
                       title={arrivalAreaButtonTitle(area, count, isSelected)}
@@ -708,7 +708,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
                 <span
                   className={`px-1.5 py-0.2 rounded-full font-mono font-black text-[11px] ${
                     selectedAreas.length > 0
-                      ? 'bg-emerald-600 text-white shadow-sm'
+                      ? 'bg-emerald-700 text-white shadow-sm'
                       : 'bg-[var(--theme-card)] text-[var(--theme-text)] border border-[var(--theme-border)]'
                   }`}
                 >
@@ -833,14 +833,14 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
               Strictly Gate (never stand) · Buffer window: {store.operationalSettings.gateConflictWindowMinutes ?? 30}m
             </span>
           </div>
-          </>)}
+          </div>)}
         </div>
       </div>
 
       <div className={isAoccOverview ? 'flex flex-col flex-1 min-h-0 min-w-0' : 'flex flex-col lg:flex-row flex-1 min-h-0 min-w-0'}>
         <div className="flex-1 min-w-0 flex flex-col min-h-0">
       {/* DESKTOP / TABLET: High-Density Operations Table (Hidden on small mobile) */}
-      <div className="hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto">
+      <div className={`hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto ${isAoccOverview ? 'aocc-scroll-fade' : ''}`}>
         <table
           data-design-id="arrivals-flight-table"
           data-design-name="Flight Table"
@@ -1300,7 +1300,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
       </div>
 
       {/* MOBILE: Touch-Optimized Mobile Cards View (Visible on small screens) */}
-      <div className="block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 max-h-[55vh]">
+      <div className={`block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 max-h-[55vh] ${isAoccOverview ? 'aocc-scroll-fade' : ''}`}>
         {visibleFlights.map((flight, idx) => {
           const actual = getActualArrivalTime(flight);
           const sched = getScheduledArrivalTime(flight);

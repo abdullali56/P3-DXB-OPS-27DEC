@@ -38,7 +38,7 @@ export const ActionPlanFlightSearchDropdown: React.FC<ActionPlanFlightSearchDrop
       role="listbox"
       aria-label="Flight search results"
       data-action-plan-flight-dropdown="true"
-      className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-[420px] overflow-y-auto rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] p-1.5 shadow-2xl"
+      className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-[420px] overflow-y-auto rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] p-1.5 shadow-2xl origin-top animate-in fade-in slide-in-from-top-2 duration-150"
     >
       <div className="px-2 py-1 text-[9px] font-mono font-bold uppercase tracking-wider text-[var(--theme-text-secondary)]">
         {totalCount} flight{totalCount === 1 ? '' : 's'} matched

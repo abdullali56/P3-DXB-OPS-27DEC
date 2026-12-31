@@ -7,7 +7,7 @@
  */
 import React, { useState, useMemo, useCallback } from 'react';
 import { Search, History } from 'lucide-react';
-import { useIttBusTrips } from '../../utils/ittBusTripStore';
+import { useIttBusTrips, IttBusTripStore } from '../../utils/ittBusTripStore';
 import {
   filterTrips,
   gstHmFromIso,
@@ -23,6 +23,7 @@ import type { IttBusPage } from '../../utils/ittBusPageStore';
 import { IttBusStatusChip } from './IttBusStatusChip';
 import { useActiveUserId } from '../../utils/userPreferencesStore';
 import { buildIttShiftHandover, copyIttBusTeamsText } from '../../utils/ittBusTeamsMessage';
+import { exportIttBusHistoryExcel } from '../../services/ittBusHistoryExport';
 
 const BOARD_FILTERS: { id: IttTripFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -42,6 +43,7 @@ export default function IttBusMovementHistoryPanel({ onOpenPage }: { onOpenPage?
   const [shiftFilter, setShiftFilter] = useState<'current' | 'morning' | 'night' | 'all'>('all');
   const [historyLimit, setHistoryLimit] = useState(50);
   const [selectedTripId, setSelectedTripId] = useState('');
+  const [clearing, setClearing] = useState(false);
 
   const gstHour = (d: Date) => (d.getUTCHours() + 4) % 24;
   const currentShift: 'morning' | 'night' = useMemo(() => {
@@ -68,6 +70,16 @@ export default function IttBusMovementHistoryPanel({ onOpenPage }: { onOpenPage?
     setSearch('');
     setFilter('all');
   }, []);
+
+  const handleExportAndClear = useCallback(async () => {
+    setClearing(true);
+    try {
+      await exportIttBusHistoryExcel(historyTrips);
+      await IttBusTripStore.clearCompletedTrips(operatorId || 'Operator');
+    } finally {
+      setClearing(false);
+    }
+  }, [historyTrips, operatorId]);
 
   const handleCopyHandover = useCallback(async () => {
     const text = buildIttShiftHandover(historyTrips, operatorId || 'Operator', new Date().toISOString());
@@ -97,7 +109,7 @@ export default function IttBusMovementHistoryPanel({ onOpenPage }: { onOpenPage?
             Movement History (Completed Trips)
           </h3>
           <p className="text-[11px] text-[var(--theme-text-secondary)]">
-            All completed trips remain permanently saved &amp; searchable
+            Completed trips stay until 05:00 / 17:00 GST, then export to Excel &amp; clear
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -113,6 +125,21 @@ export default function IttBusMovementHistoryPanel({ onOpenPage }: { onOpenPage?
               className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
             >
               Copy Shift Handover
+            </button>
+            <button
+              type="button"
+              onClick={() => exportIttBusHistoryExcel(historyTrips)}
+              className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
+            >
+              Export to Excel
+            </button>
+            <button
+              type="button"
+              onClick={handleExportAndClear}
+              disabled={clearing}
+              className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap disabled:opacity-50"
+            >
+              {clearing ? 'Clearing...' : 'Export & Clear Shift'}
             </button>
           </div>
         </div>

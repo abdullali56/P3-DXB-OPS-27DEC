@@ -1242,6 +1242,8 @@ interface ActionPlanGridProps {
   onInspectPlan?: (plan: ActionPlanRecord) => void;
   onViewSourceAudit?: (plan: ActionPlanRecord) => void;
   onEditField: ActionPlanTableRowProps['onEditField'];
+  totalCount?: number;
+  onOpenImport?: () => void;
 }
 
 const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
@@ -1259,6 +1261,8 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
   onInspectPlan,
   onViewSourceAudit,
   onEditField,
+  totalCount,
+  onOpenImport,
 }) => {
   // Internal Virtualization Scroll State
   const ROW_HEIGHT = ACTION_PLAN_ROW_HEIGHT;
@@ -1266,6 +1270,7 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
   const [tableScrollTop, setTableScrollTop] = useState<number>(0);
   const [tableContainerHeight, setTableContainerHeight] = useState<number>(640);
   const isPhoneLayout = useIsPhoneLayout();
+  const isEmptyAllRecords = (totalCount ?? filteredItems.length) === 0;
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const scrollRafRef = useRef<number | null>(null);
   const lastVirtualStartIndexRef = useRef<number>(-1);
@@ -1379,8 +1384,18 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
           data-action-plan-card-list="true"
         >
           {filteredItems.length === 0 ? (
-            <div className="py-12 px-3 text-center text-xs font-mono text-[var(--theme-text-secondary)]">
-              No Action Plan records match criteria. Use "Upload / Import Action Plan" to add flights.
+            <div
+              data-action-plan-empty-state="true"
+              className="flex flex-col items-center gap-3 py-12 px-4 text-center animate-in fade-in duration-200"
+            >
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-500">
+                <FileSpreadsheet className="h-5 w-5" />
+              </div>
+              <p className="max-w-xs text-xs font-mono text-[var(--theme-text-secondary)]">
+                {isEmptyAllRecords
+                  ? 'No Action Plan records yet. Import on desktop to get started.'
+                  : 'No Action Plan records match criteria. Clear or change a filter to see more.'}
+              </p>
             </div>
           ) : groupByInboundFlight ? (
             groupedItems.map(([flight, items]) => (
@@ -1397,6 +1412,43 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
             ))
           ) : (
             filteredItems.map(renderPhoneCard)
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (filteredItems.length === 0) {
+    return (
+      <div
+        data-action-plan-empty-state="true"
+        className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-2xl overflow-hidden shadow-2xl"
+      >
+        <div className="flex flex-wrap items-center gap-1.5 p-2 border-b border-[var(--theme-border)]">
+          <ActionPlanLifecycleTabs
+            value={connectionLifecycleTab}
+            counts={lifecycleTabCounts}
+            onChange={setConnectionLifecycleTab}
+          />
+        </div>
+        <div className="flex flex-col items-center justify-center gap-3 px-4 py-14 text-center animate-in fade-in duration-200">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-500">
+            <FileSpreadsheet className="h-6 w-6" />
+          </div>
+          <p className="max-w-md text-xs font-mono text-[var(--theme-text-secondary)]">
+            {isEmptyAllRecords
+              ? 'No Action Plan records yet. Import the official 18-column AOCC sheet to start.'
+              : 'No Action Plan records match criteria. Clear or change a filter to see more.'}
+          </p>
+          {isEmptyAllRecords && onOpenImport && (
+            <button
+              type="button"
+              onClick={onOpenImport}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-[11px] font-mono font-bold uppercase tracking-wide text-[var(--theme-on-warning)] shadow-sm transition-colors hover:bg-amber-400 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>Upload / Import Action Plan</span>
+            </button>
           )}
         </div>
       </div>
@@ -1493,13 +1545,7 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--theme-border)] font-mono text-xs">
-            {filteredItems.length === 0 ? (
-              <tr>
-                <td colSpan={ACTION_PLAN_COLUMNS.length} className="py-12 text-center text-[var(--theme-text-secondary)]">
-                  No Action Plan records match criteria. Use "Upload / Import Action Plan" to add flights.
-                </td>
-              </tr>
-            ) : groupByInboundFlight ? (
+            {groupByInboundFlight ? (
               groupedItems.map(([flight, items]) => (
                 <React.Fragment key={flight}>
                   <tr className="bg-sky-500/15 text-sky-400 border-y border-sky-500/30">
@@ -1735,6 +1781,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
   const [actionPlanSearchDropdownOpen, setActionPlanSearchDropdownOpen] = useState<boolean>(false);
   const [actionPlanSearchActiveIndex, setActionPlanSearchActiveIndex] = useState<number>(0);
   const actionPlanSearchContainerRef = useRef<HTMLDivElement>(null);
+  const actionPlanActionsMenuRef = useRef<HTMLDivElement>(null);
 
   // Modals & Shared Action Plan Synchronization Status
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
@@ -1768,6 +1815,26 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
     document.addEventListener('mousedown', handlePointerDown);
     return () => document.removeEventListener('mousedown', handlePointerDown);
   }, [actionPlanSearchDropdownOpen]);
+  useEffect(() => {
+    if (!actionPlanActionsMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        actionPlanActionsMenuRef.current &&
+        !actionPlanActionsMenuRef.current.contains(event.target as Node)
+      ) {
+        setActionPlanActionsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActionPlanActionsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [actionPlanActionsMenuOpen]);
   const isClearWindowOpen = isActionPlanClearWindowOpen(gstNow);
   const canClearCurrent = isClearWindowOpen;
   const [actionPlanVersion, setActionPlanVersion] = useState<string>(() => ECCOperationsService.getActionPlanVersion());
@@ -1776,6 +1843,11 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
     type: 'success' | 'warning' | 'info' | 'error';
   } | null>(null);
   const [exportingActionPlan, setExportingActionPlan] = useState<'xlsx' | 'copy' | null>(null);
+  useEffect(() => {
+    if (!importNotification || importNotification.type === 'error') return;
+    const timer = window.setTimeout(() => setImportNotification(null), 9000);
+    return () => window.clearTimeout(timer);
+  }, [importNotification]);
 
   // TI Data input & Action Plan Integration State
   const [tiInputText, setTiInputText] = useState<string>(
@@ -2700,7 +2772,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
       {importNotification && (
         <div
           role={importNotification.type === 'error' ? 'alert' : 'status'}
-          className={`mx-4 sm:mx-6 mt-3 p-3 rounded-xl border text-xs font-mono flex items-center justify-between gap-3 ${
+          className={`mx-4 sm:mx-6 mt-3 p-3 rounded-xl border text-xs font-mono flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-200 ${
             importNotification.type === 'error'
               ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
               : importNotification.type === 'success'
@@ -3288,7 +3360,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                 </div>
 
                 {/* Filters + Actions buttons */}
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="hidden lg:inline mr-1 text-[10px] font-mono text-[var(--theme-text-secondary)] whitespace-nowrap">
                     Showing {filteredPlanItems.length} of {enrichedActionPlans.length}
                   </span>
@@ -3300,7 +3372,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                     }}
                     aria-expanded={actionPlanFilterPanelOpen}
                     aria-controls="action-plan-filter-panel"
-                    className={`flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl border text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-2 cursor-pointer ${
+                    className={`sm:flex-none justify-center px-3 py-2 rounded-xl border text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-2 cursor-pointer ${
                       actionPlanFilterPanelOpen || activeActionPlanFilterCount > 0
                         ? 'bg-emerald-600 hover:bg-emerald-500 text-[var(--theme-on-accent)] border-emerald-500'
                         : 'bg-[var(--theme-card)] text-[var(--theme-text)] border-[var(--theme-border)] hover:bg-[var(--theme-hover)]'
@@ -3320,7 +3392,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                     onClick={() => void handleDownloadActionPlanExcel('all')}
                     disabled={exportingActionPlan !== null}
                     title="Download all Action Plan records as Excel"
-                    className="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] hover:bg-[var(--theme-hover)] disabled:opacity-50 text-[var(--theme-text)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="sm:flex-none justify-center px-3 py-2 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] hover:bg-[var(--theme-hover)] disabled:opacity-50 text-[var(--theme-text)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download Excel</span>
@@ -3330,13 +3402,13 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                     onClick={() => void handleCopyActionPlanAll('all')}
                     disabled={exportingActionPlan !== null}
                     title="Copy all Action Plan records"
-                    className="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] hover:bg-[var(--theme-hover)] disabled:opacity-50 text-[var(--theme-text)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="sm:flex-none justify-center px-3 py-2 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] hover:bg-[var(--theme-hover)] disabled:opacity-50 text-[var(--theme-text)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>Copy All</span>
                   </button>
 
-                  <div className="relative flex-1 sm:flex-none">
+                  <div ref={actionPlanActionsMenuRef} className="relative sm:flex-none">
                     <button
                       type="button"
                       onClick={() => {
@@ -3355,7 +3427,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                     {actionPlanActionsMenuOpen && (
                       <div
                         id="action-plan-actions-menu"
-                        className="absolute right-0 top-full mt-1.5 z-30 w-64 p-1.5 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] shadow-lg flex flex-col gap-1"
+                        className="absolute right-0 top-full mt-1.5 z-30 w-64 p-1.5 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] shadow-lg flex flex-col gap-1 origin-top-right animate-in fade-in zoom-in-95 duration-150"
                       >
                         <button
                           type="button"
@@ -3430,18 +3502,20 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                           <Copy className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                           <span>Copy Filtered</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActionPlanActionsMenuOpen(false);
-                            setIsReplaceMode(false);
-                            setIsImportModalOpen(true);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[var(--theme-on-warning)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-2 cursor-pointer"
-                        >
-                          <Upload className="w-3.5 h-3.5 shrink-0" />
-                          <span>Upload / Import</span>
-                        </button>
+                        {!isPhoneLayout && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionPlanActionsMenuOpen(false);
+                              setIsReplaceMode(false);
+                              setIsImportModalOpen(true);
+                            }}
+                            className="w-full px-2.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[var(--theme-on-warning)] text-[11px] font-mono font-bold uppercase tracking-wide transition-colors flex items-center gap-2 cursor-pointer"
+                          >
+                            <Upload className="w-3.5 h-3.5 shrink-0" />
+                            <span>Upload / Import</span>
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -3452,7 +3526,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                 <div
                   data-action-plan-stale-date-banner="true"
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-xl border-2 border-amber-600 bg-amber-400 px-3 py-2.5 text-[var(--theme-on-warning)] shadow-sm"
+                  className="flex items-start gap-2.5 rounded-xl border-2 border-amber-600 bg-amber-400 px-3 py-2.5 text-[var(--theme-on-warning)] shadow-sm animate-in fade-in slide-in-from-top-2 duration-150"
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="min-w-0 font-mono">
@@ -3526,7 +3600,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
               <div
                 id="action-plan-filter-panel"
                 data-action-plan-filter-panel
-                className={`${actionPlanFilterPanelOpen ? 'grid' : 'hidden'} grid-cols-1 md:grid-cols-3 gap-2.5 p-2.5 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-toolbar)]`}
+                className={`${actionPlanFilterPanelOpen ? 'grid animate-in fade-in slide-in-from-top-2 duration-150' : 'hidden'} grid-cols-1 md:grid-cols-3 gap-2.5 p-2.5 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-toolbar)]`}
               >
                 {/* Arrival Area */}
                 <div className="min-w-0 flex flex-col gap-1">
@@ -3664,6 +3738,11 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
               onInspectPlan={setInspectedActionPlan}
               onEditField={handleActionPlanTextFieldEdit}
               onViewSourceAudit={standaloneActionPlan ? undefined : handleViewSourceAudit}
+              totalCount={enrichedActionPlans.length}
+              onOpenImport={() => {
+                setIsReplaceMode(false);
+                setIsImportModalOpen(true);
+              }}
             />
           </div>
         )}

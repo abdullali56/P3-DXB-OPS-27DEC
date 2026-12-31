@@ -129,8 +129,8 @@ function runHeaderNavigationTests(): void {
       allInactiveHiddenOnly
     );
 
-    // Verify mobile nav for non-chat tabs
-    if (tab !== 'chat') {
+    // Verify mobile nav for non-chat and non-followup tabs (hidden on mobile)
+    if (tab !== 'chat' && tab !== 'followup') {
       const mobileButtons = extractButtons(mobileNav);
       const activeMobileButtons = mobileButtons.filter((b) => b.includes('aria-current="page"'));
       const inactiveMobileButtons = mobileButtons.filter((b) => !b.includes('aria-current="page"'));
@@ -138,7 +138,7 @@ function runHeaderNavigationTests(): void {
 
       assert(
         `Mobile nav [${tab}] renders only active title "${expectedTitle}" below centered icon`,
-        mobileButtons.length === 7 &&
+        mobileButtons.length === 6 &&
           activeMobileButtons.length === 1 &&
           activeMobBtn.includes('flex-col items-center justify-center') &&
           !activeMobBtn.includes('sr-only') &&

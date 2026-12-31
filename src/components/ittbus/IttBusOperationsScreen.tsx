@@ -52,8 +52,8 @@ const COLUMN_COLORS: Record<string, string> = {
 // Arrival defaults. The operator can change them in the Confirm Arrival dialog;
 // the last used values are remembered in this browser.
 const ARRIVAL_DEFAULTS_KEY = 'itt_bus_arrival_defaults_v1';
-const DEFAULT_ARRIVAL_ESCORT = 'KHAN';
-const DEFAULT_ARRIVAL_NOTE = 'PAX RUSH TO GATE BY KHAN';
+const DEFAULT_ARRIVAL_ESCORT = '';
+const DEFAULT_ARRIVAL_NOTE = '';
 
 function loadArrivalDefaults(): { escortedBy: string; arrivalNote: string } {
   try {
@@ -195,6 +195,12 @@ export default function IttBusOperationsScreen({ onOpenPage }: { onOpenPage?: (p
 
   const confirmArrive = useCallback(async () => {
     if (!arriveTarget || arriving) return;
+    const isGuestOperator = !operatorId || operatorId === 'guest' || /^guest[-_]/i.test(operatorId);
+    if (isGuestOperator) {
+      setArriveError('Sign in as an operator to mark arrived. Opening chat so you can join…');
+      try { window.dispatchEvent(new CustomEvent('dxb:open-chat')); } catch { /* ignore */ }
+      return;
+    }
     setArriving(true);
     setArriveError('');
     const escortedBy = arriveEscort.trim();
@@ -217,6 +223,9 @@ export default function IttBusOperationsScreen({ onOpenPage }: { onOpenPage?: (p
         if (fresh) setArriveTarget(fresh);
       }
       setArriveError(res.error || 'Could not mark this trip as arrived. Try again.');
+      if (/sign in as an operator|not signed in/i.test(res.error || '')) {
+        try { window.dispatchEvent(new CustomEvent('dxb:open-chat')); } catch { /* ignore */ }
+      }
       return;
     }
     try {
@@ -522,7 +531,7 @@ export default function IttBusOperationsScreen({ onOpenPage }: { onOpenPage?: (p
                   value={arriveEscort}
                   onChange={(e) => setArriveEscort(e.target.value)}
                   maxLength={60}
-                  placeholder="e.g. KHAN"
+                  placeholder="Escorted by (optional)"
                   className={inputCls}
                 />
               </label>
@@ -532,7 +541,7 @@ export default function IttBusOperationsScreen({ onOpenPage }: { onOpenPage?: (p
                   value={arriveNote}
                   onChange={(e) => setArriveNote(e.target.value)}
                   maxLength={300}
-                  placeholder="e.g. PAX RUSH TO GATE BY KHAN"
+                  placeholder="Note (optional)"
                   className={inputCls}
                 />
               </label>

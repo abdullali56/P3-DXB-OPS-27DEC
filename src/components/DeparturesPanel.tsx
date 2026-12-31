@@ -118,8 +118,9 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
     }
   };
   const [displayCount, setDisplayCount] = useState<number>(isAoccOverview ? 25 : 100);
-  const [overviewFiltersOpen, setOverviewFiltersOpen] = useState<boolean>(()=>{ try { return localStorage.getItem('dxb_aocc_dep_filters_open')==='1'; } catch { return false; } });
-  const toggleOverviewFilters = () => setOverviewFiltersOpen((v)=>{ const n=!v; try { localStorage.setItem('dxb_aocc_dep_filters_open', n?'1':'0'); } catch {} return n; });
+  const depFiltersKey = isAoccOverview ? 'dxb_aocc_dep_filters_open' : 'dxb_dep_filters_open';
+  const [filtersOpen, setFiltersOpen] = useState<boolean>(()=>{ try { const v = localStorage.getItem(depFiltersKey); return v === null ? !isAoccOverview : v === '1'; } catch { return !isAoccOverview; } });
+  const toggleFilters = () => setFiltersOpen((v)=>{ const n=!v; try { localStorage.setItem(depFiltersKey, n?'1':'0'); } catch {} return n; });
   const [sortField, setSortField] = useState<'countdown' | 'time' | 'flight' | 'status' | 'concourse'>('countdown');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   useDXBTheme();
@@ -870,13 +871,12 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
 
         {/* Departure Filters: Concourse & Flight Status */}
         <div className="flex flex-col gap-2 pt-2 border-t text-xs border-[var(--theme-border)]">
-          {isAoccOverview && (
-            <button type="button" onClick={toggleOverviewFilters} aria-expanded={overviewFiltersOpen} aria-label="Departure filters" className="min-h-[36px] w-full sm:w-auto sm:self-start max-w-full flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-blue-500/40 bg-blue-500/10 text-xs text-[var(--theme-text)] hover:bg-blue-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer">
+          <button type="button" onClick={toggleFilters} aria-expanded={filtersOpen} aria-label="Departure filters" className="min-h-[36px] w-full sm:w-auto sm:self-start max-w-full flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-blue-500/40 bg-blue-500/10 text-xs text-[var(--theme-text)] hover:bg-blue-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer">
               <span>Concourse: <strong>{showLoadedOnly ? 'Loaded' : selectedConcourses.length===0 ? `All (${activeFlights.length})` : selectedConcourses.map((c)=>concourseLabel(c)).join(', ')}</strong> · Status: <strong>{selectedStatuses.length===0 ? `All (${activeFlights.length})` : selectedStatuses.join(', ')}</strong></span>
-              <span className="font-semibold text-blue-600 shrink-0">{overviewFiltersOpen ? 'Hide filters ⌃' : 'Change filters ⌄'}</span>
+              <span className="font-semibold text-blue-600 shrink-0">{filtersOpen ? 'Hide filters ⌃' : 'Change filters ⌄'}</span>
             </button>
-          )}
-          {(!isAoccOverview || overviewFiltersOpen) && (<>
+          {filtersOpen && (
+          <div className={`flex flex-col gap-2 ${isAoccOverview ? 'animate-in fade-in slide-in-from-top-2 duration-150' : ''}`}>
           {/* Concourse Filter: Fixed 2x2 Operational Grid on AOCC Overview | Inline Bar on Standalone Departures Feed */}
           {isAoccOverview ? (
             <div className="flex flex-col gap-2">
@@ -1141,12 +1141,12 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
               Strictly Gate (never stand) · Buffer window: {store.operationalSettings.gateConflictWindowMinutes ?? 30}m
             </span>
           </div>
-          </>)}
+          </div>)}
         </div>
       </div>
 
       {/* DESKTOP / TABLET: High-Density Operations Table (Hidden on small mobile) */}
-      <div className="hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto">
+      <div className={`hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto ${isAoccOverview ? 'aocc-scroll-fade' : ''}`}>
         <table
           data-design-id="departures-flight-table"
           data-design-name="Departures Feed"
@@ -1778,7 +1778,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
       </div>
 
       {/* MOBILE: Touch-Optimized Mobile Cards View (Visible on small screens) */}
-      <div className="block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 max-h-[55vh]">
+      <div className={`block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 max-h-[55vh] ${isAoccOverview ? 'aocc-scroll-fade' : ''}`}>
         {visibleFlights.map((flight, idx) => {
           const actual = getActualDepartureTime(flight);
           const sched = getScheduledDepartureTime(flight);

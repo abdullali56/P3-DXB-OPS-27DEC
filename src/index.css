@@ -315,7 +315,7 @@ html[data-design-mode='true'] [data-design-selected='true']:not([data-design-stu
   .text-white,
   .text-slate-100,
   .text-slate-200
-):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-rose-500):not(.bg-rose-500 *):not(.bg-rose-600):not(.bg-rose-600 *):not(.bg-rose-700):not(.bg-rose-700 *):not(.bg-red-600):not(.bg-red-600 *):not(.bg-emerald-600):not(.bg-emerald-600 *):not(.bg-emerald-700):not(.bg-emerald-700 *):not(.bg-blue-600):not(.bg-blue-600 *):not(.bg-indigo-600):not(.bg-indigo-600 *):not(.bg-indigo-700):not(.bg-indigo-700 *):not(.bg-cyan-600):not(.bg-cyan-600 *):not(.bg-sky-600):not(.bg-sky-600 *):not(.bg-sky-700):not(.bg-sky-700 *):not(.bg-orange-700):not(.bg-orange-700 *):not(.bg-pink-600):not(.bg-pink-600 *):not(.bg-purple-500):not(.bg-purple-500 *):not(.bg-purple-600):not(.bg-purple-600 *):not(.bg-amber-600):not(.bg-amber-600 *) {
+):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-rose-500):not(.bg-rose-500 *):not(.bg-rose-600):not(.bg-rose-600 *):not(.bg-rose-700):not(.bg-rose-700 *):not(.bg-red-600):not(.bg-red-600 *):not(.bg-emerald-600):not(.bg-emerald-600 *):not(.bg-emerald-700):not(.bg-emerald-700 *):not(.bg-emerald-800):not(.bg-emerald-800 *):not(.bg-emerald-500):not(.bg-emerald-500 *):not(.bg-blue-600):not(.bg-blue-600 *):not(.bg-blue-700):not(.bg-blue-700 *):not(.bg-blue-800):not(.bg-blue-800 *):not(.bg-teal-600):not(.bg-teal-600 *):not(.bg-teal-700):not(.bg-teal-700 *):not(.bg-teal-800):not(.bg-teal-800 *):not(.bg-indigo-600):not(.bg-indigo-600 *):not(.bg-indigo-700):not(.bg-indigo-700 *):not(.bg-cyan-600):not(.bg-cyan-600 *):not(.bg-sky-600):not(.bg-sky-600 *):not(.bg-sky-700):not(.bg-sky-700 *):not(.bg-sky-500):not(.bg-sky-500 *):not(.bg-orange-700):not(.bg-orange-700 *):not(.bg-pink-600):not(.bg-pink-600 *):not(.bg-purple-500):not(.bg-purple-500 *):not(.bg-purple-600):not(.bg-purple-600 *):not(.bg-amber-600):not(.bg-amber-600 *) {
   color: var(--theme-text) !important;
 }
 
@@ -335,7 +335,7 @@ html[data-design-mode='true'] [data-design-selected='true']:not([data-design-stu
   .text-amber-200,
   .text-amber-300
 ):not(.placard-print-sheet):not(.placard-print-sheet *) {
-  color: #B45309 !important;
+  color: #92400E !important;
 }
 
 :is([data-theme='dxb-light'], .theme-dxb-light) :is(
@@ -356,6 +356,186 @@ html[data-design-mode='true'] [data-design-selected='true']:not([data-design-stu
   .text-rose-300
 ):not(.placard-print-sheet):not(.placard-print-sheet *) {
   color: #BE123C !important;
+}
+
+/* Accent text colours: the 500/600 Tailwind shades wash out on white cards
+   and tinted badges (amber, emerald, rose, sky, blue). Remap them to the
+   darker 700 shade in the light theme, like the rules above. */
+:is([data-theme='dxb-light'], .theme-dxb-light) :is(
+  .text-amber-400,
+  .text-amber-500,
+  .text-amber-600,
+  .text-amber-700
+):not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #92400E !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) :is(
+  .text-emerald-400,
+  .text-emerald-500,
+  .text-emerald-600
+):not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #047857 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) .text-emerald-700:not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #065F46 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) :is(
+  .text-rose-400,
+  .text-rose-500,
+  .text-rose-600
+):not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #BE123C !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) .text-rose-700:not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #9F1239 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) :is(
+  .text-sky-400,
+  .text-sky-500,
+  .text-sky-600
+):not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #0369A1 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) .text-sky-700:not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #075985 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) :is(
+  .text-blue-400,
+  .text-blue-500,
+  .text-blue-600
+):not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #1D4ED8 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) .text-blue-700:not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #1E40AF !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) :is(
+  .text-cyan-400,
+  .text-cyan-500,
+  .text-cyan-600
+):not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #0E7490 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) .text-cyan-700:not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #155E75 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) :is(
+  .text-indigo-400,
+  .text-indigo-500,
+  .text-indigo-600
+):not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #4338CA !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) .text-indigo-700:not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #3730A3 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) :is(
+  .text-purple-400,
+  .text-purple-500,
+  .text-purple-600
+):not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #6D28D9 !important;
+}
+
+:is([data-theme='dxb-light'], .theme-dxb-light) .text-purple-700:not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #5B21B6 !important;
+}
+
+/* Dark theme: the 500/600 shades fall below readable contrast on dark cards
+   and tinted badges. Lift them to the 400 shade there. Elements on a white
+   background keep their original dark text colour. */
+:is(:root[data-theme='dxb-dark'], body.theme-dxb-dark, body.theme-stealth) :is(
+  .text-amber-600,
+  .text-amber-700
+):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-white):not(.bg-white *) {
+  color: #FBBF24 !important;
+}
+
+:is(:root[data-theme='dxb-dark'], body.theme-dxb-dark, body.theme-stealth) :is(
+  .text-emerald-600,
+  .text-emerald-700
+):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-white):not(.bg-white *) {
+  color: #34D399 !important;
+}
+
+:is(:root[data-theme='dxb-dark'], body.theme-dxb-dark, body.theme-stealth) :is(
+  .text-rose-500,
+  .text-rose-600,
+  .text-rose-700
+):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-white):not(.bg-white *) {
+  color: #FB7185 !important;
+}
+
+:is(:root[data-theme='dxb-dark'], body.theme-dxb-dark, body.theme-stealth) :is(
+  .text-blue-500,
+  .text-blue-600,
+  .text-blue-700
+):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-white):not(.bg-white *) {
+  color: #60A5FA !important;
+}
+
+:is(:root[data-theme='dxb-dark'], body.theme-dxb-dark, body.theme-stealth) :is(
+  .text-sky-600,
+  .text-sky-700
+):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-white):not(.bg-white *) {
+  color: #38BDF8 !important;
+}
+
+/* Dark theme: --theme-on-accent is dark (it is the text colour for the amber
+   accent). On the solid green, blue, red, sky and purple surfaces below, that
+   dark text is hard to read, so keep it white there. */
+:is(:root[data-theme='dxb-dark'], body.theme-dxb-dark, body.theme-stealth) :is(
+  [class*="bg-emerald-600"],
+  [class*="bg-emerald-700"],
+  [class*="bg-blue-600"],
+  [class*="bg-blue-700"],
+  [class*="bg-rose-600"],
+  [class*="bg-rose-700"],
+  [class*="bg-red-600"],
+  [class*="bg-red-700"],
+  [class*="bg-sky-600"],
+  [class*="bg-sky-700"],
+  [class*="bg-cyan-600"],
+  [class*="bg-cyan-700"],
+  [class*="bg-indigo-600"],
+  [class*="bg-indigo-700"],
+  [class*="bg-purple-500"],
+  [class*="bg-purple-600"],
+  [class*="bg-purple-700"]
+):is([class*="text-[var(--theme-on-accent)]"]),
+:is(:root[data-theme='dxb-dark'], body.theme-dxb-dark, body.theme-stealth) :is(
+  [class*="bg-emerald-600"],
+  [class*="bg-emerald-700"],
+  [class*="bg-blue-600"],
+  [class*="bg-blue-700"],
+  [class*="bg-rose-600"],
+  [class*="bg-rose-700"],
+  [class*="bg-red-600"],
+  [class*="bg-red-700"],
+  [class*="bg-sky-600"],
+  [class*="bg-sky-700"],
+  [class*="bg-cyan-600"],
+  [class*="bg-cyan-700"],
+  [class*="bg-indigo-600"],
+  [class*="bg-indigo-700"],
+  [class*="bg-purple-500"],
+  [class*="bg-purple-600"],
+  [class*="bg-purple-700"]
+) [class*="text-[var(--theme-on-accent)]"]:not(.placard-print-sheet):not(.placard-print-sheet *) {
+  color: #FFFFFF !important;
 }
 
 :is([data-theme='dxb-light'], .theme-dxb-light) table thead tr:not(.placard-print-sheet *) {
@@ -838,4 +1018,11 @@ div#root:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-t
 .itt-ops {
   background-color: var(--theme-bg);
   color: var(--theme-text);
+}
+
+/* Overview flight lists fade their last visible rows, so a row cut by the
+   scroll edge reads as "more below" instead of a broken row. */
+.aocc-scroll-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
 }

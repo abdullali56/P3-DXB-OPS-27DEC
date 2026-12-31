@@ -1208,7 +1208,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
               <button
                 type="button"
                 onClick={() => setHideHeaderDetails((value) => !value)}
-                className="flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] transition-colors"
+                className="flex items-center justify-center w-11 h-11 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] transition-colors"
                 title={hideHeaderDetails ? 'Show header details' : 'Hide header details'}
                 aria-label={hideHeaderDetails ? 'Show header details' : 'Hide header details'}
                 aria-pressed={hideHeaderDetails}
@@ -1227,7 +1227,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPrintDiagnostic((value) => !value)}
-                  className="flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] transition-colors"
+                  className="flex items-center justify-center w-11 h-11 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] transition-colors"
                   title="Show print diagnostic"
                   aria-label="Show print diagnostic"
                 >

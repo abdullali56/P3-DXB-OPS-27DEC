@@ -589,7 +589,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
       className="sm:hidden fixed bottom-0 inset-x-0 z-50 border-t border-[var(--theme-border)] bg-[var(--theme-header-bg)]/95 backdrop-blur-md px-1.5 py-1 flex items-center justify-between gap-1 w-full max-w-full shadow-2xl"
     >
       {navItems
-        .filter((item) => item.id !== 'chat')
+        .filter((item) => !['chat', 'followup'].includes(item.id))
         .map((item) => {
           const isActive = activeTab === item.id;
           return (

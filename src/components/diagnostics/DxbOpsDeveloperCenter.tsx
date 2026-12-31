@@ -126,7 +126,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
   // Selected Bug for Inspection/Analysis Modal
   const [selectedBug, setSelectedBug] = useState<BugLog | null>(null);
 
-  // Auto Pair Live Diagnostic Interactive Test Input
+  // Auto Pair Live Diagnostic Test Input
   const [testAutoPairInput, setTestAutoPairInput] = useState('EK923\nKHI\nAMD\nEK201');
   const [testAutoPairResult, setTestAutoPairResult] = useState<AutoPairDiagnostic[] | null>(null);
 
@@ -380,7 +380,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
   const resolvedBugsCount = bugLogs.filter((b) => b.status === 'Verified' || b.status === 'Closed').length;
 
   return (
-    <div className="flex flex-col h-full bg-[var(--theme-background)] text-[var(--theme-text)] overflow-hidden select-none font-sans">
+    <div className="flex flex-col h-full bg-[var(--theme-background)] text-[var(--theme-text)] overflow-hidden font-sans">
       {/* ==================================================================== */}
       {/* COCKPIT HEADER / TOP ACTION BAR                                       */}
       {/* ==================================================================== */}
@@ -466,10 +466,10 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
       {/* ==================================================================== */}
       {/* SUB-NAVIGATION TABS                                                   */}
       {/* ==================================================================== */}
-      <div className="bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] px-4 flex items-center gap-1 overflow-x-auto shrink-0 scrollbar-thin">
+      <div className="bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] px-4 flex items-center gap-1 flex-wrap shrink-0 scrollbar-thin">
         <button
           onClick={() => setActiveTab('overview')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'overview'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -485,7 +485,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
             setActiveTab('flight_diag');
             refreshFlightDiagnosticLogs();
           }}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'flight_diag'
               ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -504,7 +504,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('terminal_debug')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'terminal_debug'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -516,7 +516,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('bugs')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'bugs'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -531,7 +531,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('locked_rules')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'locked_rules'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -546,7 +546,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('regression')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'regression'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -561,7 +561,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('changes')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'changes'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -576,7 +576,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('improvements')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'improvements'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -591,7 +591,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('theme_diag')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'theme_diag'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -603,7 +603,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('autopair_diag')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'autopair_diag'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -615,7 +615,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('print_diag')}
-          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b-2 transition-colors sm:whitespace-nowrap cursor-pointer ${
             activeTab === 'print_diag'
               ? 'border-amber-500 text-amber-400 bg-amber-500/10 font-bold'
               : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -880,7 +880,7 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
                 </div>
 
                 {/* Filter Selector */}
-                <div className="flex items-center gap-1.5 pb-3 border-b border-[var(--theme-border)] text-[11px] overflow-x-auto scrollbar-thin mb-3">
+                <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[var(--theme-border)] text-[11px] mb-3">
                   <button
                     onClick={() => setValidationFilter('ALL')}
                     className={`px-2.5 py-1 rounded font-bold transition-all cursor-pointer ${
@@ -1018,49 +1018,57 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
                     ✓ No active placard rows to diagnose. Enter flights in Paging Placard to run record diagnostics.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs font-mono">
-                      <thead>
-                        <tr className="border-b border-[var(--theme-border)] text-[10px] text-[var(--theme-text-secondary)] uppercase">
-                          <th className="py-2 px-3">Flight Number</th>
-                          <th className="py-2 px-3">Destination</th>
-                          <th className="py-2 px-3">Feed Gate</th>
-                          <th className="py-2 px-3">Feed Stand</th>
-                          <th className="py-2 px-3">Feed Status</th>
-                          <th className="py-2 px-3">Feed ETD</th>
-                          <th className="py-2 px-3">Feed Timestamp</th>
-                          <th className="py-2 px-3">Record ID</th>
-                          <th className="py-2 px-3">Record Source</th>
-                          <th className="py-2 px-3">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--theme-border)]">
-                        {flightRecordReport.items.map((item, idx) => (
-                          <tr key={idx} className="hover:bg-[var(--theme-card)]/60 transition-colors">
-                            <td className="py-2 px-3 font-bold text-[var(--theme-text)]">{item.flightNumber}</td>
-                            <td className="py-2 px-3 text-emerald-500">{item.destination}</td>
-                            <td className="py-2 px-3 text-amber-500 font-bold">{item.feedGate}</td>
-                            <td className="py-2 px-3 text-[var(--theme-text-secondary)]">{item.feedStand}</td>
-                            <td className="py-2 px-3 text-cyan-500">{item.feedStatus}</td>
-                            <td className="py-2 px-3 text-[var(--theme-text-secondary)]">{item.feedEtd}</td>
-                            <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[10px]">{item.feedTimestamp}</td>
-                            <td className="py-2 px-3 text-cyan-500 text-[10px] font-mono">{item.sourceRecordId}</td>
-                            <td className="py-2 px-3 text-amber-500 font-bold">{item.recordSource}</td>
-                            <td className="py-2 px-3">
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                                  item.matchStatus.includes('Mismatch')
-                                    ? 'bg-rose-500/15 text-rose-500 border-rose-500/40'
-                                    : 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
-                                }`}
-                              >
-                                {item.matchStatus}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="space-y-2">
+                    {flightRecordReport.items.map((item, idx) => (
+                      <div key={idx} className="flex flex-col gap-3 p-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)]/40 font-mono text-xs">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="font-bold text-[var(--theme-text)]">{item.flightNumber}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                              item.matchStatus.includes('Mismatch')
+                                ? 'bg-rose-500/15 text-rose-500 border-rose-500/40'
+                                : 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
+                            }`}
+                          >
+                            {item.matchStatus}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                          <div className="min-w-0">
+                            <span className="text-[var(--theme-text-secondary)] block">Destination</span>
+                            <span className="text-emerald-500 break-words whitespace-pre-wrap">{item.destination}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[var(--theme-text-secondary)] block">Feed Gate</span>
+                            <span className="text-amber-500 font-bold break-words whitespace-pre-wrap">{item.feedGate}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[var(--theme-text-secondary)] block">Feed Stand</span>
+                            <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{item.feedStand}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[var(--theme-text-secondary)] block">Feed Status</span>
+                            <span className="text-cyan-500 break-words whitespace-pre-wrap">{item.feedStatus}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[var(--theme-text-secondary)] block">Feed ETD</span>
+                            <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{item.feedEtd}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[var(--theme-text-secondary)] block">Feed Timestamp</span>
+                            <span className="text-[var(--theme-text-secondary)] text-[10px] break-words whitespace-pre-wrap">{item.feedTimestamp}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[var(--theme-text-secondary)] block">Record ID</span>
+                            <span className="text-cyan-500 text-[10px] break-all">{item.sourceRecordId}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-[var(--theme-text-secondary)] block">Record Source</span>
+                            <span className="text-amber-500 font-bold break-words whitespace-pre-wrap">{item.recordSource}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -1107,39 +1115,43 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
                   ✓ PASS — Zero Flight Record Mismatches detected. All modules reference the Departures Live Feed Master Operational Record.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs font-mono">
-                    <thead>
-                      <tr className="border-b border-[var(--theme-border)] text-[10px] text-[var(--theme-text-secondary)] uppercase">
-                        <th className="py-2 px-3">Audit Entry</th>
-                        <th className="py-2 px-3">Flight #</th>
-                        <th className="py-2 px-3">Module</th>
-                        <th className="py-2 px-3">Record ID</th>
-                        <th className="py-2 px-3">Gate</th>
-                        <th className="py-2 px-3">Expected Gate</th>
-                        <th className="py-2 px-3">Source</th>
-                        <th className="py-2 px-3">Timestamp</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--theme-border)]">
-                      {flightRecordMismatchLogs.map((log) => (
-                        <tr key={log.id} className="hover:bg-[var(--theme-card-secondary)]/60 transition-colors">
-                          <td className="py-2 px-3">
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500 border border-rose-500/40 font-bold">
-                              {log.type}
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 font-bold text-[var(--theme-text)]">{log.flightNumber}</td>
-                          <td className="py-2 px-3 font-bold text-amber-500">{log.module}</td>
-                          <td className="py-2 px-3 text-cyan-500 text-[10px]">{log.recordId}</td>
-                          <td className="py-2 px-3 text-rose-500 font-bold">{log.gate}</td>
-                          <td className="py-2 px-3 text-emerald-500 font-bold">{log.expectedGate}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[11px]">{log.source}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[10px]">{log.timestamp}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-2">
+                  {flightRecordMismatchLogs.map((log) => (
+                    <div key={log.id} className="flex flex-col gap-3 p-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)]/40 font-mono text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-[var(--theme-text)]">{log.flightNumber}</span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500 border border-rose-500/40 font-bold">
+                          {log.type}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Module</span>
+                          <span className="text-amber-500 font-bold break-words whitespace-pre-wrap">{log.module}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Record ID</span>
+                          <span className="text-cyan-500 text-[10px] break-all">{log.recordId}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Gate</span>
+                          <span className="text-rose-500 font-bold break-words whitespace-pre-wrap">{log.gate}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Expected Gate</span>
+                          <span className="text-emerald-500 font-bold break-words whitespace-pre-wrap">{log.expectedGate}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Source</span>
+                          <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{log.source}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Timestamp</span>
+                          <span className="text-[var(--theme-text-secondary)] text-[10px] break-words whitespace-pre-wrap">{log.timestamp}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -1166,39 +1178,43 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
                   ✓ No record source conflicts detected. All records sourced directly from Active Departures Feed.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs font-mono">
-                    <thead>
-                      <tr className="border-b border-[var(--theme-border)] text-[10px] text-[var(--theme-text-secondary)] uppercase">
-                        <th className="py-2 px-3">Type</th>
-                        <th className="py-2 px-3">Flight #</th>
-                        <th className="py-2 px-3">Active Feed Gate</th>
-                        <th className="py-2 px-3">Selected Gate</th>
-                        <th className="py-2 px-3">Record ID</th>
-                        <th className="py-2 px-3">Selected Source</th>
-                        <th className="py-2 px-3">Action Taken</th>
-                        <th className="py-2 px-3">Timestamp</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--theme-border)]">
-                      {recordConflictLogs.map((log: any) => (
-                        <tr key={log.id} className="hover:bg-[var(--theme-card)]/60 transition-colors">
-                          <td className="py-2 px-3">
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/15 text-amber-500 border border-amber-500/40 font-bold">
-                              {log.type}
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 font-bold text-[var(--theme-text)]">{log.flightNumber}</td>
-                          <td className="py-2 px-3 text-emerald-500 font-bold">{log.activeFeedGate}</td>
-                          <td className="py-2 px-3 text-rose-500">{log.selectedGate}</td>
-                          <td className="py-2 px-3 text-cyan-500 text-[10px]">{log.activeFeedRecordId}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[11px]">{log.selectedRecordSource}</td>
-                          <td className="py-2 px-3 text-amber-500 text-[11px] font-bold">{log.actionTaken}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[10px]">{log.timestamp}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-2">
+                  {recordConflictLogs.map((log: any) => (
+                    <div key={log.id} className="flex flex-col gap-3 p-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)]/40 font-mono text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-[var(--theme-text)]">{log.flightNumber}</span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/15 text-amber-500 border border-amber-500/40 font-bold">
+                          {log.type}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Active Feed Gate</span>
+                          <span className="text-emerald-500 font-bold break-words whitespace-pre-wrap">{log.activeFeedGate}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Selected Gate</span>
+                          <span className="text-rose-500 break-words whitespace-pre-wrap">{log.selectedGate}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Record ID</span>
+                          <span className="text-cyan-500 text-[10px] break-all">{log.activeFeedRecordId}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Selected Source</span>
+                          <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{log.selectedRecordSource}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Action Taken</span>
+                          <span className="text-amber-500 font-bold break-words whitespace-pre-wrap">{log.actionTaken}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Timestamp</span>
+                          <span className="text-[var(--theme-text-secondary)] text-[10px] break-words whitespace-pre-wrap">{log.timestamp}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -1225,35 +1241,35 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
                   ✓ No stale flight data detected. Active AODB telemetry is fresh.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--theme-border)] text-[10px] text-[var(--theme-text-secondary)] uppercase">
-                        <th className="py-2 px-3">Type</th>
-                        <th className="py-2 px-3">Flight Number</th>
-                        <th className="py-2 px-3">Gate</th>
-                        <th className="py-2 px-3">Source</th>
-                        <th className="py-2 px-3">Timestamp</th>
-                        <th className="py-2 px-3">User Session</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--theme-border)] font-mono">
-                      {staleLogs.slice(0, 15).map((log) => (
-                        <tr key={log.id} className="hover:bg-[var(--theme-card)]/60 transition-colors">
-                          <td className="py-2 px-3">
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
-                              {log.type}
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 font-bold text-[var(--theme-text)]">{log.flightNumber}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)]">{log.gate}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[11px]">{log.source}</td>
-                          <td className="py-2 px-3 text-amber-400 text-[11px]">{log.timestamp}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[11px] font-sans">{log.userSession}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-2">
+                  {staleLogs.slice(0, 15).map((log) => (
+                    <div key={log.id} className="flex flex-col gap-3 p-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)]/40 font-mono text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-[var(--theme-text)]">{log.flightNumber}</span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
+                          {log.type}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Gate</span>
+                          <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{log.gate}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Source</span>
+                          <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{log.source}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Timestamp</span>
+                          <span className="text-amber-400 break-words whitespace-pre-wrap">{log.timestamp}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">User Session</span>
+                          <span className="text-[var(--theme-text-secondary)] font-sans break-words whitespace-pre-wrap">{log.userSession}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -1282,35 +1298,41 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
                   ✓ 100% Lookup Accuracy: Zero lookup errors recorded across operations.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--theme-border)] text-[10px] text-[var(--theme-text-secondary)] uppercase">
-                        <th className="py-2 px-3">User</th>
-                        <th className="py-2 px-3">Flight Number</th>
-                        <th className="py-2 px-3">Expected Gate</th>
-                        <th className="py-2 px-3">Returned Gate</th>
-                        <th className="py-2 px-3">Expected Dest</th>
-                        <th className="py-2 px-3">Returned Dest</th>
-                        <th className="py-2 px-3">Source Dataset</th>
-                        <th className="py-2 px-3">Timestamp</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--theme-border)] font-mono">
-                      {lookupErrors.slice(0, 15).map((err) => (
-                        <tr key={err.id} className="hover:bg-[var(--theme-card)]/60 transition-colors">
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)] font-sans text-[11px]">{err.user}</td>
-                          <td className="py-2 px-3 font-bold text-rose-300">{err.flightNumber}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)]">{err.expectedGate}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)]">{err.returnedGate}</td>
-                          <td className="py-2 px-3 text-emerald-400 font-bold">{err.expectedDestination}</td>
-                          <td className="py-2 px-3 text-rose-400 font-bold">{err.returnedDestination}</td>
-                          <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[11px]">{err.sourceDataset}</td>
-                          <td className="py-2 px-3 text-amber-400 text-[11px]">{err.timestamp}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-2">
+                  {lookupErrors.slice(0, 15).map((err) => (
+                    <div key={err.id} className="flex flex-col gap-3 p-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card-secondary)]/40 text-xs">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-rose-300 font-mono">{err.flightNumber}</span>
+                        <span className="text-[var(--theme-text-secondary)] font-sans text-[11px] break-words">{err.user}</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Expected Gate</span>
+                          <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{err.expectedGate}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Returned Gate</span>
+                          <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{err.returnedGate}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Expected Dest</span>
+                          <span className="text-emerald-400 font-bold break-words whitespace-pre-wrap">{err.expectedDestination}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Returned Dest</span>
+                          <span className="text-rose-400 font-bold break-words whitespace-pre-wrap">{err.returnedDestination}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Source Dataset</span>
+                          <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{err.sourceDataset}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Timestamp</span>
+                          <span className="text-amber-400 break-words whitespace-pre-wrap">{err.timestamp}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -1641,91 +1663,88 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
 
             {/* Bugs Table */}
             <div className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-xl overflow-hidden shadow-lg">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono border-collapse">
-                  <thead>
-                    <tr className="bg-[var(--theme-toolbar)] text-[var(--theme-text-secondary)] border-b border-[var(--theme-border)] uppercase text-[10px]">
-                      <th className="p-3">Bug ID</th>
-                      <th className="p-3">Module / Component</th>
-                      <th className="p-3">Input</th>
-                      <th className="p-3">Expected vs Actual</th>
-                      <th className="p-3">Severity</th>
-                      <th className="p-3">Status</th>
-                      <th className="p-3">History</th>
-                      <th className="p-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--theme-border)]">
-                    {filteredBugs.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="p-8 text-center text-[var(--theme-text-secondary)]">
-                          No bug logs match the selected search query or filters.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredBugs.map((b) => (
-                        <tr
-                          key={b.bugId}
-                          className="hover:bg-[var(--theme-card-secondary)]/40 transition-colors cursor-pointer"
-                          onClick={() => setSelectedBug(b)}
-                        >
-                          <td className="p-3 font-bold text-amber-400 whitespace-nowrap">
-                            {b.bugId}
-                          </td>
-                          <td className="p-3">
-                            <div className="font-semibold text-[var(--theme-text)]">{b.module}</div>
-                            <div className="text-[10px] text-[var(--theme-text-secondary)]">{b.component}</div>
-                          </td>
-                          <td className="p-3 text-[var(--theme-text-secondary)] max-w-[140px] truncate" title={b.input || b.inputData}>
+              <div className="space-y-2">
+                {filteredBugs.length === 0 ? (
+                  <div className="p-8 text-center text-[var(--theme-text-secondary)] text-xs">
+                    No bug logs match the selected search query or filters.
+                  </div>
+                ) : (
+                  filteredBugs.map((b) => (
+                    <div
+                      key={b.bugId}
+                      className="flex flex-col gap-3 p-3 bg-[var(--theme-card-secondary)]/40 transition-colors cursor-pointer"
+                      onClick={() => setSelectedBug(b)}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-amber-400 text-xs whitespace-nowrap">{b.bugId}</span>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              (b.severity || '').toUpperCase() === 'CRITICAL'
+                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                                : (b.severity || '').toUpperCase() === 'HIGH'
+                                ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40'
+                                : (b.severity || '').toUpperCase() === 'MEDIUM'
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border)]'
+                            }`}
+                          >
+                            {b.severity}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              b.status === 'Verified' || b.status === 'Closed'
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                : b.status === 'Open' || b.status === 'Reopened'
+                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse'
+                                : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'
+                            }`}
+                          >
+                            {b.status}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Module / Component</span>
+                          <span className="text-[var(--theme-text)] font-semibold">{b.module}</span>
+                          <div className="text-[10px] text-[var(--theme-text-secondary)]
+                            mt-0.5">{b.component}</div>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[var(--theme-text-secondary)] block">Input</span>
+                          <div className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap" title={b.input || b.inputData}>
                             {b.input || b.inputData}
-                          </td>
-                          <td className="p-3 max-w-[200px]">
-                            <div className="text-emerald-400 truncate" title={`Expected: ${b.expectedResult}`}>
-                              Exp: {b.expectedResult}
-                            </div>
-                            <div className="text-rose-400 truncate" title={`Actual: ${b.actualResult}`}>
-                              Act: {b.actualResult}
-                            </div>
-                          </td>
-                          <td className="p-3 whitespace-nowrap">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                (b.severity || '').toUpperCase() === 'CRITICAL'
-                                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                                  : (b.severity || '').toUpperCase() === 'HIGH'
-                                  ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40'
-                                  : (b.severity || '').toUpperCase() === 'MEDIUM'
-                                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                  : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border)]'
-                              }`}
-                            >
-                              {b.severity}
-                            </span>
-                          </td>
-                          <td className="p-3 whitespace-nowrap">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                b.status === 'Verified' || b.status === 'Closed'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                  : b.status === 'Open' || b.status === 'Reopened'
-                                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse'
-                                  : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'
-                              }`}
-                            >
-                              {b.status}
-                            </span>
-                          </td>
-                          <td className="p-3 text-[10px] text-[var(--theme-text-secondary)] whitespace-nowrap">
+                          </div>
+                        </div>
+                        <div className="">
+                          <span className="text-[var(--theme-text-secondary)] block">Expected</span>
+                          <div className="text-emerald-400 break-words whitespace-pre-wrap" title={`Expected: ${b.expectedResult}`}>
+                            {b.expectedResult}
+                          </div>
+                        </div>
+                        <div className="">
+                          <span className="text-[var(--theme-text-secondary)] block">Actual</span>
+                          <div className="text-rose-400 break-words whitespace-pre-wrap" title={`Actual: ${b.actualResult}`}>
+                            {b.actualResult}
+                          </div>
+                        </div>
+                        <div className="">
+                          <span className="text-[var(--theme-text-secondary)] block">History</span>
+                          <span className="text-[var(--theme-text-secondary)] text-xs break-words">
                             Rpt: {b.timesReported ?? b.history?.timesReported ?? 1} · Fix: {b.timesFixed ?? b.history?.timesFixed ?? 0}
-                          </td>
-                          <td className="p-3 text-right whitespace-nowrap">
+                          </span>
+                        </div>
+                        <div className="">
+                          <span className="text-[var(--theme-text-secondary)] block">Actions</span>
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleOneClickAnalyze(b);
                               }}
-                              className="px-2 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 text-[10px] font-bold mr-1 transition-colors cursor-pointer"
+                              className="px-2 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 text-[10px] font-bold transition-colors cursor-pointer"
                             >
                               Analyze
                             </button>
@@ -1739,12 +1758,12 @@ export const DxbOpsDeveloperCenter: React.FC<DxbOpsDeveloperCenterProps> = ({
                             >
                               Verify
                             </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

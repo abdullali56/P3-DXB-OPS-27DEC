@@ -300,7 +300,7 @@ export const FeedBroadcastBanner: React.FC<FeedBroadcastBannerProps> = ({
           ) : (
             <div className="w-full max-w-full overflow-hidden min-w-0">
               <span
-                className={`block w-full max-w-full truncate ${currentStyle.messageBg} font-mono font-bold text-xs sm:text-[12px] px-3.5 py-1.5 rounded-md shadow-md tracking-wide`}
+                className={`block w-full max-w-full ${compact ? 'whitespace-normal break-words leading-snug' : 'truncate'} ${currentStyle.messageBg} font-mono font-bold text-xs sm:text-[12px] px-3.5 py-1.5 rounded-md shadow-md tracking-wide`}
                 title={text}
               >
                 {text}

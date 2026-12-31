@@ -44,7 +44,7 @@ export const PlacardExperienceSwitch: React.FC<PlacardExperienceSwitchProps> = (
                   ? 'Keep the current Paging Placard look'
                   : 'Show the Paging Placard with the guide'
               }
-              className={`px-2 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-2 py-1.5 min-h-[32px] rounded-md text-[10px] font-mono font-bold uppercase tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
                 active
                   ? 'bg-amber-500 text-[var(--theme-on-warning)] font-black shadow-sm'
                   : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'
@@ -63,7 +63,7 @@ export const PlacardExperienceSwitch: React.FC<PlacardExperienceSwitchProps> = (
           aria-pressed={guideEnabled}
           data-placard-guide-toggle="true"
           title={guideEnabled ? 'Turn the guide off' : 'Turn the guide on and start the tour'}
-          className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-mono font-bold uppercase tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1 px-2 py-1.5 min-h-[32px] rounded-lg border text-[10px] font-mono font-bold uppercase tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
             guideEnabled
               ? 'bg-cyan-600 text-[var(--theme-on-accent)] border-cyan-400/60 shadow-sm'
               : 'bg-[var(--theme-card)] text-[var(--theme-text-secondary)] border-[var(--theme-border)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)]'

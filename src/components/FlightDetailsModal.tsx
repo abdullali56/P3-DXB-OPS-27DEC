@@ -362,7 +362,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
               type="button"
               aria-label="Close flight details modal"
               onClick={requestClose}
-              className="min-h-[36px] min-w-[36px] p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)] transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer"
+              className="min-h-[44px] min-w-[44px] p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)] transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -383,7 +383,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
             aria-controls="flight-tabpanel-overview"
             onClick={() => setActiveTab('overview')}
             onKeyDown={(e) => handleTabKeyDown(e, 'overview')}
-            className={`min-h-[36px] shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${
+            className={`min-h-[44px] shrink-0 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${
               activeTab === 'overview'
                 ? 'bg-amber-500 text-[var(--theme-on-warning)] shadow-sm'
                 : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)]'
@@ -399,7 +399,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
             aria-controls="flight-tabpanel-gate-changes"
             onClick={() => setActiveTab('gate_changes')}
             onKeyDown={(e) => handleTabKeyDown(e, 'gate_changes')}
-            className={`min-h-[36px] shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${
+            className={`min-h-[44px] shrink-0 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${
               activeTab === 'gate_changes'
                 ? 'bg-amber-500 text-[var(--theme-on-warning)] shadow-sm'
                 : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)]'
@@ -416,7 +416,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
             aria-controls="flight-tabpanel-action-plan"
             onClick={() => setActiveTab('action_plan')}
             onKeyDown={(e) => handleTabKeyDown(e, 'action_plan')}
-            className={`min-h-[36px] shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${
+            className={`min-h-[44px] shrink-0 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${
               activeTab === 'action_plan'
                 ? 'bg-amber-500 text-[var(--theme-on-warning)] shadow-sm'
                 : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)]'
@@ -650,7 +650,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
                   type="button"
                   onClick={() => void opsNote.saveNote()}
                   disabled={!opsNote.draftText.trim()}
-                  className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[var(--theme-on-warning)] text-xs font-mono font-bold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="px-3 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-[var(--theme-on-warning)] text-xs font-mono font-bold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save Note</span>
@@ -679,7 +679,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
                     opsNote.setDraftText(updated);
                     opsNote.saveNote(updated);
                   }}
-                  className="px-2 py-0.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-amber-400 border border-[var(--theme-border)] transition-colors cursor-pointer"
+                  className="px-2 py-1.5 min-h-[32px] rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-amber-400 border border-[var(--theme-border)] transition-colors cursor-pointer"
                 >
                   +{tag}
                 </button>

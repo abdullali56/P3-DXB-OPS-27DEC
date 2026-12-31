@@ -106,7 +106,7 @@ export const FloatingWindowTitleBar: React.FC<FloatingWindowTitleBarProps> = ({
         <button
           type="button"
           onClick={onMinimize}
-          className="w-7 h-7 rounded-md bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] flex items-center justify-center transition-colors cursor-pointer"
+          className="w-11 h-11 sm:w-7 sm:h-7 rounded-md bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] flex items-center justify-center transition-colors cursor-pointer"
           title="Minimize to Tray (Alt+M)"
           aria-label="Minimize tool window"
         >
@@ -117,7 +117,7 @@ export const FloatingWindowTitleBar: React.FC<FloatingWindowTitleBarProps> = ({
         <button
           type="button"
           onClick={onToggleMaximize}
-          className="w-7 h-7 rounded-md bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] flex items-center justify-center transition-colors cursor-pointer"
+          className="w-11 h-11 sm:w-7 sm:h-7 rounded-md bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] flex items-center justify-center transition-colors cursor-pointer"
           title={isMaximized ? 'Restore Window (Alt+Enter)' : 'Maximize Window (Alt+Enter)'}
           aria-label={isMaximized ? 'Restore window size' : 'Maximize window size'}
         >
@@ -132,7 +132,7 @@ export const FloatingWindowTitleBar: React.FC<FloatingWindowTitleBarProps> = ({
         <button
           type="button"
           onClick={onTogglePin}
-          className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+          className={`w-11 h-11 sm:w-7 sm:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
             isPinned
               ? 'bg-cyan-500 text-[var(--theme-on-warning)] hover:bg-cyan-400 font-bold'
               : 'bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-cyan-500'
@@ -151,7 +151,7 @@ export const FloatingWindowTitleBar: React.FC<FloatingWindowTitleBarProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="w-7 h-7 rounded-md bg-[var(--theme-card-secondary)] hover:bg-rose-600 text-[var(--theme-text-secondary)] hover:text-[var(--theme-on-accent)] flex items-center justify-center transition-colors cursor-pointer"
+          className="w-11 h-11 sm:w-7 sm:h-7 rounded-md bg-[var(--theme-card-secondary)] hover:bg-rose-600 text-[var(--theme-text-secondary)] hover:text-[var(--theme-on-accent)] flex items-center justify-center transition-colors cursor-pointer"
           title="Close Window (Esc or Ctrl+W)"
           aria-label="Close tool window"
         >

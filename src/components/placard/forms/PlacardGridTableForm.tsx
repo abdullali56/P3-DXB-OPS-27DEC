@@ -521,7 +521,7 @@ const PageAssignmentBadge: React.FC<{
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className={`px-1.5 py-0.5 rounded border text-[10px] font-mono font-black transition-all cursor-pointer shadow-sm flex items-center gap-0.5 ${getBadgeStyle(
+        className={`px-2 py-1.5 min-h-[32px] rounded border text-[10px] font-mono font-black transition-all cursor-pointer shadow-sm flex items-center gap-0.5 ${getBadgeStyle(
           effectivePage
         )}`}
         title={`Assigned to Page P${effectivePage}. Click to reassign (P1-P5).`}
@@ -2321,7 +2321,7 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
               type="button"
               onClick={() => setShowLookupDetails((prev) => !prev)}
               aria-expanded={showLookupDetails}
-              className="ml-auto px-1.5 py-0.5 rounded border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:text-cyan-300 font-bold cursor-pointer"
+              className="ml-auto px-2 py-1.5 min-h-[32px] rounded border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:text-cyan-300 font-bold cursor-pointer"
               title="Show or hide all master record fields"
             >
               {showLookupDetails ? 'Hide details' : 'Details'}
@@ -2329,7 +2329,7 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
             <button
               type="button"
               onClick={() => setLastLookupValidation(null)}
-              className="text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] px-1 font-bold cursor-pointer"
+              className="text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] px-2 py-1 min-w-[32px] min-h-[32px] flex items-center justify-center font-bold cursor-pointer"
               title="Dismiss validation display"
               aria-label="Dismiss validation display"
             >
@@ -2853,7 +2853,7 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                         type="button"
                         onClick={() => handleMoveUp(idx)}
                         disabled={idx === 0}
-                        className="p-1 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] disabled:opacity-20 hover:bg-[var(--theme-card-secondary)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                        className="p-1.5 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] disabled:opacity-20 hover:bg-[var(--theme-card-secondary)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                         title="Move Flight Up"
                         aria-label={`Move Flight ${idx + 1} Up`}
                       >
@@ -2864,7 +2864,7 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                         type="button"
                         onClick={() => handleMoveDown(idx)}
                         disabled={idx === state.flights.length - 1}
-                        className="p-1 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] disabled:opacity-20 hover:bg-[var(--theme-card-secondary)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                        className="p-1.5 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] disabled:opacity-20 hover:bg-[var(--theme-card-secondary)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                         title="Move Flight Down"
                         aria-label={`Move Flight ${idx + 1} Down`}
                       >
@@ -2874,7 +2874,7 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRefreshSingleFlight(idx)}
-                        className="p-1 rounded text-cyan-500 hover:text-cyan-400 hover:bg-cyan-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                        className="p-1.5 rounded text-cyan-500 hover:text-cyan-400 hover:bg-cyan-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                         title={`Refresh Flight ${flight.flightNumber || (idx + 1)} from active feed`}
                         aria-label={`Refresh Flight ${idx + 1}`}
                       >
@@ -2884,7 +2884,7 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRemoveRow(idx)}
-                        className="p-1 rounded text-[var(--theme-text-secondary)] hover:text-rose-500 hover:bg-rose-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                        className="p-1.5 rounded text-[var(--theme-text-secondary)] hover:text-rose-500 hover:bg-rose-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                         title={`Remove Flight ${idx + 1}`}
                         aria-label={`Remove Flight ${idx + 1}`}
                       >

@@ -49,17 +49,17 @@ export const AoccFilterGrid: React.FC<AoccFilterGridProps> = ({
       ? {
           headerBadge: 'text-blue-500 bg-blue-500/10 border-blue-500/30',
           visibleContainer: 'bg-blue-500/15 border-blue-500/40 text-blue-500',
-          visibleCountPill: 'bg-blue-600 text-[var(--theme-on-accent)]',
+          visibleCountPill: 'bg-blue-700 text-white',
           activeButton:
-            'bg-blue-600 hover:bg-blue-500 text-[var(--theme-on-accent)] font-bold shadow-sm border border-blue-500',
+            'bg-blue-700 hover:bg-blue-600 text-white font-bold shadow-sm border border-blue-600',
           activeCountPill: 'bg-[var(--theme-card)] text-blue-500 font-bold',
         }
       : {
           headerBadge: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30',
           visibleContainer: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500',
-          visibleCountPill: 'bg-emerald-600 text-[var(--theme-on-accent)]',
+          visibleCountPill: 'bg-emerald-700 text-white',
           activeButton:
-            'bg-emerald-600 hover:bg-emerald-500 text-[var(--theme-on-accent)] font-bold shadow-sm border border-emerald-500',
+            'bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-sm border border-emerald-600',
           activeCountPill: 'bg-[var(--theme-card)] text-emerald-500 font-bold',
         };
 

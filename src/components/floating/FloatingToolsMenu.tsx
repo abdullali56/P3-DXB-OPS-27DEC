@@ -167,16 +167,27 @@ export const FloatingToolsDock: React.FC<FloatingToolsMenuProps> = ({
       return true;
     });
 
-    // Order modules: configured toolOrder first, then remaining dynamic modules
+    // Order modules: favorites first (handled in its own section), then by ALT+1..6 shortcut slot, then toolOrder
     const orderIndex = new Map<string, number>();
     settings.toolOrder.forEach((id, idx) => orderIndex.set(id, idx));
+    const slotIndex = new Map<string, number>();
+    const currentShortcuts = UserPreferencesStore.getModuleShortcuts(userId);
+    Object.entries(currentShortcuts).forEach(([slot, modId]) => {
+      const slotNum = parseInt(slot.replace('ALT+', ''), 10);
+      if (!Number.isNaN(slotNum) && modId) {
+        slotIndex.set(modId, slotNum);
+      }
+    });
     return [...filtered].sort((a, b) => {
+      const slotA = slotIndex.has(a.id) ? slotIndex.get(a.id)! : 999;
+      const slotB = slotIndex.has(b.id) ? slotIndex.get(b.id)! : 999;
+      if (slotA !== slotB) return slotA - slotB;
       const idxA = orderIndex.has(a.id) ? orderIndex.get(a.id)! : 999;
       const idxB = orderIndex.has(b.id) ? orderIndex.get(b.id)! : 999;
       if (idxA !== idxB) return idxA - idxB;
       return 0;
     });
-  }, [registryVersion, settings.enabledTools, settings.toolOrder, onOpenQuickMap, onTogglePip, onNavigateTab]);
+  }, [registryVersion, settings.enabledTools, settings.toolOrder, userId, onOpenQuickMap, onTogglePip, onNavigateTab]);
 
   // User-specific Favorites, Recent, and Shortcuts
   const favoriteIds = UserPreferencesStore.getFavoriteModules(userId);

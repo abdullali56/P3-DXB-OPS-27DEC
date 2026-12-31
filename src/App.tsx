@@ -68,6 +68,13 @@ function AppWorkspaceContent() {
   const [lastFetchedAt, setLastFetchedAt] = useState<string>('');
   const [selectedFlight, setSelectedFlight] = useState<DxbRawFlight | null>(null);
   const [isChatDrawerOpen, setIsChatDrawerOpen] = useState<boolean>(false);
+
+  // Allow deep components (e.g. ITT Bus confirm arrival) to request the chat drawer open.
+  useEffect(() => {
+    const handler = () => setIsChatDrawerOpen(true);
+    window.addEventListener('dxb:open-chat', handler);
+    return () => window.removeEventListener('dxb:open-chat', handler);
+  }, []);
   const [isPipOpen, setIsPipOpen] = useState<boolean>(false);
   const [isPipMaximized, setIsPipMaximized] = useState<boolean>(false);
   const [pipTab, setPipTab] = useState<'arrivals' | 'departures' | 'alerts' | 'chat'>('arrivals');
@@ -238,8 +245,38 @@ function AppWorkspaceContent() {
       setIsFetching(true);
     }
     try {
-      const res = await fetch(`/api/live-flights${isManualRefresh ? '?refresh=1' : ''}`);
-      const data: LiveFeedResponse = await res.json();
+    // Retry transient network failures ("Failed to fetch") a few times before giving up.
+    const fetchOnce = async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch(`/api/live-flights${isManualRefresh ? '?refresh=1' : ''}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        }
+        return await res.json() as LiveFeedResponse;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    };
+    let data: LiveFeedResponse | null = null;
+    let lastErr: any = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        data = await fetchOnce();
+        lastErr = null;
+        break;
+      } catch (err: any) {
+        lastErr = err;
+        console.error('[LiveFeed] Fetch attempt ' + (attempt + 1) + ' failed:', err?.message || err);
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      }
+    }
+    if (!data) {
+      throw lastErr || new Error('Live Feed Unavailable');
+    }
       
       if (data?.success && Array.isArray(data?.flights) && data.flights.length > 0) {
         const sanitized = sanitizeFlights(data.flights);
@@ -263,6 +300,7 @@ function AppWorkspaceContent() {
         }
       }
     } catch (err: any) {
+      console.error('[LiveFeed] Fetch failed:', err?.message || err);
       if (allFlightsRef.current.length === 0) {
         setFeedError(err.message || 'Live Feed Unavailable');
         setConnectionStatus('Disconnected');

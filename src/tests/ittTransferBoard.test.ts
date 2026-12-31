@@ -6,6 +6,7 @@ import {
   overdueMinutes,
   resolveTripDueAt,
   closedOnGstDate,
+  currentShiftStartMs,
   compactFlights,
   buildTripCards,
   sortCards,
@@ -158,6 +159,17 @@ check('completed plan excluded', buildActionPlanCards([plan({ lifecycleStatus: '
 }
 check('B gate excluded from auto-fill', buildActionPlanCards([plan({ outboundGate: 'B14', outboundBayGate: 'B14/B14' })] as any, [], [], NOW, 0).length === 0);
 check('missing departure time means no dueAt', buildActionPlanCards([plan({ std: '', etdCtd: '', outboundEtd: '' })] as any, [], [], NOW, 0)[0]?.dueAt === '');
+
+// currentShiftStartMs boundaries (05:00 and 17:00 GST)
+const at0459 = Date.parse('2026-12-31T00:59:00.000Z'); // 04:59 GST Dec 31
+const at0500 = Date.parse('2026-12-31T01:00:00.000Z'); // 05:00 GST Dec 31
+const at1659 = Date.parse('2026-12-31T12:59:00.000Z'); // 16:59 GST Dec 31
+const at1700 = Date.parse('2026-12-31T13:00:00.000Z'); // 17:00 GST Dec 31
+const prevDay17 = Date.parse('2026-12-30T13:00:00.000Z'); // 17:00 GST Dec 30
+check('shift boundary before 05:00 uses previous day 17:00', currentShiftStartMs(at0459) === prevDay17);
+check('shift boundary at 05:00 uses 05:00', currentShiftStartMs(at0500) === at0500);
+check('shift boundary before 17:00 uses 05:00 same day', currentShiftStartMs(at1659) === at0500);
+check('shift boundary at 17:00 uses 17:00', currentShiftStartMs(at1700) === at1700);
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

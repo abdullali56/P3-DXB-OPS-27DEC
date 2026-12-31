@@ -913,7 +913,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     </div>
                   ) : (
                     <div
-                      className={`max-w-[85%] sm:max-w-xl rounded-2xl p-3 text-xs leading-relaxed shadow-sm relative group ${
+                      className={`max-w-[88%] sm:max-w-xl rounded-2xl p-3 text-xs leading-relaxed shadow-sm relative group ${
                         m.urgent
                           ? 'bg-rose-500/15 border border-rose-500/40 text-[var(--theme-text)]'
                           : isMe

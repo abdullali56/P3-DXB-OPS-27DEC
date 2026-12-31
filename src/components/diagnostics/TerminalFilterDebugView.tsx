@@ -707,78 +707,70 @@ ${auditedRecords
           </div>
         </div>
 
-        <div className="overflow-x-auto max-h-80 overflow-y-auto scrollbar-thin">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-[var(--theme-border)] bg-[var(--theme-card)] text-[10px] text-[var(--theme-text-secondary)] uppercase">
-                <th className="py-2 px-3">Flight Number</th>
-                <th className="py-2 px-3">Airport</th>
-                <th className="py-2 px-3">Assigned Terminal</th>
-                <th className="py-2 px-3">Gate / Stand</th>
-                <th className="py-2 px-3">Direction</th>
-                <th className="py-2 px-3">Status</th>
-                <th className="py-2 px-3">Audit Findings & Issues</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--theme-border)] font-mono">
-              {filteredAuditRecords.slice(0, 100).map((r, idx) => (
-                <tr
-                  key={idx}
-                  className={`hover:bg-[var(--theme-card-secondary)]/40 transition-colors ${
-                    r.status === 'ERROR'
-                      ? 'bg-rose-500/10'
-                      : r.status === 'WARNING'
-                      ? 'bg-amber-500/10'
-                      : ''
-                  }`}
-                >
-                  <td className="py-2 px-3 font-bold text-[var(--theme-text)]">{r.flightNum}</td>
-                  <td className="py-2 px-3">
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${r.airport === 'DWC' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40' : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text-secondary)]'}`}>
-                      {r.airport}
+        <div className="max-h-80 overflow-y-auto scrollbar-thin space-y-2 p-2">
+          {filteredAuditRecords.slice(0, 100).map((r, idx) => (
+            <div
+              key={idx}
+              className={`flex flex-col gap-3 p-3 rounded-lg border transition-colors ${
+                r.status === 'ERROR'
+                  ? 'border-rose-500/40 bg-rose-500/10'
+                  : r.status === 'WARNING'
+                  ? 'border-amber-500/40 bg-amber-500/10'
+                  : 'border-[var(--theme-border)] bg-[var(--theme-card-secondary)]/40'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="font-bold text-[var(--theme-text)] font-mono text-xs">{r.flightNum}</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${r.airport === 'DWC' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40' : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text-secondary)]'}`}>
+                    {r.airport}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                      r.terminal === 'Missing'
+                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                        : r.terminal === 'DWC'
+                        ? 'bg-purple-500/20 text-purple-300'
+                        : 'bg-amber-500/20 text-amber-300'
+                    }`}
+                  >
+                    {r.terminal === 'Missing' ? 'Missing' : r.terminal === 'DWC' ? 'DWC' : `T${r.terminal}`}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                      r.status === 'OK'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : r.status === 'WARNING'
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                    }`}
+                  >
+                    {r.status}
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="min-w-0">
+                  <span className="text-[var(--theme-text-secondary)] block">Gate / Stand</span>
+                  <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{r.gateOrStand}</span>
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[var(--theme-text-secondary)] block">Direction</span>
+                  <span className="text-[var(--theme-text-secondary)] break-words whitespace-pre-wrap">{r.direction}</span>
+                </div>
+                <div className="min-w-0 sm:col-span-2">
+                  <span className="text-[var(--theme-text-secondary)] block">Audit Findings & Issues</span>
+                  {r.issues.length > 0 ? (
+                    <span className={`font-sans break-words whitespace-pre-wrap ${r.status === 'ERROR' ? 'text-rose-300 font-bold' : 'text-amber-300'}`}>
+                      {r.issues.join(' | ')}
                     </span>
-                  </td>
-                  <td className="py-2 px-3">
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        r.terminal === 'Missing'
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                          : r.terminal === 'DWC'
-                          ? 'bg-purple-500/20 text-purple-300'
-                          : 'bg-amber-500/20 text-amber-300'
-                      }`}
-                    >
-                      {r.terminal === 'Missing' ? 'Missing' : r.terminal === 'DWC' ? 'DWC' : `T${r.terminal}`}
-                    </span>
-                  </td>
-                  <td className="py-2 px-3 text-[var(--theme-text-secondary)]">{r.gateOrStand}</td>
-                  <td className="py-2 px-3 text-[var(--theme-text-secondary)] text-[11px]">{r.direction}</td>
-                  <td className="py-2 px-3">
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        r.status === 'OK'
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                          : r.status === 'WARNING'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                      }`}
-                    >
-                      {r.status}
-                    </span>
-                  </td>
-                  <td className="py-2 px-3 text-[11px] text-[var(--theme-text-secondary)] font-sans">
-                    {r.issues.length > 0 ? (
-                      <span className={r.status === 'ERROR' ? 'text-rose-300 font-bold' : 'text-amber-300'}>
-                        {r.issues.join(' | ')}
-                      </span>
-                    ) : (
-                      <span className="text-[var(--theme-text-secondary)]">✓ Valid record</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  ) : (
+                    <span className="text-[var(--theme-text-secondary)] font-sans">✓ Valid record</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

@@ -69,6 +69,27 @@ export const IttBusTripStore = {
     trips = sortTrips(Array.from(byId.values()));
     emit();
   },
+  async clearCompletedTrips(operatorId: string): Promise<{ success: boolean; cleared: number }> {
+    try {
+      const res = await fetch('/api/itt-bus/trips/clear-completed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operatorId }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        console.error('[IttBusTrips] clearCompletedTrips failed:', payload?.error);
+        return { success: false, cleared: 0 };
+      }
+      if (Array.isArray(payload?.trips)) {
+        IttBusTripStore.applySnapshot(payload.trips, payload?.collectionVersion);
+      }
+      return { success: true, cleared: Number(payload?.cleared) || 0 };
+    } catch (err) {
+      console.error('[IttBusTrips] clearCompletedTrips error:', err);
+      return { success: false, cleared: 0 };
+    }
+  },
   async refreshFromServer(): Promise<void> {
     if (connected) { syncStatus = 'reconciling'; emit(); }
     try {
@@ -79,7 +100,8 @@ export const IttBusTripStore = {
         IttBusTripStore.applySnapshot(payload.trips, payload?.collectionVersion ?? payload?.snapshotVersion);
       }
       if (connected) { syncStatus = 'connected'; emit(); }
-    } catch {
+    } catch (err) {
+      console.error('[IttBusTrips] refreshFromServer failed:', err);
       if (connected) { syncStatus = 'error'; emit(); }
     }
   },
@@ -171,7 +193,17 @@ export interface ArriveTripResult {
   unconfirmed?: boolean;
 }
 
+function requireOperator(operatorId: string): { ok: false; error: string } | null {
+  const id = (operatorId || '').trim();
+  if (!id || id === 'guest' || /^guest[-_]/i.test(id)) {
+    return { ok: false, error: 'Not signed in as an operator.' };
+  }
+  return null;
+}
+
 export async function releaseTrip(operatorId: string, input: ReleaseTripInput): Promise<ReleaseTripResult> {
+  const guard = requireOperator(operatorId);
+  if (guard) return guard;
   try {
     const body: Record<string, unknown> = { ...input };
     if (input.tripId === undefined) delete body.tripId;
@@ -208,7 +240,8 @@ export async function releaseTrip(operatorId: string, input: ReleaseTripInput): 
       IttBusTripStore.applyUpdate([payload.trip]);
     }
     return { ok: true, trip: payload?.trip };
-  } catch {
+  } catch (err) {
+    console.error('[IttBusTrips] releaseTrip fetch failed:', err);
     return { ok: false, error: 'Could not release bus. Check the connection and try again.' };
   }
 }
@@ -223,6 +256,8 @@ function applyTripResponse(payload: any): void {
 
 /** Adds a manual Pending transfer or saves an Action Plan connection with a bus. */
 export async function createTrip(operatorId: string, input: CreateTripInput): Promise<ReleaseTripResult> {
+  const guard = requireOperator(operatorId);
+  if (guard) return guard;
   try {
     const res = await fetch('/api/itt-bus/trips', {
       method: 'POST',
@@ -248,7 +283,8 @@ export async function createTrip(operatorId: string, input: CreateTripInput): Pr
     }
     applyTripResponse(payload);
     return { ok: true, trip: payload?.trip };
-  } catch {
+  } catch (err) {
+    console.error('[IttBusTrips] createTrip fetch failed:', err);
     return { ok: false, error: 'Could not add the transfer. Check the connection and try again.' };
   }
 }
@@ -261,6 +297,8 @@ export async function assignTrip(
   recordVersion?: number,
   force?: boolean
 ): Promise<ReleaseTripResult> {
+  const guard = requireOperator(operatorId);
+  if (guard) return guard;
   try {
     const res = await fetch(`/api/itt-bus/trips/${encodeURIComponent(tripId)}/assign`, {
       method: 'POST',
@@ -283,7 +321,8 @@ export async function assignTrip(
     }
     applyTripResponse(payload);
     return { ok: true, trip: payload?.trip };
-  } catch {
+  } catch (err) {
+    console.error('[IttBusTrips] assignTrip fetch failed:', err);
     return { ok: false, error: 'Could not assign the bus. Check the connection and try again.' };
   }
 }
@@ -299,6 +338,8 @@ export async function confirmHandover(
   tripId: string,
   recordVersion?: number
 ): Promise<ArriveTripResult> {
+  const guard = requireOperator(operatorId);
+  if (guard) return guard;
   try {
     const res = await fetch(`/api/itt-bus/trips/${encodeURIComponent(tripId)}/handover`, {
       method: 'POST',
@@ -322,7 +363,8 @@ export async function confirmHandover(
       IttBusTripStore.applyUpdate([payload.trip]);
     }
     return { ok: true, trip: payload?.trip };
-  } catch {
+  } catch (err) {
+    console.error('[IttBusTrips] confirmHandover fetch failed:', err);
     return { ok: false, error: 'Could not confirm the handover. Check the connection and try again.' };
   }
 }
@@ -335,6 +377,8 @@ export async function addTripException(
   note: string,
   recordVersion?: number
 ): Promise<ArriveTripResult> {
+  const guard = requireOperator(operatorId);
+  if (guard) return guard;
   try {
     const res = await fetch(`/api/itt-bus/trips/${encodeURIComponent(tripId)}/exception`, {
       method: 'POST',
@@ -353,7 +397,8 @@ export async function addTripException(
       IttBusTripStore.applyUpdate([payload.trip]);
     }
     return { ok: true, trip: payload?.trip };
-  } catch {
+  } catch (err) {
+    console.error('[IttBusTrips] addTripException fetch failed:', err);
     return { ok: false, error: 'Could not record the exception. Check the connection and try again.' };
   }
 }
@@ -365,6 +410,8 @@ export async function arriveTrip(
   recordVersion?: number,
   details?: ArriveTripDetails
 ): Promise<ArriveTripResult> {
+  const guard = requireOperator(operatorId);
+  if (guard) return guard;
   try {
     const res = await fetch(`/api/itt-bus/trips/${encodeURIComponent(tripId)}/arrive`, {
       method: 'POST',
@@ -397,7 +444,8 @@ export async function arriveTrip(
       IttBusTripStore.applyUpdate([payload.trip]);
     }
     return { ok: true, trip: payload?.trip };
-  } catch {
+  } catch (err) {
+    console.error('[IttBusTrips] arriveTrip fetch failed:', err);
     return { ok: false, error: 'Could not mark arrived. Check the connection and try again.' };
   }
 }

@@ -23,28 +23,14 @@ export interface IttBusRouteConfig {
 
 export const ITT_BUS_ROUTE_COLORS = ['Orange', 'Green', 'Brown', 'Purple', 'Red', 'Sky Blue'];
 
-const blank = (id: string, name: string, colorName: string, from: string, to: string): IttBusRouteConfig => ({
-  id,
-  name,
-  colorName,
-  from,
-  to,
-  frequencyMinutes: null,
-  firstDeparture: '',
-  lastDeparture: '',
-  durationMinutes: null,
-  active: false,
-  verified: false,
-});
-
-/** Reference routes from the workbook. All start inactive and unverified. */
+/** Reference routes from the July 2023 workbook. Schedule populated and verified. */
 export const ITT_BUS_ROUTE_SEED: IttBusRouteConfig[] = [
-  blank('cc-ca', 'CC to CA', 'Orange', 'CC', 'CA'),
-  blank('t2-cbq', 'T2 to CB Q', 'Green', 'T2', 'CB Q'),
-  blank('cd-cbq', 'CD to CB Q', 'Brown', 'CD', 'CB Q'),
-  blank('t2-cc', 'T2 to CC', 'Purple', 'T2', 'CC'),
-  blank('ca-t2', 'CA to T2', 'Red', 'CA', 'T2'),
-  blank('t2-cd', 'T2 to CD', 'Sky Blue', 'T2', 'CD'),
+  { id: 'cc-ca', name: 'CC to CA', colorName: 'Orange', from: 'CC', to: 'CA', frequencyMinutes: 8, firstDeparture: '00:10', lastDeparture: '23:46', durationMinutes: 26, active: true, verified: true },
+  { id: 't2-cbq', name: 'T2 to CB Q', colorName: 'Green', from: 'T2', to: 'CB Q', frequencyMinutes: 15, firstDeparture: '00:10', lastDeparture: '23:50', durationMinutes: 50, active: true, verified: true },
+  { id: 'cd-cbq', name: 'CD to CB Q', colorName: 'Brown', from: 'CD', to: 'CB Q', frequencyMinutes: 20, firstDeparture: '00:00', lastDeparture: '23:35', durationMinutes: 20, active: true, verified: true },
+  { id: 't2-cc', name: 'T2 to CC', colorName: 'Purple', from: 'T2', to: 'CC', frequencyMinutes: 21, firstDeparture: '00:05', lastDeparture: '23:44', durationMinutes: 44, active: true, verified: true },
+  { id: 'ca-t2', name: 'CA to T2', colorName: 'Red', from: 'CA', to: 'T2', frequencyMinutes: 35, firstDeparture: '00:00', lastDeparture: '23:55', durationMinutes: 70, active: true, verified: true },
+  { id: 't2-cd', name: 'T2 to CD', colorName: 'Sky Blue', from: 'T2', to: 'CD', frequencyMinutes: 40, firstDeparture: '00:10', lastDeparture: '23:30', durationMinutes: 32, active: true, verified: true },
 ];
 
 const HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

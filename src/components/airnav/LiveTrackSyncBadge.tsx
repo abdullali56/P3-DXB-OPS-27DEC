@@ -42,6 +42,8 @@ export const LiveTrackSyncBadge: React.FC<LiveTrackSyncBadgeProps> = React.memo(
   }, []);
 
   const view = computeAirNavSyncDisplayState(syncState, nowMs);
+  // In manual mode there is no live sync to track; hide the badge entirely.
+  if (view.tone === 'manual') return null;
   const tooltip = [
     view.badgeLabel,
     `Last Updated: ${view.lastUpdatedText}`,
