@@ -49,5 +49,26 @@ check('screen has three tabpanels', (screen.match(/role="tabpanel"/g) || []).len
 check('routes page opens board', read('src/components/ittbus/IttBusRouteSchedule.tsx').includes('Open Board'));
 check('history page opens board', read('src/components/ittbus/IttBusMovementHistoryPanel.tsx').includes('Open Board'));
 
+// Task 13: board page, transfer card, live-tools strip
+const board = read('src/components/ittbus/IttBusOperationsScreen.tsx');
+const cardPath = path.resolve(process.cwd(), 'src/components/ittbus/IttDeskTransferCard.tsx');
+check('transfer card exists', fs.existsSync(cardPath));
+const card = fs.existsSync(cardPath) ? read('src/components/ittbus/IttDeskTransferCard.tsx') : '';
+check('board uses pure module', ['ITT_BOARD_COLUMNS', 'buildActionPlanCards', 'buildTripCards', 'mergeBoardColumns', 'filterBoardCards'].every((s) => board.includes(s)));
+check('board subscribes to Action Plan', board.includes('ECCOperationsService.subscribe'));
+check('board title block', board.includes('T-Desk Dispatch Board') && board.includes('ITT BUS FLOW') && board.includes('Stage-based transfer board + Pinned Notebook.text sticky rail'));
+check('board header controls', board.includes('Filter city, flight, bus...') && board.includes('+ Add Transfer'));
+check('board has GST clock', board.includes('GST'));
+check('board uses dialogs', ['IttDeskAssignBusDialog', 'IttDeskTransferDialog', 'IttDeskTripDetailDialog', 'IttDeskNotebookRail'].every((s) => board.includes(s)));
+check('board keeps arrival dialog texts', board.includes('Confirm Bus Arrival') && board.includes('Confirm Arrival') && board.includes('Arrived'));
+check('board has live strip', board.includes('itt_bus_live_tools_open') && board.includes('Live tools') && board.includes('IttBusRushMonitor') && board.includes('IttBusCongestionMonitor') && board.includes('IttBusLiveCountdown'));
+check('board no longer has old title', !board.includes('ITT BUS OPERATIONS — LIVE BOARD'));
+check('board uses theme tokens only', !/(bg-white|bg-slate|text-slate|border-slate)/.test(board) && !/(bg-white|bg-slate|text-slate|border-slate)/.test(card));
+check('card shows the mockup texts', card.includes('Assign Bus') && card.includes('Next →') && card.includes('Bus '));
+check('card has no select-none', !card.includes('select-none'));
+check('card clickable + action stopPropagation', card.includes('stopPropagation'));
+const rushM = read('src/components/ittbus/IttBusRushMonitor.tsx');
+check('rush monitor edits overdue grace', rushM.includes('Overdue grace') && rushM.includes('overdueGraceMinutes'));
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

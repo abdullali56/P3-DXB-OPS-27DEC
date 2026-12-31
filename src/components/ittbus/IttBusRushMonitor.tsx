@@ -61,6 +61,7 @@ export default function IttBusRushMonitor({
   const [warnStr, setWarnStr] = useState(thresholds.rushWarningMinutes === null ? '' : String(thresholds.rushWarningMinutes));
   const [critStr, setCritStr] = useState(thresholds.rushCriticalMinutes === null ? '' : String(thresholds.rushCriticalMinutes));
   const [winStr, setWinStr] = useState(String(thresholds.congestionWindowMinutes));
+  const [graceStr, setGraceStr] = useState(String(thresholds.overdueGraceMinutes));
   const [saving, setSaving] = useState(false);
   const [supervisorSaved, setSupervisorSaved] = useState(false);
   const [msg, setMsg] = useState('');
@@ -72,7 +73,8 @@ export default function IttBusRushMonitor({
     setWarnStr(thresholds.rushWarningMinutes === null ? '' : String(thresholds.rushWarningMinutes));
     setCritStr(thresholds.rushCriticalMinutes === null ? '' : String(thresholds.rushCriticalMinutes));
     setWinStr(String(thresholds.congestionWindowMinutes));
-  }, [thresholds.rushWarningMinutes, thresholds.rushCriticalMinutes, thresholds.congestionWindowMinutes]);
+    setGraceStr(String(thresholds.overdueGraceMinutes));
+  }, [thresholds.rushWarningMinutes, thresholds.rushCriticalMinutes, thresholds.congestionWindowMinutes, thresholds.overdueGraceMinutes]);
 
   const copyRush = async (trip: IttBusTrip, level: IttRushLevel, minutesRemaining: number | null) => {
     if (level !== 'Rush' && level !== 'Critical' && level !== 'Normal') return;
@@ -97,12 +99,17 @@ export default function IttBusRushMonitor({
       setErr('Congestion window must be a whole number from 1 to 240 minutes.');
       return;
     }
+    const grace = Number(graceStr);
+    if (graceStr.trim() === '' || !Number.isInteger(grace) || grace < 0 || grace > 240) {
+      setErr('Overdue grace must be a whole number from 0 to 240 minutes.');
+      return;
+    }
     const numOrNull = (s: string): number | null => (s.trim() === '' ? null : Number(s));
     const next: IttBusThresholds = {
       rushWarningMinutes: clearRush ? null : numOrNull(warnStr),
       rushCriticalMinutes: clearRush ? null : numOrNull(critStr),
       congestionWindowMinutes: win,
-      overdueGraceMinutes: thresholds.overdueGraceMinutes,
+      overdueGraceMinutes: grace,
     };
     setSaving(true);
     const res = await saveIttBusSettings(operatorId, next);
@@ -222,6 +229,19 @@ export default function IttBusRushMonitor({
             aria-label="Congestion window minutes"
             value={winStr}
             onChange={(e) => setWinStr(e.target.value)}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 min-w-[120px] flex-1 sm:flex-none sm:w-[140px]">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">Overdue grace (min)</span>
+          <input
+            type="number"
+            min={0}
+            max={240}
+            step={1}
+            aria-label="Overdue grace minutes"
+            value={graceStr}
+            onChange={(e) => setGraceStr(e.target.value)}
             className={inputCls}
           />
         </label>

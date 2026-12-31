@@ -68,7 +68,9 @@ check('history keeps Open Live Board button', history.includes('Open Live Board'
 check('history keeps Open Board button', history.includes('Open Board'));
 check('history keeps Load more', history.includes('Load more'));
 check('history keeps the history title', history.includes('Movement History (Completed Trips)'));
-check('board keeps the board title', ops.includes('ITT BUS OPERATIONS — LIVE BOARD'));
+check('board keeps Open History', ops.includes('Open History'));
+check('board keeps data-design-id itt-bus', ops.includes('data-design-id="itt-bus"'));
+check('board has no dispatch page call', !ops.includes("onOpenPage?.('dispatch')"));
 
 // Routes tool unchanged; its buttons open the right page.
 check('routes screen uses onOpenPage', routesScreen.includes('onOpenPage?: (page: IttBusPage) => void'));
