@@ -2,10 +2,10 @@ import { useSyncExternalStore } from 'react';
 
 export type IttBusPage = 'operations' | 'history' | 'routes';
 export const DEFAULT_ITT_BUS_PAGE: IttBusPage = 'operations';
+/** Visible tabs. Routes live behind the Settings icon in the header. */
 export const ITT_BUS_PAGES: { id: IttBusPage; label: string }[] = [
   { id: 'operations', label: 'Board' },
   { id: 'history', label: 'History' },
-  { id: 'routes', label: 'Routes' },
 ];
 
 export interface IttBusPageRequest {

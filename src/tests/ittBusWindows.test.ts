@@ -46,17 +46,19 @@ check('App does not render a dispatch tool', !app.includes('ITT_BUS_DISPATCH_TOO
 check('App does not render a history tool', !app.includes('ITT_BUS_HISTORY_TOOL_ID'));
 check('App does not render a routes tool', !app.includes('ITT_BUS_ROUTES_TOOL_ID'));
 
-// Shell with three tabs.
+// Shell with two tabs and a settings icon.
 check('shell shows the window name only once', !screen.includes('ITT BUS OPERATIONS'));
 check('shell has a tablist', screen.includes('role="tablist"') && screen.includes('aria-label="ITT Bus pages"'));
-check('shell maps three tabs', screen.includes('ITT_BUS_PAGES.map') && screen.includes('role="tab"'));
-check('shell has three tabpanels', (screen.match(/role="tabpanel"/g) || []).length === 3);
-check('shell tabs are Board, History, Routes',
-  screen.includes('IttBusOperationsScreen') && screen.includes('IttBusMovementHistoryPanel') && screen.includes('itt-bus-page-routes') && !screen.includes('Dispatch'));
-check('page labels are Board, History, Routes', read('src/utils/ittBusPageStore.ts').includes("label: 'Board'") && read('src/utils/ittBusPageStore.ts').includes("label: 'History'") && read('src/utils/ittBusPageStore.ts').includes("label: 'Routes'"));
-check('shell renders the operations page', screen.includes('<IttBusOperationsScreen onOpenPage={setPage} />'));
-check('shell renders the history page', screen.includes('<IttBusMovementHistoryPanel onOpenPage={setPage} />'));
-check('shell renders the routes page', screen.includes('<IttBusRouteSchedule onOpenPage={setPage} />'));
+check('shell maps tabs', screen.includes('ITT_BUS_PAGES.map') && screen.includes('role="tab"'));
+check('shell has two tabpanels', (screen.match(/role="tabpanel"/g) || []).length === 2);
+check('shell tabs are Board and History',
+  screen.includes('IttBusOperationsScreen') && screen.includes('IttBusMovementHistoryPanel') && !screen.includes('Dispatch'));
+check('page labels are Board, History only', read('src/utils/ittBusPageStore.ts').includes("label: 'Board'") && read('src/utils/ittBusPageStore.ts').includes("label: 'History'") && !read('src/utils/ittBusPageStore.ts').includes("label: 'Routes'"));
+check('shell has a settings icon button', screen.includes('ITT Bus settings') && screen.includes('Settings'));
+check('settings icon holds the routes page', screen.includes('itt-bus-page-routes') && screen.includes('IttBusRouteSchedule'));
+check('shell renders the operations page', screen.includes('<IttBusOperationsScreen onOpenPage={goPage} />'));
+check('shell renders the history page', screen.includes('<IttBusMovementHistoryPanel onOpenPage={goPage} />'));
+check('shell renders the routes page in settings', screen.includes('<IttBusRouteSchedule onOpenPage={goPage} />'));
 
 // Panels use page switching, not tool opening.
 check('operations uses onOpenPage', ops.includes('onOpenPage?: (page: IttBusPage) => void'));

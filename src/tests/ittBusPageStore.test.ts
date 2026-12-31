@@ -7,10 +7,12 @@ function check(name: string, ok: boolean, detail = '') {
 }
 
 check('default page is operations', DEFAULT_ITT_BUS_PAGE === 'operations');
-check('page order is operations, history, routes',
-  ITT_BUS_PAGES.map((p) => p.id).join(',') === 'operations,history,routes');
-check('page labels are Board, History, Routes',
-  ITT_BUS_PAGES.map((p) => p.label).join(',') === 'Board,History,Routes');
+check('page order is operations, history',
+  ITT_BUS_PAGES.map((p) => p.id).join(',') === 'operations,history');
+check('page labels are Board, History',
+  ITT_BUS_PAGES.map((p) => p.label).join(',') === 'Board,History');
+check('routes are not a tab',
+  !ITT_BUS_PAGES.some((p) => p.id === 'routes'));
 check('no pending request at start', peekIttBusPageRequest() === null);
 check('take returns null when nothing is pending', takeIttBusPageRequest() === null);
 

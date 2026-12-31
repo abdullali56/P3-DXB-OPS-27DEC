@@ -46,7 +46,8 @@ check('chip has Pending and Assigned', chip.includes("'Pending'") && chip.includ
 check('dispatch panel is gone', !fs.existsSync(path.resolve(process.cwd(), 'src/components/ittbus/IttBusDispatchPanel.tsx')));
 const screen = read('src/components/ittbus/IttBusScreen.tsx');
 check('screen has no dispatch panel', !screen.includes('IttBusDispatchPanel'));
-check('screen has three tabpanels', (screen.match(/role="tabpanel"/g) || []).length === 3);
+check('screen has two tabpanels', (screen.match(/role="tabpanel"/g) || []).length === 2);
+check('routes sit behind the settings icon', screen.includes('ITT Bus settings') && screen.includes('IttBusRouteSchedule'));
 check('routes page opens board', read('src/components/ittbus/IttBusRouteSchedule.tsx').includes('Open Board'));
 check('history page opens board', read('src/components/ittbus/IttBusMovementHistoryPanel.tsx').includes('Open Board'));
 
