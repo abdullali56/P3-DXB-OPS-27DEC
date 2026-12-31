@@ -3323,6 +3323,75 @@ app.post('/api/itt-bus/trips/release', (req: Request, res: Response) => {
     if (!allowedAreas.includes(fromArea) || !allowedAreas.includes(toArea) || fromArea === toArea) {
       return res.status(400).json({ success: false, code: 'INVALID_ROUTE', error: 'Choose two different areas: Alpha, Charlie or Terminal 2.' });
     }
+    const tripIdParam = String(body.tripId || '').trim();
+    if (tripIdParam) {
+      const idx = persistentIttBusTrips.findIndex((t) => t.tripId === tripIdParam);
+      if (idx < 0) return res.status(404).json({ success: false, code: 'TRIP_NOT_FOUND', error: 'Trip not found.' });
+      const trip = persistentIttBusTrips[idx];
+      const assignFingerprint = JSON.stringify({ releaseById: true, tripId: tripIdParam, busNumber, fromArea, toArea, inboundFlight, outboundFlight, destination, gate, passengerCount, cabinFingerprint, operationalDate, linkedConnectionIds, force });
+      const existingByIdem = persistentIttBusTrips.find((t) => t.idempotencyKey === idempotencyKey);
+      if (existingByIdem) {
+        if (existingByIdem.idempotencyFingerprint && existingByIdem.idempotencyFingerprint !== assignFingerprint) {
+          return res.status(409).json({ success: false, code: 'IDEMPOTENCY_CONFLICT', error: 'Same idempotency key with a different payload.', trip: existingByIdem });
+        }
+        return res.json({ success: true, trip: existingByIdem, trips: getIttBusTripsSnapshot(), collectionVersion: ittBusTripsSnapshotVersion });
+      }
+      if (trip.status === 'Pending') {
+        return res.status(409).json({ success: false, code: 'NOT_ASSIGNED', error: 'Assign a bus before release.', trip });
+      }
+      if (trip.status !== 'Assigned') {
+        return res.status(409).json({ success: false, code: 'ALREADY_RELEASED', error: 'Trip is no longer waiting for release.', trip });
+      }
+      const clientVersion = Number(body.recordVersion);
+      if (Number.isFinite(clientVersion) && clientVersion !== (trip.recordVersion || 0)) {
+        return res.status(409).json({ success: false, code: 'VERSION_CONFLICT', error: 'Trip was updated by another operator. Refresh and retry.', trip });
+      }
+      if (busNumber.toLowerCase() !== String(trip.busNumber).toLowerCase()) {
+        const active = persistentIttBusTrips.filter((t) => t.tripId !== tripIdParam && String(t.busNumber).toLowerCase() === busNumber.toLowerCase() && (t.status === 'In Transit' || t.status === 'Assigned'));
+        if (active.length > 0 && !force) {
+          return res.status(409).json({ success: false, code: 'BUS_ACTIVE', error: 'Bus already has an active movement.', activeTrip: active[0] });
+        }
+      }
+      const serverNowIso = new Date().toISOString();
+      const nextVersion = (trip.recordVersion || 0) + 1;
+      const nextPax = hasCabins && passengerCount > 0 ? passengerCount : (Number.isFinite(Number(body.passengerCount)) ? passengerCount : trip.passengerCount);
+      const updated: IttBusTripRecord = {
+        ...trip,
+        busNumber: busNumber || trip.busNumber,
+        fromArea,
+        toArea,
+        route: `${fromArea} -> ${toArea}`,
+        ...(inboundFlight ? { inboundFlight } : {}),
+        ...(outboundFlight ? { outboundFlight } : {}),
+        ...(destination ? { destination } : {}),
+        ...(gate ? { gate } : {}),
+        ...(operationalDate ? { operationalDate } : {}),
+        ...(linkedConnectionIds.length > 0 ? { linkedConnectionIds } : {}),
+        ...(hasCabins ? { firstClass, businessClass, premiumEconomy, economyClass } : {}),
+        passengerCount: nextPax,
+        dispatchPaxSnapshot: nextPax,
+        releaseTimestamp: serverNowIso,
+        releasedBy: operator.name,
+        status: 'In Transit',
+        updatedAt: serverNowIso,
+        recordVersion: nextVersion,
+        auditEvents: [{ id: `evt-${Date.now()}`, action: 'RELEASED', operator: operator.name, at: serverNowIso, fromVersion: trip.recordVersion || 0, toVersion: nextVersion }, ...(trip.auditEvents || [])],
+      };
+      const previousTrips = persistentIttBusTrips;
+      const previousVersion = ittBusTripsSnapshotVersion;
+      persistentIttBusTrips = previousTrips.map((t) => (t.tripId === tripIdParam ? updated : t));
+      ittBusTripsSnapshotVersion = previousVersion + 1;
+      try {
+        savePersistentIttBusMovements();
+      } catch (err) {
+        persistentIttBusTrips = previousTrips;
+        ittBusTripsSnapshotVersion = previousVersion;
+        console.error('[IttBusTrips] Release save failed.', err);
+        return res.status(500).json({ success: false, error: 'Could not save trip. Nothing changed.' });
+      }
+      broadcast('itt_bus:movement_update', { trips: getIttBusTripsSnapshot(), trip: updated, snapshotVersion: ittBusSnapshotVersion, collectionVersion: ittBusTripsSnapshotVersion });
+      return res.json({ success: true, trip: updated, trips: getIttBusTripsSnapshot(), collectionVersion: ittBusTripsSnapshotVersion });
+    }
     const isT2Trip = fromArea === 'T2' || toArea === 'T2';
     if (isT2Trip) {
       if (body.t2Verified !== true) {
@@ -3348,7 +3417,7 @@ app.post('/api/itt-bus/trips/release', (req: Request, res: Response) => {
     }
 
     // active trip check
-    const active = persistentIttBusTrips.filter((t) => String(t.busNumber).toLowerCase() === busNumber.toLowerCase() && t.status === 'In Transit');
+    const active = persistentIttBusTrips.filter((t) => String(t.busNumber).toLowerCase() === busNumber.toLowerCase() && (t.status === 'In Transit' || t.status === 'Assigned'));
     if (active.length > 0 && !force) {
       return res.status(409).json({ success: false, code: 'BUS_ACTIVE', error: 'Bus already has an active movement.', activeTrip: active[0] });
     }

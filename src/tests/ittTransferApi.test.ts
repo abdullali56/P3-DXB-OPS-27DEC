@@ -126,6 +126,28 @@ async function main() {
     const cancelSup = await post(base, '/api/itt-bus/trips/ITT-004/exception', { code: 'CANCELLED', note: 'No bus needed', recordVersion: 1 }, 'opSup');
     check('supervisor cancel pending 200', cancelSup.status === 200 && cancelSup.payload?.trip?.status === 'Cancelled', JSON.stringify(cancelSup.payload));
 
+    // ---------- Task 7: release by trip id ----------
+    const rel = await post(base, '/api/itt-bus/trips/release', {
+      tripId: 'ITT-001', recordVersion: 2, busNumber: '118', fromArea: 'A', toArea: 'C',
+      inboundFlight: 'EK 802', outboundFlight: 'AT 247', destination: 'CMN', gate: 'C60/D17', inboundGate: 'A9',
+      economyClass: 1, idempotencyKey: 'rel1',
+    }, 'opAlpha');
+    check('release by id 200', rel.status === 200 && rel.payload?.trip?.tripId === 'ITT-001' && rel.payload?.trip?.status === 'In Transit', JSON.stringify(rel.payload));
+    check('release keeps count', rel.payload?.trip?.recordVersion === 3 && rel.payload?.trip?.releasedBy === 'AlphaOp' && rel.payload?.trip?.releaseTimestamp !== '', JSON.stringify(rel.payload?.trip));
+    check('release by id keeps source fields', rel.payload?.trip?.source === 'manual' && rel.payload?.trip?.dueAt === '2026-12-31T11:05:00.000Z' && rel.payload?.trip?.inboundGate === 'A9', JSON.stringify(rel.payload?.trip));
+    const relAgain = await post(base, '/api/itt-bus/trips/release', { tripId: 'ITT-001', recordVersion: 3, busNumber: '118', fromArea: 'A', toArea: 'C', idempotencyKey: 'rel2' }, 'opAlpha');
+    check('second release 409 ALREADY_RELEASED', relAgain.status === 409 && relAgain.payload?.code === 'ALREADY_RELEASED', JSON.stringify(relAgain.payload));
+    const afterAgain = (await (await fetch(base + '/api/itt-bus/trips')).json()).trips;
+    check('second release did not add a trip', afterAgain.filter((t: any) => t.tripId === 'ITT-001').length === 1);
+    const relStale = await post(base, '/api/itt-bus/trips/release', { tripId: 'ITT-002', recordVersion: 1, busNumber: '118', fromArea: 'C', toArea: 'A', idempotencyKey: 'rel3' }, 'opAlpha');
+    check('release stale version 409', relStale.status === 409 && relStale.payload?.code === 'VERSION_CONFLICT', JSON.stringify(relStale.payload));
+    const relUnknown = await post(base, '/api/itt-bus/trips/release', { tripId: 'ITT-999', recordVersion: 1, busNumber: '9', fromArea: 'A', toArea: 'C', idempotencyKey: 'rel4' }, 'opAlpha');
+    check('release unknown trip 404', relUnknown.status === 404 && relUnknown.payload?.code === 'TRIP_NOT_FOUND', JSON.stringify(relUnknown.payload));
+    const c4 = await post(base, '/api/itt-bus/trips', { source: 'manual', fromArea: 'A', toArea: 'C', idempotencyKey: 'c4' }, 'opAlpha');
+    const relPending = await post(base, '/api/itt-bus/trips/release', { tripId: c4.payload?.trip?.tripId, recordVersion: 1, busNumber: '9', fromArea: 'A', toArea: 'C', idempotencyKey: 'rel5' }, 'opAlpha');
+    check('release pending trip 409 NOT_ASSIGNED', relPending.status === 409 && relPending.payload?.code === 'NOT_ASSIGNED', JSON.stringify(relPending.payload));
+    const direct = await post(base, '/api/itt-bus/trips/release', { busNumber: '300', fromArea: 'A', toArea: 'C', idempotencyKey: 'direct1' }, 'opAlpha');
+    check('direct release still works', direct.status === 200 && direct.payload?.trip?.status === 'In Transit' && !direct.payload?.trip?.source, JSON.stringify(direct.payload));
   } finally {
     try { wsA.close(); wsC.close(); wsS.close(); } catch {}
     stopServer(server);
