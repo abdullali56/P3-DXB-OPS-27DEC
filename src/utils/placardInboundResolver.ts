@@ -89,22 +89,31 @@ export function resolvePlacardInboundHeaderInfo(
     // This finds the current live-flight arrival, not an old arrival from an
     // earlier date or a later-date flight outside the active shift.
     const shiftScopedPool = filterByShift(activePool, 'CURRENT', nowMs);
-    let candidatePool = shiftScopedPool.length > 0 ? shiftScopedPool : activePool;
-
-    // Fallback when no match sits inside the current shift window: prefer the
-    // next upcoming arrival over an already-arrived one, then today's date.
-    if (shiftScopedPool.length === 0) {
-      const isCompletedArrival = (f: DxbRawFlight) => {
-        const status = (f.flightStatus || '').toLowerCase();
-        return status.includes('arrived') || status.includes('landed') || status.includes('departed');
-      };
-      const upcomingPool = candidatePool.filter((f) => !isCompletedArrival(f));
-      if (upcomingPool.length > 0) candidatePool = upcomingPool;
-    }
-
     const dxbToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(
       new Date(nowMs)
     );
+    let candidatePool = shiftScopedPool.length > 0 ? shiftScopedPool : activePool;
+
+    // Fallback when no match sits inside the current shift window: prefer
+    // today's flights (including an arrival that just completed in the previous
+    // shift) over future upcoming flights, so a just-arrived flight keeps its
+    // gate instead of being replaced by a later date's flight.
+    if (shiftScopedPool.length === 0) {
+      const todayMatches = activePool.filter(
+        (f) => getDxbDateKey(getArrivalOperationalIso(f)) === dxbToday
+      );
+      if (todayMatches.length > 0) {
+        candidatePool = todayMatches;
+      } else {
+        const isCompletedArrival = (f: DxbRawFlight) => {
+          const status = (f.flightStatus || '').toLowerCase();
+          return status.includes('arrived') || status.includes('landed') || status.includes('departed');
+        };
+        const upcomingPool = candidatePool.filter((f) => !isCompletedArrival(f));
+        if (upcomingPool.length > 0) candidatePool = upcomingPool;
+      }
+    }
+
     const todayMatches = candidatePool.filter(
       (f) => getDxbDateKey(getArrivalOperationalIso(f)) === dxbToday
     );

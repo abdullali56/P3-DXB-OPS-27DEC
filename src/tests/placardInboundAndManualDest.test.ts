@@ -257,6 +257,44 @@ export function runPlacardInboundAndManualDestTests() {
     `With only arrived matches, today's arrived flight still wins (got: "${infoAllArrived.matchedFlight?.aodbUniqueField}")`
   );
 
+  // 8d. EK583 that arrived in the previous shift keeps its gate (A1) instead of
+  //     a future flight's gate when the current shift window excludes it.
+  const arrivedPreviousShift = makeFlight({
+    aodbUniqueField: 'ARR-PREVSHIFT-EK583',
+    flightNumber: 'EK 583',
+    origin_iata: 'DAC',
+    flightStatus: 'Arrived',
+    gateNumber: '',
+    aircraftParkingPosition: 'A05',
+    aircraftTerminal: '3',
+    scheduledOnblockTime: '2026-12-31T11:55:00Z',
+    estimatedOnBlockTime: '2026-12-31T11:55:00Z',
+  });
+  const upcomingNextDay = makeFlight({
+    aodbUniqueField: 'ARR-NEXTDAY-EK583',
+    flightNumber: 'EK 583',
+    origin_iata: 'DAC',
+    flightStatus: 'Estimated',
+    gateNumber: '',
+    aircraftParkingPosition: 'A02',
+    aircraftTerminal: '3',
+    scheduledOnblockTime: '2027-01-01T11:55:00Z',
+    estimatedOnBlockTime: '2027-01-01T11:55:00Z',
+  });
+  const infoPrevShift = resolvePlacardInboundHeaderInfo(
+    '583',
+    [arrivedPreviousShift, upcomingNextDay],
+    Date.parse('2026-12-31T13:06:00Z')
+  );
+  assert(
+    infoPrevShift.matchedFlight?.aodbUniqueField === 'ARR-PREVSHIFT-EK583',
+    `EK583 that arrived in the previous shift is preferred over a future flight (got: "${infoPrevShift.matchedFlight?.aodbUniqueField}")`
+  );
+  assert(
+    infoPrevShift.line1 === 'I/B EK583/DAC' && infoPrevShift.line2 === 'ARR A1',
+    `Previous-shift EK583 shows ARR A1, not a future flight's gate (got: "${infoPrevShift.line1}" / "${infoPrevShift.line2}")`
+  );
+
   // 9. Markup rendering checks for Screen Preview & Print (left-aligned, two-line, nowrap, uppercase)
   const basePlacardState: PlacardFormState = {
     inboundFlight: 'EK582',
