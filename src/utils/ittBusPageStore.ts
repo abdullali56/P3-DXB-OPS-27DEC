@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-export type IttBusPage = 'operations' | 'dispatch' | 'history' | 'routes';
+export type IttBusPage = 'operations' | 'history' | 'routes';
 export const DEFAULT_ITT_BUS_PAGE: IttBusPage = 'operations';
 export const ITT_BUS_PAGES: { id: IttBusPage; label: string }[] = [
-  { id: 'operations', label: 'Operations' },
-  { id: 'dispatch', label: 'Dispatch' },
+  { id: 'operations', label: 'Board' },
   { id: 'history', label: 'History' },
   { id: 'routes', label: 'Routes' },
 ];
@@ -22,8 +21,8 @@ function notify(): void {
   listeners.forEach((fn) => fn());
 }
 
-export function requestIttBusPage(page: IttBusPage): void {
-  pending = { page, seq: ++seq };
+export function requestIttBusPage(page: IttBusPage | 'dispatch'): void {
+  pending = { page: page === 'dispatch' ? 'operations' : page, seq: ++seq };
   notify();
 }
 

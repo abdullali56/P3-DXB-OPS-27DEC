@@ -7,16 +7,17 @@ function check(name: string, ok: boolean, detail = '') {
 }
 
 check('default page is operations', DEFAULT_ITT_BUS_PAGE === 'operations');
-check('page order is operations, dispatch, history, routes',
-  ITT_BUS_PAGES.map((p) => p.id).join(',') === 'operations,dispatch,history,routes');
-check('page labels are Operations, Dispatch, History, Routes',
-  ITT_BUS_PAGES.map((p) => p.label).join(',') === 'Operations,Dispatch,History,Routes');
+check('page order is operations, history, routes',
+  ITT_BUS_PAGES.map((p) => p.id).join(',') === 'operations,history,routes');
+check('page labels are Board, History, Routes',
+  ITT_BUS_PAGES.map((p) => p.label).join(',') === 'Board,History,Routes');
 check('no pending request at start', peekIttBusPageRequest() === null);
 check('take returns null when nothing is pending', takeIttBusPageRequest() === null);
 
 requestIttBusPage('dispatch');
 const req = peekIttBusPageRequest();
-check('request sets the page', req !== null && req.page === 'dispatch');
+check('request sets the page', req !== null && req.page === 'operations');
+check('dispatch request maps to board', peekIttBusPageRequest()?.page === 'operations');
 check('request has a sequence number', req !== null && typeof req.seq === 'number' && req.seq > 0);
 
 let notifyCount = 0;
