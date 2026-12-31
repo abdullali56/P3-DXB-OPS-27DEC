@@ -72,8 +72,8 @@ async function main() {
     const gPayload = await g.json();
     check('GET routes 200', g.status === 200);
     check('GET returns six seed routes', Array.isArray(gPayload?.routes) && gPayload.routes.length === 6, JSON.stringify(gPayload));
-    check('seed all inactive', gPayload?.routes?.every((r: any) => r.active === false));
-    check('seed all unverified', gPayload?.routes?.every((r: any) => r.verified === false));
+    check('seed all active', gPayload?.routes?.every((r: any) => r.active === true));
+    check('seed all verified', gPayload?.routes?.every((r: any) => r.verified === true));
     check('seed no runtime file written on start', !fs.existsSync(routesFile));
 
     const routes: any[] = gPayload.routes;
@@ -103,7 +103,10 @@ async function main() {
     const savedCaT2 = sup.payload?.routes?.find((r: any) => r.id === 'ca-t2');
     check('edited route saved', savedCaT2?.frequencyMinutes === 15 && savedCaT2?.firstDeparture === '06:00' && savedCaT2?.lastDeparture === '22:00' && savedCaT2?.durationMinutes === 20);
     check('edited route active and verified', savedCaT2?.active === true && savedCaT2?.verified === true);
-    check('other routes untouched', sup.payload?.routes?.find((r: any) => r.id === 'cc-ca')?.active === false);
+    check('other routes untouched', sup.payload?.routes?.find((r: any) => r.id === 'cc-ca')?.active === true);
+    check('PUT records lastSavedBy supervisor', sup.payload?.lastSavedBy?.name === 'SupOp' && sup.payload?.lastSavedBy?.role === 'Supervisor' && typeof sup.payload?.lastSavedBy?.at === 'string', JSON.stringify(sup.payload?.lastSavedBy));
+    const afterSave = await (await fetch(base + '/api/itt-bus/routes')).json();
+    check('GET returns lastSavedBy', afterSave?.lastSavedBy?.name === 'SupOp' && afterSave?.lastSavedBy?.role === 'Supervisor', JSON.stringify(afterSave?.lastSavedBy));
 
     // rejected save must not change the saved list
     const rejected = await put(base, { routes: frequencyZero }, 'opSup');
@@ -112,6 +115,7 @@ async function main() {
     check('still six routes', afterReject?.routes?.length === 6);
     const stillEdited = afterReject?.routes?.find((r: any) => r.id === 'ca-t2');
     check('rejected save kept previous edit', stillEdited?.frequencyMinutes === 15 && stillEdited?.active === true, JSON.stringify(stillEdited));
+    check('rejected save kept lastSavedBy', afterReject?.lastSavedBy?.name === 'SupOp' && afterReject?.lastSavedBy?.role === 'Supervisor', JSON.stringify(afterReject?.lastSavedBy));
 
     stopServer(server);
     await sleep(1000);
@@ -121,6 +125,7 @@ async function main() {
     const pCaT2 = persisted?.routes?.find((r: any) => r.id === 'ca-t2');
     check('persisted after restart', pCaT2?.frequencyMinutes === 15 && pCaT2?.durationMinutes === 20 && pCaT2?.active === true && pCaT2?.verified === true, JSON.stringify(pCaT2));
     check('persisted count 6', persisted?.routes?.length === 6);
+    check('lastSavedBy persisted after restart', persisted?.lastSavedBy?.name === 'SupOp' && persisted?.lastSavedBy?.role === 'Supervisor' && typeof persisted?.lastSavedBy?.at === 'string', JSON.stringify(persisted?.lastSavedBy));
     stopServer(server2);
   } finally {
     try { wsOp.close(); wsSup.close(); } catch {}

@@ -2491,11 +2491,19 @@ function savePersistentIttBusMovements() {
 
 let ittBusRoutes: IttBusRouteConfig[] = [];
 let ittBusRoutesCorrupt = false;
+interface IttBusRoutesSavedBy {
+  id: string;
+  name: string;
+  role: string;
+  at: string;
+}
+let ittBusRoutesLastSavedBy: IttBusRoutesSavedBy | null = null;
 
 // Load the saved routes file. When it does not exist yet, load the seed file
 // in memory only. An existing file is never overwritten on start.
 function loadPersistentIttBusRoutes() {
   ittBusRoutesCorrupt = false;
+  ittBusRoutesLastSavedBy = null;
   try {
     let sourceFile = ITT_BUS_ROUTES_FILE;
     if (!fs.existsSync(sourceFile)) sourceFile = ITT_BUS_ROUTES_SEED_FILE;
@@ -2516,6 +2524,15 @@ function loadPersistentIttBusRoutes() {
     const checked = validateIttBusRoutes(Array.isArray(data) ? data : data?.routes);
     if (checked.ok) ittBusRoutes = checked.routes;
     else console.error('[IttBusRoutes] File is ignored:', checked.error);
+    const meta = data?.lastSavedBy;
+    if (meta && typeof meta === 'object' && typeof meta.name === 'string' && typeof meta.at === 'string') {
+      ittBusRoutesLastSavedBy = {
+        id: typeof meta.id === 'string' ? meta.id.slice(0, 80) : '',
+        name: meta.name.slice(0, 80),
+        role: typeof meta.role === 'string' ? meta.role.slice(0, 80) : '',
+        at: meta.at.slice(0, 40),
+      };
+    }
   } catch (err) {
     ittBusRoutesCorrupt = true;
     console.error('[IttBusRoutes] Error loading routes.', err);
@@ -2533,7 +2550,9 @@ function savePersistentIttBusRoutes() {
     fs.copyFileSync(ITT_BUS_ROUTES_FILE, backupFile);
   }
   const temporaryFile = path.join(directory, `${path.basename(ITT_BUS_ROUTES_FILE)}.${process.pid}.tmp`);
-  fs.writeFileSync(temporaryFile, JSON.stringify({ routes: ittBusRoutes }, null, 2), 'utf-8');
+  const payload: any = { routes: ittBusRoutes };
+  if (ittBusRoutesLastSavedBy) payload.lastSavedBy = ittBusRoutesLastSavedBy;
+  fs.writeFileSync(temporaryFile, JSON.stringify(payload, null, 2), 'utf-8');
   try {
     fs.renameSync(temporaryFile, ITT_BUS_ROUTES_FILE);
   } catch (err) {
@@ -3051,7 +3070,7 @@ app.put('/api/itt-bus/settings', (req: Request, res: Response) => {
 
 app.get('/api/itt-bus/routes', (_req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ success: true, routes: ittBusRoutes });
+  res.json({ success: true, routes: ittBusRoutes, lastSavedBy: ittBusRoutesLastSavedBy });
 });
 
 app.put('/api/itt-bus/routes', (req: Request, res: Response) => {
@@ -3066,16 +3085,24 @@ app.put('/api/itt-bus/routes', (req: Request, res: Response) => {
   }
   void withIttMovementLock(() => {
     const previous = ittBusRoutes;
+    const previousSavedBy = ittBusRoutesLastSavedBy;
     ittBusRoutes = checked.routes;
+    ittBusRoutesLastSavedBy = {
+      id: operator.id || '',
+      name: operator.name,
+      role: operator.role || '',
+      at: new Date().toISOString(),
+    };
     try {
       savePersistentIttBusRoutes();
     } catch (err) {
       ittBusRoutes = previous;
+      ittBusRoutesLastSavedBy = previousSavedBy;
       console.error('[IttBusRoutes] Save failed.', err);
       return res.status(500).json({ success: false, error: 'Could not save routes. Nothing changed.' });
     }
-    broadcast('itt_bus:routes_update', { routes: ittBusRoutes });
-    return res.json({ success: true, routes: ittBusRoutes });
+    broadcast('itt_bus:routes_update', { routes: ittBusRoutes, lastSavedBy: ittBusRoutesLastSavedBy });
+    return res.json({ success: true, routes: ittBusRoutes, lastSavedBy: ittBusRoutesLastSavedBy });
   }).catch((err) => {
     console.error('[IttBusRoutes] Unexpected error.', err);
     if (!res.headersSent) res.status(500).json({ success: false, error: 'Could not save routes.' });

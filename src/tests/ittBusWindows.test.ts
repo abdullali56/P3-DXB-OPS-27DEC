@@ -78,6 +78,7 @@ check('routes screen uses requestIttBusPage', routesScreen.includes("requestIttB
 check('routes screen no longer uses dispatch tool id', !routesScreen.includes('ITT_BUS_DISPATCH_TOOL_ID'));
 check('routes screen no longer uses tool id', !routesScreen.includes('ITT_BUS_TOOL_ID'));
 check('routes screen keeps one Open Board button', routesScreen.includes('Open Board') && !routesScreen.includes('Open Live Board'));
+check('routes screen restores Supervisor badge from server', routesScreen.includes('lastSavedBy'));
 check('routes screen keeps save action', routesScreen.includes('Save routes'));
 check('routes screen calls the API', routesScreen.includes('/api/itt-bus/routes'));
 check('routes screen never claims a fake schedule', routesScreen.includes('Schedule not verified'));

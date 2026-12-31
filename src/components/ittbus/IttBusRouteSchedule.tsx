@@ -56,6 +56,8 @@ export default function IttBusRouteSchedule({
         } else {
           setRoutes(payload.routes);
           setLoadError('');
+          const savedBy = payload.lastSavedBy;
+          setSupervisorSaved(Boolean(savedBy && /supervisor|manager/i.test(String(savedBy.role || ''))));
         }
       } catch {
         if (alive) setLoadError('Could not load routes.');
@@ -92,7 +94,8 @@ export default function IttBusRouteSchedule({
       }
       setRoutes(payload.routes);
       setSaved(true);
-      setSupervisorSaved(true);
+      const savedBy = payload.lastSavedBy;
+      setSupervisorSaved(Boolean(savedBy && /supervisor|manager/i.test(String(savedBy.role || ''))));
       setMsg('Routes saved');
       window.setTimeout(() => setMsg(''), 2000);
     } catch {
