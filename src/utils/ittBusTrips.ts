@@ -7,7 +7,7 @@
  *
  * Bus number is NOT a primary key. Every release creates a new immutable Trip.
  */
-export type IttTripStatus = 'In Transit' | 'Arrived' | 'Cancelled';
+export type IttTripStatus = 'Pending' | 'Assigned' | 'In Transit' | 'Arrived' | 'Cancelled';
 
 export type IttTripExceptionCode =
   | 'BUS_DELAYED'
@@ -35,7 +35,8 @@ export interface IttBusTripAuditEvent {
     | 'ESCORT_CLEARED'
     | 'HANDOVER_CONFIRMED'
     | 'EXCEPTION_ADDED'
-    | 'CANCELLED';
+    | 'CANCELLED'
+    | 'ASSIGNED';
   operator: string;
   at: string;
   fromVersion: number;
@@ -62,6 +63,14 @@ export interface IttBusTrip {
   economyClass?: number;
   /** True when the Terminal 2 transfer checks were confirmed at release. */
   t2Verified?: boolean;
+  /** Where the transfer came from. Missing = old trip. */
+  source?: 'action-plan' | 'manual';
+  /** Action Plan connection identity (inbound|outbound|date). Missing on manual and old trips. */
+  sourceKey?: string;
+  /** UTC ISO time when the bus is due (the outbound departure date and time). */
+  dueAt?: string;
+  /** Arrival-side gate, for example A9. The existing gate field holds the departure gate(s). */
+  inboundGate?: string;
   linkedConnectionIds: string[];
   dispatchPaxSnapshot: number;
   releaseTimestamp: string; // UTC ISO
@@ -195,10 +204,21 @@ export function cabinLabel(c: IttTripCabins | null): string {
   return `F ${c.firstClass} · J ${c.businessClass} · W ${c.premiumEconomy} · Y ${c.economyClass}`;
 }
 
+/** Short cabin text for a board card: only non-zero cabins, in F J W Y order. */
+export function paxShortLabel(c: IttTripCabins | null): string {
+  if (!c) return '—';
+  const parts: string[] = [];
+  if (c.firstClass > 0) parts.push(`F${c.firstClass}`);
+  if (c.businessClass > 0) parts.push(`J${c.businessClass}`);
+  if (c.premiumEconomy > 0) parts.push(`W${c.premiumEconomy}`);
+  if (c.economyClass > 0) parts.push(`Y${c.economyClass}`);
+  return parts.length > 0 ? parts.join(' ') : '—';
+}
+
 export function tripHaystack(t: IttBusTrip): string {
   const parts = [
     t.tripId, t.internalId, t.busNumber, t.inboundFlight, t.outboundFlight, t.destination,
-    t.gate, t.fromArea, t.toArea, t.route, routeLabel(t.fromArea), routeLabel(t.toArea), t.status, t.operationalDate,
+    t.gate, t.inboundGate, t.sourceKey, t.dueAt, t.fromArea, t.toArea, t.route, routeLabel(t.fromArea), routeLabel(t.toArea), t.status, t.operationalDate,
     t.releasedBy, t.receivedBy, t.escortedBy, t.arrivalNote, t.releaseTimestamp, t.arrivalTimestamp,
     t.handoverStatus, t.handedOverBy, ...(t.exceptions || []).flatMap((e) => [e.code, e.note]),
     t.migrationReviewStatus, String(t.passengerCount), String(t.dispatchPaxSnapshot),

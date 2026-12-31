@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso, tripCabinBreakdown, cabinTotal, cabinLabel, routeLabel, normalizeRouteArea, isSupervisorRole } from '../utils/ittBusTrips';
+import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso, tripCabinBreakdown, cabinTotal, cabinLabel, routeLabel, normalizeRouteArea, isSupervisorRole, paxShortLabel } from '../utils/ittBusTrips';
 import { isFlydubaiFlight } from '../utils/ittBusFlightLookup';
 import type { IttBusTrip } from '../utils/ittBusTrips';
 
@@ -102,6 +102,18 @@ check('isSupervisorRole Supervisor true', isSupervisorRole('Supervisor') === tru
 check('isSupervisorRole Manager true', isSupervisorRole('Manager') === true);
 check('isSupervisorRole Agent false', isSupervisorRole('Agent') === false);
 check('isSupervisorRole empty false', isSupervisorRole('') === false);
+
+// T-Desk board: Pending/Assigned trip fields and short pax label
+check('paxShortLabel skips zero cabins', paxShortLabel({ firstClass: 0, businessClass: 2, premiumEconomy: 0, economyClass: 4 }) === 'J2 Y4');
+check('paxShortLabel full order', paxShortLabel({ firstClass: 1, businessClass: 2, premiumEconomy: 3, economyClass: 10 }) === 'F1 J2 W3 Y10');
+check('paxShortLabel all zero is dash', paxShortLabel({ firstClass: 0, businessClass: 0, premiumEconomy: 0, economyClass: 0 }) === '—');
+check('paxShortLabel null is dash', paxShortLabel(null) === '—');
+const pendingTrip: IttBusTrip = { ...t, status: 'Pending', source: 'manual', dueAt: '2026-12-31T11:05:00.000Z', inboundGate: 'A9' };
+const assignedTrip: IttBusTrip = { ...t, tripId: 'ITT-030', status: 'Assigned', source: 'action-plan', sourceKey: 'EK1|EK2|2026-12-31' };
+check('Pending trip is a valid IttBusTrip', pendingTrip.status === 'Pending' && pendingTrip.inboundGate === 'A9');
+check('Assigned trip is a valid IttBusTrip', assignedTrip.status === 'Assigned' && assignedTrip.sourceKey === 'EK1|EK2|2026-12-31');
+check('haystack includes inbound gate', tripHaystack(pendingTrip).includes('a9'));
+check('haystack includes source key', tripHaystack(assignedTrip).includes('ek1|ek2|2026-12-31'));
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);
