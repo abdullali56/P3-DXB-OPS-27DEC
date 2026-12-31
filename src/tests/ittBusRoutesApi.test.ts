@@ -41,13 +41,19 @@ function stopServer(h: ServerHandle) {
 
 async function openClient(base: string, id: string, name: string, role: string) {
   const ws = new WebSocket(base.replace('http', 'ws') + '/ws');
-  ws.on('message', () => {});
+  const messages: any[] = [];
+  ws.on('message', (raw) => {
+    try { messages.push(JSON.parse(String(raw))); } catch { /* ignore non-JSON */ }
+  });
   await new Promise<void>((resolve, reject) => { ws.once('open', () => resolve()); ws.once('error', reject); });
   ws.send(JSON.stringify({ type: 'user:identify', payload: { id } }));
   ws.send(JSON.stringify({ type: 'user:join', payload: { id, name, role, station: 'Terminal 3 Concourse A', status: 'online', color: '#10b981', hasJoined: true } }));
   await sleep(500);
+  (ws as any).messages = messages;
   return ws;
 }
+const routeUpdates = (ws: any): any[] =>
+  ws.messages.filter((m: any) => m && m.type === 'itt_bus:routes_update');
 
 async function put(base: string, body: any, opId?: string) {
   const res = await fetch(base + '/api/itt-bus/routes', {
@@ -98,8 +104,17 @@ async function main() {
     const durationRes = await put(base, { routes: badDuration }, 'opSup');
     check('PUT duration 601 400', durationRes.status === 400);
 
+    check('rejected saves sent no route update', routeUpdates(wsOp).length === 0 && routeUpdates(wsSup).length === 0, `${routeUpdates(wsOp).length}/${routeUpdates(wsSup).length}`);
     const sup = await put(base, { routes: edited }, 'opSup');
     check('supervisor PUT 200', sup.status === 200, JSON.stringify(sup));
+    await sleep(500);
+    const opUpdates = routeUpdates(wsOp);
+    const supUpdates = routeUpdates(wsSup);
+    check('operator client receives routes_update', opUpdates.length === 1, String(opUpdates.length));
+    check('supervisor client receives routes_update', supUpdates.length === 1, String(supUpdates.length));
+    const pushedCaT2 = opUpdates[0]?.payload?.routes?.find((r: any) => r.id === 'ca-t2');
+    check('broadcast carries the saved schedule', pushedCaT2?.frequencyMinutes === 15 && pushedCaT2?.firstDeparture === '06:00', JSON.stringify(pushedCaT2));
+    check('broadcast carries lastSavedBy', opUpdates[0]?.payload?.lastSavedBy?.name === 'SupOp' && opUpdates[0]?.payload?.lastSavedBy?.role === 'Supervisor', JSON.stringify(opUpdates[0]?.payload?.lastSavedBy));
     const savedCaT2 = sup.payload?.routes?.find((r: any) => r.id === 'ca-t2');
     check('edited route saved', savedCaT2?.frequencyMinutes === 15 && savedCaT2?.firstDeparture === '06:00' && savedCaT2?.lastDeparture === '22:00' && savedCaT2?.durationMinutes === 20);
     check('edited route active and verified', savedCaT2?.active === true && savedCaT2?.verified === true);
@@ -116,6 +131,7 @@ async function main() {
     const stillEdited = afterReject?.routes?.find((r: any) => r.id === 'ca-t2');
     check('rejected save kept previous edit', stillEdited?.frequencyMinutes === 15 && stillEdited?.active === true, JSON.stringify(stillEdited));
     check('rejected save kept lastSavedBy', afterReject?.lastSavedBy?.name === 'SupOp' && afterReject?.lastSavedBy?.role === 'Supervisor', JSON.stringify(afterReject?.lastSavedBy));
+    check('rejected save sent no new route update', routeUpdates(wsOp).length === 1 && routeUpdates(wsSup).length === 1, `${routeUpdates(wsOp).length}/${routeUpdates(wsSup).length}`);
 
     stopServer(server);
     await sleep(1000);

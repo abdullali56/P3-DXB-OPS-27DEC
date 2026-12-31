@@ -148,6 +148,25 @@ async function main() {
     check('release pending trip 409 NOT_ASSIGNED', relPending.status === 409 && relPending.payload?.code === 'NOT_ASSIGNED', JSON.stringify(relPending.payload));
     const direct = await post(base, '/api/itt-bus/trips/release', { busNumber: '300', fromArea: 'A', toArea: 'C', idempotencyKey: 'direct1' }, 'opAlpha');
     check('direct release still works', direct.status === 200 && direct.payload?.trip?.status === 'In Transit' && !direct.payload?.trip?.source, JSON.stringify(direct.payload));
+
+    // ---------- concurrent Action Plan assign on the same connection ----------
+    const raceBody = (idem: string, bus: string) => ({
+      source: 'action-plan', sourceKey: 'EK0901|EK0902|2026-12-31', busNumber: bus,
+      fromArea: 'A', toArea: 'C', inboundFlight: 'EK 901', outboundFlight: 'EK 902',
+      destination: 'FRA', gate: 'C10', inboundGate: 'A4', economyClass: 2, idempotencyKey: idem,
+    });
+    const beforeRace = (await (await fetch(base + '/api/itt-bus/trips')).json()).trips.length;
+    const [rA, rB] = await Promise.all([
+      post(base, '/api/itt-bus/trips', raceBody('race1', '401'), 'opAlpha'),
+      post(base, '/api/itt-bus/trips', raceBody('race2', '402'), 'opCharlie'),
+    ]);
+    const raceStatuses = [rA.status, rB.status].sort((a, b) => a - b);
+    check('concurrent assign: one 200, one 409', raceStatuses[0] === 200 && raceStatuses[1] === 409, JSON.stringify(raceStatuses));
+    const raceLoser = rA.status === 409 ? rA : rB;
+    check('concurrent assign loser is SOURCE_EXISTS', raceLoser.payload?.code === 'SOURCE_EXISTS', JSON.stringify(raceLoser.payload));
+    const afterRace = (await (await fetch(base + '/api/itt-bus/trips')).json()).trips;
+    check('concurrent assign adds one trip', afterRace.length === beforeRace + 1, `${beforeRace} -> ${afterRace.length}`);
+    check('one trip for the raced connection', afterRace.filter((t: any) => t.sourceKey === 'EK0901|EK0902|2026-12-31').length === 1);
   } finally {
     try { wsA.close(); wsC.close(); wsS.close(); } catch {}
     stopServer(server);

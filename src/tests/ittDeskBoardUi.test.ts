@@ -57,6 +57,8 @@ const cardPath = path.resolve(process.cwd(), 'src/components/ittbus/IttDeskTrans
 check('transfer card exists', fs.existsSync(cardPath));
 const card = fs.existsSync(cardPath) ? read('src/components/ittbus/IttDeskTransferCard.tsx') : '';
 check('board uses pure module', ['ITT_BOARD_COLUMNS', 'buildActionPlanCards', 'buildTripCards', 'mergeBoardColumns', 'filterBoardCards'].every((s) => board.includes(s)));
+check('board shows five columns on desktop', board.includes('xl:grid-cols-5'));
+check('board has a closed column colour', board.includes('closed:') && board.includes('emerald'));
 check('board subscribes to Action Plan', board.includes('ECCOperationsService.subscribe'));
 check('board title block', board.includes('T-Desk Dispatch Board') && board.includes('ITT BUS FLOW') && board.includes('Stage-based transfer board + Pinned Notebook.text sticky rail'));
 check('board header controls', board.includes('Filter city, flight, bus...') && board.includes('+ Add Transfer'));

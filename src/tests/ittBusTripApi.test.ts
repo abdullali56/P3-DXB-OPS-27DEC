@@ -32,13 +32,19 @@ function stopServer(h: ServerHandle) {
 
 async function openClient(base: string, id: string, name: string, station: string = 'Terminal 3 Concourse A', role: string = 'Operations Controller') {
   const ws = new WebSocket(base.replace('http', 'ws') + '/ws');
-  ws.on('message', () => {});
+  const messages: any[] = [];
+  ws.on('message', (raw) => {
+    try { messages.push(JSON.parse(String(raw))); } catch { /* ignore non-JSON */ }
+  });
   await new Promise<void>((resolve, reject) => { ws.once('open', () => resolve()); ws.once('error', reject); });
   ws.send(JSON.stringify({ type: 'user:identify', payload: { id } }));
   ws.send(JSON.stringify({ type: 'user:join', payload: { id, name, role, station, status: 'online', color: '#10b981', hasJoined: true } }));
   await sleep(500);
+  (ws as any).messages = messages;
   return ws;
 }
+const tripUpdates = (ws: any): any[] =>
+  ws.messages.filter((m: any) => m && m.type === 'itt_bus:movement_update' && Array.isArray(m.payload?.trips));
 
 async function post(base: string, path: string, body: any, opId?: string) {
   const res = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(opId ? { 'x-operator-id': opId } : {}) }, body: JSON.stringify(body) });
@@ -171,6 +177,75 @@ async function main() {
     const persistedCancelled = t.trips.find((x: any) => x.tripId === 'ITT-004');
     check('persisted cancelled status', persistedCancelled?.status === 'Cancelled');
     stopServer(server2);
+
+    // ---------- Action Plan lifecycle, duplicates and trip broadcasts ----------
+    const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'itt-trip-ap-'));
+    const file2 = path.join(tmp2, 'itt-bus-movements.json');
+    const server3 = await startServer(port + 2, file2);
+    const base3 = server3.base;
+    const wsB1 = await openClient(base3, 'opA', 'AlphaOp', 'Terminal 3 Concourse A');
+    const wsB2 = await openClient(base3, 'opB', 'BravoOp', 'Terminal 3 Concourse A');
+    try {
+      const apBody = (idem: string) => ({
+        source: 'action-plan', sourceKey: 'EK0802|EK0817|2026-12-31', busNumber: '200',
+        fromArea: 'A', toArea: 'C', inboundFlight: 'EK 802', outboundFlight: 'EK 817',
+        destination: 'LHR', gate: 'C18', inboundGate: 'A9', economyClass: 3,
+        dueAt: '2026-12-31T11:05:00.000Z', idempotencyKey: idem,
+      });
+      const [cA, cB] = await Promise.all([
+        post(base3, '/api/itt-bus/trips', apBody('apc1'), 'opA'),
+        post(base3, '/api/itt-bus/trips', apBody('apc2'), 'opB'),
+      ]);
+      const statuses = [cA.status, cB.status].sort((a, b) => a - b);
+      const created = cA.status === 200 ? cA : cB;
+      const rejected = cA.status === 200 ? cB : cA;
+      check('concurrent action-plan assign: one wins, one 409', statuses[0] === 200 && statuses[1] === 409, JSON.stringify(statuses));
+      check('action-plan loser gets SOURCE_EXISTS', rejected.payload?.code === 'SOURCE_EXISTS', JSON.stringify(rejected.payload));
+      const apTrip = created.payload?.trip;
+      const tripId = apTrip?.tripId;
+      check('action-plan trip starts Assigned', apTrip?.status === 'Assigned' && apTrip?.source === 'action-plan' && apTrip?.sourceKey === 'EK0802|EK0817|2026-12-31', JSON.stringify(apTrip));
+
+      await sleep(400);
+      const updatesA = tripUpdates(wsB1);
+      const updatesB = tripUpdates(wsB2);
+      check('operator A receives the trip broadcast', updatesA.length >= 1, String(updatesA.length));
+      check('operator B receives the trip broadcast', updatesB.length >= 1, String(updatesB.length));
+      const latest = updatesB[updatesB.length - 1];
+      check('broadcast payload carries the created trip', latest?.payload?.trips?.some((x: any) => x.tripId === tripId), JSON.stringify(latest?.payload?.trip?.tripId));
+
+      const listAfterConcurrent = (await (await fetch(base3 + '/api/itt-bus/trips')).json()).trips;
+      check('only one trip for the Action Plan connection', listAfterConcurrent.filter((x: any) => x.sourceKey === 'EK0802|EK0817|2026-12-31').length === 1, String(listAfterConcurrent.length));
+      const idemRetry = await post(base3, '/api/itt-bus/trips', apBody('apc1'), 'opA');
+      check('same idempotency key returns the same trip', idemRetry.status === 200 && idemRetry.payload?.trip?.tripId === tripId, JSON.stringify(idemRetry.payload));
+      check('idempotent retry made no new trip', (await (await fetch(base3 + '/api/itt-bus/trips')).json()).trips.length === listAfterConcurrent.length);
+
+      const countBefore = tripUpdates(wsB2).length;
+      const rel = await post(base3, '/api/itt-bus/trips/release', {
+        tripId, recordVersion: apTrip?.recordVersion, busNumber: '200', fromArea: 'A', toArea: 'C',
+        inboundFlight: 'EK 802', outboundFlight: 'EK 817', destination: 'LHR', gate: 'C18', inboundGate: 'A9', economyClass: 3, idempotencyKey: 'aprel1',
+      }, 'opA');
+      check('action-plan release 200', rel.status === 200 && rel.payload?.trip?.status === 'In Transit' && rel.payload?.trip?.releaseTimestamp !== '', JSON.stringify(rel.payload));
+      check('release keeps the Action Plan source', rel.payload?.trip?.source === 'action-plan' && rel.payload?.trip?.sourceKey === 'EK0802|EK0817|2026-12-31');
+
+      const arr = await post(base3, `/api/itt-bus/trips/${tripId}/arrive`, { idempotencyKey: 'aparr1', recordVersion: rel.payload?.trip?.recordVersion, escortedBy: 'KHAN', arrivalNote: 'PAX RUSH TO GATE BY KHAN' }, 'opB');
+      check('receiving operator confirms arrival 200', arr.status === 200 && arr.payload?.trip?.status === 'Arrived', JSON.stringify(arr.payload));
+      check('arrival saves escort and note', arr.payload?.trip?.escortedBy === 'KHAN' && arr.payload?.trip?.arrivalNote === 'PAX RUSH TO GATE BY KHAN');
+
+      const ho = await post(base3, `/api/itt-bus/trips/${tripId}/handover`, { recordVersion: arr.payload?.trip?.recordVersion }, 'opB');
+      check('handover confirmed', ho.status === 200 && ho.payload?.trip?.handoverStatus === 'Confirmed' && ho.payload?.trip?.handedOverBy === 'BravoOp', JSON.stringify(ho.payload));
+
+      await sleep(400);
+      check('operator B receives the later status updates', tripUpdates(wsB2).length > countBefore, `${countBefore} -> ${tripUpdates(wsB2).length}`);
+      const afterLifecycle = (await (await fetch(base3 + '/api/itt-bus/trips')).json()).trips;
+      const closedList = afterLifecycle.filter((x: any) => x.tripId === tripId);
+      check('one closed trip in the list', closedList.length === 1 && closedList[0].status === 'Arrived' && closedList[0].handoverStatus === 'Confirmed', JSON.stringify(closedList));
+      check('closed trip keeps release and arrival times', Boolean(closedList[0]?.releaseTimestamp) && Boolean(closedList[0]?.arrivalTimestamp));
+      check('closed trip is eligible for History', closedList[0]?.status === 'Arrived');
+    } finally {
+      try { wsB1.close(); wsB2.close(); } catch {}
+      stopServer(server3);
+      try { fs.rmSync(tmp2, { recursive: true, force: true }); } catch {}
+    }
   } finally {
     try { ws.close(); ws2.close(); wsSup.close(); } catch {}
     stopServer(server);

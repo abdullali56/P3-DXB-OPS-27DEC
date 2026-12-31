@@ -35,8 +35,9 @@ const baseTrip: IttBusTrip = {
 };
 
 // columns
-check('columns order', ITT_BOARD_COLUMNS.map((c) => c.id).join(',') === 'pending,assigned,intransit,overdue');
-check('column labels', ITT_BOARD_COLUMNS.map((c) => c.label).join(',') === 'Pending Bus,Bus Assigned,In Transit,Overdue / Closed');
+check('columns order', ITT_BOARD_COLUMNS.map((c) => c.id).join(',') === 'pending,assigned,intransit,overdue,closed');
+check('column labels', ITT_BOARD_COLUMNS.map((c) => c.label).join(',') === 'Pending Bus,Bus Assigned,In Transit,Overdue,Closed Today');
+check('overdue column is not closed today', !ITT_BOARD_COLUMNS.some((c) => /closed/i.test(c.label) && c.id !== 'closed'));
 
 // stage rules
 check('pending is never overdue', transferStage('Pending', '2026-12-31T09:00:00.000Z', NOW, 0) === 'pending');
@@ -112,7 +113,9 @@ const apCard: IttTransferCard = {
 };
 const merged = mergeBoardColumns([apCard], buildTripCards(allTrips, [], NOW, 0, TODAY));
 check('merge puts cards in their columns', merged.pending.length === 2 && merged.assigned.length === 2 && merged.intransit.length === 1, `${merged.pending.length}/${merged.assigned.length}/${merged.intransit.length}/${merged.overdue.length}`);
-check('merge puts overdue and closed in the last column', merged.overdue.length === 3 && merged.overdue.some((c) => c.stage === 'closed') && merged.overdue.some((c) => c.stage === 'overdue'), String(merged.overdue.length));
+check('merge puts only overdue cards in the overdue column', merged.overdue.length === 1 && merged.overdue.every((c) => c.stage === 'overdue'), JSON.stringify(merged.overdue.map((c) => [c.tripId, c.stage])));
+check('merge puts closed today cards in the closed column', merged.closed.length === 2 && merged.closed.every((c) => c.stage === 'closed') && merged.closed.some((c) => c.tripId === 'ITT-005') && merged.closed.some((c) => c.tripId === 'ITT-007'), JSON.stringify(merged.closed.map((c) => c.tripId)));
+check('closed cards are not counted as overdue', merged.overdue.every((c) => c.stage !== 'closed'));
 check('merge keeps action plan card', merged.pending.some((c) => c.key === apCard.key));
 const filterSet = [assignedCard, byId('ITT-005'), byId('ITT-013')];
 check('filter by city', filterBoardCards(filterSet, 'cmn').length === 1);

@@ -9,12 +9,8 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Clock } from 'lucide-react';
-import {
-  nextIttBusDeparture,
-  minutesUntil,
-  formatGstHm,
-  type IttBusRouteConfig,
-} from '../../utils/ittBusRoutes';
+import { nextIttBusDeparture, minutesUntil, formatGstHm } from '../../utils/ittBusRoutes';
+import { IttBusRoutesStore, useIttBusRoutes } from '../../utils/ittBusRoutesStore';
 
 function nowGstHm(): string {
   const d = new Date();
@@ -22,29 +18,11 @@ function nowGstHm(): string {
 }
 
 export default function IttBusLiveCountdown() {
-  const [routes, setRoutes] = useState<IttBusRouteConfig[]>([]);
+  const { routes, loaded } = useIttBusRoutes();
   const [nowHm, setNowHm] = useState(nowGstHm);
-  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const res = await fetch('/api/itt-bus/routes', { cache: 'no-store' });
-        const payload = await res.json().catch(() => ({}));
-        if (!alive) return;
-        if (res.ok && payload?.success && Array.isArray(payload.routes)) {
-          setRoutes(payload.routes);
-        }
-      } catch {
-        // ignore; keep empty
-      } finally {
-        if (alive) setLoaded(true);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
+    if (!IttBusRoutesStore.getSnapshot().loaded) void IttBusRoutesStore.refreshFromServer();
   }, []);
 
   useEffect(() => {

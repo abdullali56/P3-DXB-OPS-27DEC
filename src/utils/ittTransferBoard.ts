@@ -18,11 +18,12 @@ import { resolveActionPlanLegDate } from './flightActionPlanSelector';
 
 export type IttBoardStage = 'pending' | 'assigned' | 'intransit' | 'overdue' | 'closed';
 
-export const ITT_BOARD_COLUMNS: { id: Exclude<IttBoardStage, 'closed'>; label: string }[] = [
+export const ITT_BOARD_COLUMNS: { id: IttBoardStage; label: string }[] = [
   { id: 'pending', label: 'Pending Bus' },
   { id: 'assigned', label: 'Bus Assigned' },
   { id: 'intransit', label: 'In Transit' },
-  { id: 'overdue', label: 'Overdue / Closed' },
+  { id: 'overdue', label: 'Overdue' },
+  { id: 'closed', label: 'Closed Today' },
 ];
 
 export interface IttTransferCard {
@@ -169,24 +170,27 @@ export function sortCards(cards: IttTransferCard[]): IttTransferCard[] {
 export function mergeBoardColumns(
   actionPlanCards: IttTransferCard[],
   tripCards: IttTransferCard[],
-): Record<Exclude<IttBoardStage, 'closed'>, IttTransferCard[]> {
+): Record<IttBoardStage, IttTransferCard[]> {
   const all = [...(actionPlanCards || []), ...(tripCards || [])];
-  const grouped: Record<Exclude<IttBoardStage, 'closed'>, IttTransferCard[]> = {
+  const grouped: Record<IttBoardStage, IttTransferCard[]> = {
     pending: [],
     assigned: [],
     intransit: [],
     overdue: [],
+    closed: [],
   };
   for (const card of all) {
     if (card.stage === 'pending') grouped.pending.push(card);
     else if (card.stage === 'assigned') grouped.assigned.push(card);
     else if (card.stage === 'intransit') grouped.intransit.push(card);
+    else if (card.stage === 'closed') grouped.closed.push(card);
     else grouped.overdue.push(card);
   }
   grouped.pending = sortCards(grouped.pending);
   grouped.assigned = sortCards(grouped.assigned);
   grouped.intransit = sortCards(grouped.intransit);
   grouped.overdue = sortCards(grouped.overdue);
+  grouped.closed = sortCards(grouped.closed);
   return grouped;
 }
 

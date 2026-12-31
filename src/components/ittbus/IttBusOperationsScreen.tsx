@@ -46,6 +46,7 @@ const COLUMN_COLORS: Record<string, string> = {
   assigned: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
   intransit: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
   overdue: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+  closed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
 };
 
 // Arrival defaults. The operator can change them in the Confirm Arrival dialog;
@@ -388,7 +389,7 @@ export default function IttBusOperationsScreen({ onOpenPage }: { onOpenPage?: (p
       {/* ============ BOARD + NOTEBOOK RAIL ============ */}
       <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1fr)_280px] min-h-0 flex-1">
         <div className="min-w-0 min-h-0 flex flex-col gap-2">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2 min-h-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2 min-h-0">
             {ITT_BOARD_COLUMNS.map((col) => {
               const list = columns[col.id];
               return (

@@ -19,6 +19,7 @@ import { ECCOperationsService } from '../services/eccOperationsService';
 import { IttBusMovementStore } from './ittBusMovementStore';
 import { IttBusTripStore } from './ittBusTripStore';
 import { refreshIttBusSettings } from './ittBusSettingsStore';
+import { IttBusRoutesStore } from './ittBusRoutesStore';
 import {
   applyAirNavSyncPayload,
   setAirNavSyncState,
@@ -426,6 +427,13 @@ export function useChatSocket() {
 
             case 'itt_bus:settings_update': {
               void refreshIttBusSettings();
+              break;
+            }
+
+            case 'itt_bus:routes_update': {
+              if (payload) {
+                IttBusRoutesStore.applySnapshot(payload);
+              }
               break;
             }
 

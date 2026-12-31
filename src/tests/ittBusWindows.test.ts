@@ -82,7 +82,11 @@ check('routes screen no longer uses tool id', !routesScreen.includes('ITT_BUS_TO
 check('routes screen keeps one Open Board button', routesScreen.includes('Open Board') && !routesScreen.includes('Open Live Board'));
 check('routes screen restores Supervisor badge from server', routesScreen.includes('lastSavedBy'));
 check('routes screen keeps save action', routesScreen.includes('Save routes'));
-check('routes screen calls the API', routesScreen.includes('/api/itt-bus/routes'));
+const routesStoreSrc = read('src/utils/ittBusRoutesStore.ts');
+check('routes screen calls the API', routesScreen.includes('/api/itt-bus/routes') && routesStoreSrc.includes('/api/itt-bus/routes'));
+check('routes screen reads the shared routes store', routesScreen.includes('IttBusRoutesStore') && routesScreen.includes('useIttBusRoutes'));
+check('socket handler applies route updates', read('src/utils/useChatSocket.ts').includes("case 'itt_bus:routes_update'") && read('src/utils/useChatSocket.ts').includes('IttBusRoutesStore.applySnapshot'));
+check('countdown reads the shared routes store', read('src/components/ittbus/IttBusLiveCountdown.tsx').includes('useIttBusRoutes'));
 check('routes screen never claims a fake schedule', routesScreen.includes('Schedule not verified'));
 
 // One-screen descriptions.

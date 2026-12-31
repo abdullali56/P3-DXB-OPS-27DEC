@@ -6,7 +6,7 @@
  * schedules. Only a supervisor can save; the server enforces this.
  * A route with no verified schedule shows "Schedule not verified".
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Layers } from 'lucide-react';
 import { useActiveUserId } from '../../utils/userPreferencesStore';
 import {
@@ -14,6 +14,7 @@ import {
   nextIttBusDeparture,
   type IttBusRouteConfig,
 } from '../../utils/ittBusRoutes';
+import { IttBusRoutesStore, useIttBusRoutes } from '../../utils/ittBusRoutesStore';
 import { requestIttBusPage } from '../../utils/ittBusPageStore';
 import type { IttBusPage } from '../../utils/ittBusPageStore';
 
@@ -29,15 +30,18 @@ export default function IttBusRouteSchedule({
   onOpenPage,
 }: { onOpenPage?: (page: IttBusPage) => void } = {}) {
   const operatorId = (useActiveUserId() || '').trim();
+  const store = useIttBusRoutes();
   const [routes, setRoutes] = useState<IttBusRouteConfig[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [supervisorSaved, setSupervisorSaved] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [nowHm, setNowHm] = useState(nowGstHm);
+  const syncedRoutesRef = useRef<IttBusRouteConfig[] | null>(null);
+
+  const loaded = store.loaded;
+  const loadError = store.error;
+  const supervisorSaved = Boolean(store.lastSavedBy && /supervisor|manager/i.test(String(store.lastSavedBy.role || '')));
 
   useEffect(() => {
     const id = window.setInterval(() => setNowHm(nowGstHm()), 30000);
@@ -45,30 +49,16 @@ export default function IttBusRouteSchedule({
   }, []);
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const res = await fetch('/api/itt-bus/routes', { cache: 'no-store' });
-        const payload = await res.json().catch(() => ({}));
-        if (!alive) return;
-        if (!res.ok || !payload?.success || !Array.isArray(payload.routes)) {
-          setLoadError('Could not load routes.');
-        } else {
-          setRoutes(payload.routes);
-          setLoadError('');
-          const savedBy = payload.lastSavedBy;
-          setSupervisorSaved(Boolean(savedBy && /supervisor|manager/i.test(String(savedBy.role || ''))));
-        }
-      } catch {
-        if (alive) setLoadError('Could not load routes.');
-      } finally {
-        if (alive) setLoaded(true);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
+    if (!IttBusRoutesStore.getSnapshot().loaded) void IttBusRoutesStore.refreshFromServer();
   }, []);
+
+  // The server is the source of truth: a saved or broadcast route list replaces
+  // the local edits, so every open board shows the same schedule.
+  useEffect(() => {
+    if (syncedRoutesRef.current === store.routes) return;
+    syncedRoutesRef.current = store.routes;
+    setRoutes(store.routes);
+  }, [store.routes]);
 
   const updateRoute = useCallback((id: string, patch: Partial<IttBusRouteConfig>) => {
     setSaved(false);
@@ -92,10 +82,9 @@ export default function IttBusRouteSchedule({
         setErr(payload?.error || 'Could not save routes.');
         return;
       }
+      IttBusRoutesStore.applySnapshot({ routes: payload.routes, lastSavedBy: payload.lastSavedBy });
       setRoutes(payload.routes);
       setSaved(true);
-      const savedBy = payload.lastSavedBy;
-      setSupervisorSaved(Boolean(savedBy && /supervisor|manager/i.test(String(savedBy.role || ''))));
       setMsg('Routes saved');
       window.setTimeout(() => setMsg(''), 2000);
     } catch {
