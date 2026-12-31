@@ -738,7 +738,7 @@ function AppWorkspaceContent() {
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-text)] font-sans font-semibold text-xs cursor-pointer shrink-0 transition-all duration-200 hover:scale-105 hover:border-green-500 hover:text-green-500 hover:bg-green-500/10 hover:shadow-[0_0_0_3px_rgba(34,197,94,0.35)]"
+                  className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-text)] font-sans font-semibold text-xs cursor-pointer shrink-0 transition-colors duration-150 hover:border-green-500 hover:text-green-500 hover:ring-2 hover:ring-green-500 hover:ring-offset-2 hover:ring-offset-[var(--theme-card)]"
                 >
                   Clear Search
                 </button>
