@@ -167,7 +167,7 @@ export const APPROVED_DESTINATIONS: Record<string, string> = {
   AAN: 'AL AIN',
   DOH: 'DOHA, HAMAD',
   BAH: 'BAHRAIN',
-  KWI: 'KUWAIT CITY',
+  KWI: 'KUWAIT',
   RUH: 'RIYADH, KING KHALID',
   JED: 'JEDDAH, KING ABDULAZIZ',
   DMM: 'DAMMAM, KING FAHD',
