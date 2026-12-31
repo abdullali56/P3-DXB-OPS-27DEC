@@ -23,7 +23,8 @@ const assign = fs.existsSync(assignPath) ? read('src/components/ittbus/IttDeskAs
 check('assign dialog labels', assign.includes('Assign Bus') && assign.includes('Bus Number'));
 check('assign dialog uses store', assign.includes('assignTrip') && assign.includes('createTrip'));
 check('assign dialog handles active bus', assign.includes('Confirm override release') && assign.includes('Bus already has an active movement'));
-check('assign dialog gap message', assign.includes('This Action Plan connection is no longer on the plan.'));
+check('assign dialog shows the existing trip on a duplicate connection', assign.includes('This transfer already exists as') && assign.includes('Open it from the board.') && !assign.includes('This Action Plan connection is no longer on the plan.'));
+check('assign dialog refreshes the board after a duplicate connection', assign.includes('res.sourceExists') && assign.includes('IttBusTripStore.refreshFromServer()') && assign.includes('res.existingTrip?.tripId'));
 check('assign dialog theme only', !/(bg-white|bg-slate|text-slate)/.test(assign));
 const transfer = fs.existsSync(transferPath) ? read('src/components/ittbus/IttDeskTransferDialog.tsx') : '';
 check('transfer dialog keeps dispatch fields', ['Bus Number', 'Inbound (Arrival)', 'Outbound (Departure)', 'Dest / Gate', 'Total PAX', 'Release Bus', 'Add Transfer'].every((s) => transfer.includes(s)));

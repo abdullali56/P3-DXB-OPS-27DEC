@@ -7,7 +7,7 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useActiveUserId } from '../../utils/userPreferencesStore';
-import { assignTrip, createTrip, useIttBusTrips } from '../../utils/ittBusTripStore';
+import { assignTrip, createTrip, IttBusTripStore, useIttBusTrips } from '../../utils/ittBusTripStore';
 import { activeTripsForBus, gstHmFromIso } from '../../utils/ittBusTrips';
 import { compactFlights, type IttTransferCard } from '../../utils/ittTransferBoard';
 
@@ -74,7 +74,14 @@ export default function IttDeskAssignBusDialog({ card, onClose, onDone }: IttDes
         : await assignTrip(operatorId, card.tripId, bus, card.recordVersion, force);
       setBusy(false);
       if (res.sourceExists) {
-        setError('This Action Plan connection is no longer on the plan.');
+        const existingTripId = res.existingTrip?.tripId || '';
+        setError(
+          existingTripId
+            ? `This transfer already exists as ${existingTripId}. Open it from the board.`
+            : 'This transfer already exists. Open it from the board.'
+        );
+        // Refresh so the Pending Bus card clears and the saved trip shows on the board.
+        await IttBusTripStore.refreshFromServer();
         return;
       }
       if (res.busActive) {
