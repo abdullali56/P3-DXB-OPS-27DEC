@@ -109,10 +109,10 @@ export default function IttBusMovementHistoryPanel({ onOpenPage }: { onOpenPage?
             </button>
             <button
               type="button"
-              onClick={() => onOpenPage?.('dispatch')}
+              onClick={() => onOpenPage?.('operations')}
               className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
             >
-              Open Dispatch
+              Open Board
             </button>
             <button
               type="button"

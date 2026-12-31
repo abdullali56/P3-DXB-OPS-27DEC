@@ -33,5 +33,21 @@ check('transfer dialog uses release with tripId', transfer.includes('releaseTrip
 check('transfer dialog uses createTrip', transfer.includes('createTrip'));
 check('transfer dialog has no dispatch title', !transfer.includes('ITT BUS OPERATIONS — DISPATCH'));
 
+// Task 12: trip detail dialog, chips, removing the Dispatch page
+const detailPath = path.resolve(process.cwd(), 'src/components/ittbus/IttDeskTripDetailDialog.tsx');
+check('detail dialog exists', fs.existsSync(detailPath));
+const detail = fs.existsSync(detailPath) ? read('src/components/ittbus/IttDeskTripDetailDialog.tsx') : '';
+check('detail keeps actions', ['Confirm Handover', 'Record Exception', 'Copy Teams Update', 'Copy Alpha Update', 'Copy Echo Update', 'Copy T2 Update', 'Confirm Arrival for Selected Trip'].every((s) => detail.includes(s)));
+check('detail keeps exceptions list', detail.includes('EXCEPTION_OPTIONS') && detail.includes('Exception recorded.'));
+check('detail shows flight cards', detail.includes('IttFlightDetailCard'));
+const chip = read('src/components/ittbus/IttBusStatusChip.tsx');
+check('chip has Pending and Assigned', chip.includes("'Pending'") && chip.includes("'Assigned'"));
+check('dispatch panel is gone', !fs.existsSync(path.resolve(process.cwd(), 'src/components/ittbus/IttBusDispatchPanel.tsx')));
+const screen = read('src/components/ittbus/IttBusScreen.tsx');
+check('screen has no dispatch panel', !screen.includes('IttBusDispatchPanel'));
+check('screen has three tabpanels', (screen.match(/role="tabpanel"/g) || []).length === 3);
+check('routes page opens board', read('src/components/ittbus/IttBusRouteSchedule.tsx').includes('Open Board'));
+check('history page opens board', read('src/components/ittbus/IttBusMovementHistoryPanel.tsx').includes('Open Board'));
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);
