@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Bus } from 'lucide-react';
 import { IttBusPage, DEFAULT_ITT_BUS_PAGE, ITT_BUS_PAGES, useIttBusPageRequest, peekIttBusPageRequest, takeIttBusPageRequest } from '../../utils/ittBusPageStore';
 import IttBusOperationsScreen from './IttBusOperationsScreen';
 import IttBusMovementHistoryPanel from './IttBusMovementHistoryPanel';
@@ -24,11 +23,7 @@ export default function IttBusScreen() {
       data-design-path="src/components/ittbus/IttBusScreen.tsx"
       className="itt-ops bg-[var(--theme-bg)] text-[var(--theme-text)] h-full flex flex-col text-xs"
     >
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-2 pt-2 pb-1.5 border-b border-[var(--theme-border)]">
-        <h1 className="flex items-center gap-1.5 text-sm font-bold tracking-wide shrink-0">
-          <Bus className="w-4 h-4 text-blue-600" />
-          ITT BUS OPERATIONS
-        </h1>
+      <header className="shrink-0 flex flex-wrap items-center gap-2 px-2 pt-2 pb-1.5 border-b border-[var(--theme-border)]">
         <div className="min-w-0 flex-1 overflow-x-auto">
           <div role="tablist" aria-label="ITT Bus pages" className="flex items-center gap-1 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card)] p-0.5 w-max">
             {ITT_BUS_PAGES.map((p) => (

@@ -105,13 +105,6 @@ export default function IttBusMovementHistoryPanel({ onOpenPage }: { onOpenPage?
               onClick={() => onOpenPage?.('operations')}
               className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
             >
-              Open Live Board
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenPage?.('operations')}
-              className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
-            >
               Open Board
             </button>
             <button

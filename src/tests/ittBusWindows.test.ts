@@ -47,6 +47,7 @@ check('App does not render a history tool', !app.includes('ITT_BUS_HISTORY_TOOL_
 check('App does not render a routes tool', !app.includes('ITT_BUS_ROUTES_TOOL_ID'));
 
 // Shell with three tabs.
+check('shell shows the window name only once', !screen.includes('ITT BUS OPERATIONS'));
 check('shell has a tablist', screen.includes('role="tablist"') && screen.includes('aria-label="ITT Bus pages"'));
 check('shell maps three tabs', screen.includes('ITT_BUS_PAGES.map') && screen.includes('role="tab"'));
 check('shell has three tabpanels', (screen.match(/role="tabpanel"/g) || []).length === 3);
@@ -64,8 +65,7 @@ check('operations keeps Open History button', ops.includes('Open History'));
 
 check('history uses onOpenPage', history.includes('onOpenPage?: (page: IttBusPage) => void'));
 check('history opens operations', history.includes("onOpenPage?.('operations')"));
-check('history keeps Open Live Board button', history.includes('Open Live Board'));
-check('history keeps Open Board button', history.includes('Open Board'));
+check('history keeps one Open Board button', history.includes('Open Board') && !history.includes('Open Live Board'));
 check('history keeps Load more', history.includes('Load more'));
 check('history keeps the history title', history.includes('Movement History (Completed Trips)'));
 check('board keeps Open History', ops.includes('Open History'));
@@ -77,8 +77,7 @@ check('routes screen uses onOpenPage', routesScreen.includes('onOpenPage?: (page
 check('routes screen uses requestIttBusPage', routesScreen.includes("requestIttBusPage('operations')"));
 check('routes screen no longer uses dispatch tool id', !routesScreen.includes('ITT_BUS_DISPATCH_TOOL_ID'));
 check('routes screen no longer uses tool id', !routesScreen.includes('ITT_BUS_TOOL_ID'));
-check('routes screen keeps Open Board button', routesScreen.includes('Open Board'));
-check('routes screen keeps Open Live Board button', routesScreen.includes('Open Live Board'));
+check('routes screen keeps one Open Board button', routesScreen.includes('Open Board') && !routesScreen.includes('Open Live Board'));
 check('routes screen keeps save action', routesScreen.includes('Save routes'));
 check('routes screen calls the API', routesScreen.includes('/api/itt-bus/routes'));
 check('routes screen never claims a fake schedule', routesScreen.includes('Schedule not verified'));

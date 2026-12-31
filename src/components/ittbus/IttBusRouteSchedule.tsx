@@ -158,13 +158,6 @@ export default function IttBusRouteSchedule({
             >
               Open Board
             </button>
-            <button
-              type="button"
-              onClick={() => { requestIttBusPage('operations'); onOpenPage?.('operations'); }}
-              className="px-2.5 py-1 rounded-md border border-[var(--theme-border)] text-[11px] font-medium hover:bg-[var(--theme-hover)] whitespace-nowrap"
-            >
-              Open Live Board
-            </button>
           </div>
         </div>
 
