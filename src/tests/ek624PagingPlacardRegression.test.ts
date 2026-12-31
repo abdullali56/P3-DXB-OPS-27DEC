@@ -8,6 +8,10 @@
  */
 
 const memoryStorage = new Map<string, string>();
+// Pin "today" to the fixture's operational date so selection is date-stable.
+(globalThis as any).__fixedNow = new Date('2026-12-19T12:00:00Z').getTime();
+const _origDateNow = Date.now;
+Date.now = () => (globalThis as any).__fixedNow;
 (globalThis as any).localStorage = {
   getItem: (k: string) => (memoryStorage.has(k) ? memoryStorage.get(k)! : null),
   setItem: (k: string, v: string) => { memoryStorage.set(k, String(v)); },
