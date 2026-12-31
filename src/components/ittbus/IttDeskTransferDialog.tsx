@@ -14,13 +14,14 @@ import { formatFlightNumber } from '../../utils/flightUtils';
 import type { DxbRawFlight } from '../../types/flight';
 import {
   findIttBusFlight,
+  ittConnectingMinutes,
   ittFlightDestination,
   ittFlightGate,
   isFlydubaiFlight,
   type IttFlightDirection,
 } from '../../utils/ittBusFlightLookup';
 import { IttFlightDetailCard } from './IttFlightDetailCard';
-import { activeTripsForBus, gstHmFromIso } from '../../utils/ittBusTrips';
+import { activeTripsForBus, formatDuration, gstHmFromIso } from '../../utils/ittBusTrips';
 import type { IttBusTrip } from '../../utils/ittBusTrips';
 
 const genKey = () => `rk-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -231,6 +232,10 @@ export default function IttDeskTransferDialog({ mode, initial, onClose, onDone }
     () => findIttBusFlight(liveFlights, outboundFlight, 'D'),
     [liveFlights, outboundFlight],
   );
+  const connectingMins = useMemo(() => {
+    if (inboundLookup.mismatch || outboundLookup.mismatch) return null;
+    return ittConnectingMinutes(inboundLookup.flight, outboundLookup.flight);
+  }, [inboundLookup, outboundLookup]);
   const inboundOptions = useMemo(() => buildFlightOptions(liveFlights, 'A'), [liveFlights]);
   const outboundOptions = useMemo(() => buildFlightOptions(liveFlights, 'D'), [liveFlights]);
 
@@ -577,6 +582,24 @@ export default function IttDeskTransferDialog({ mode, initial, onClose, onDone }
           <IttFlightDetailCard kind="inbound" query={inboundFlight} lookup={inboundLookup} />
           <IttFlightDetailCard kind="outbound" query={outboundFlight} lookup={outboundLookup} />
         </div>
+
+        {/* Connecting time between the inbound arrival and the outbound departure */}
+        {connectingMins !== null && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--theme-border)] bg-[var(--theme-bg)] px-2.5 py-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">
+              Connecting time
+            </span>
+            <span
+              className={`text-[11px] font-bold ${
+                connectingMins < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-[var(--theme-text)]'
+              }`}
+            >
+              {connectingMins < 0
+                ? `Outbound departs ${formatDuration(-connectingMins)} before inbound arrives`
+                : formatDuration(connectingMins)}
+            </span>
+          </div>
+        )}
 
         {isT2Route && (
           <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2.5">

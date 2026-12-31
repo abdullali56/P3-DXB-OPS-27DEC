@@ -196,6 +196,34 @@ export function getIttFlightDetails(flight: DxbRawFlight): IttFlightDetails {
   return { flightLabel, airline, directionLabel, route, status, fields };
 }
 
+function flightTimeMs(iso?: string): number | null {
+  if (!iso) return null;
+  const d = parseDxbFlightDateTime(iso);
+  const ms = d ? d.getTime() : Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Connecting time in minutes: inbound arrival to outbound departure.
+ * Arrival uses actual, then estimated, then scheduled on-block time.
+ * Departure uses estimated, then scheduled off-block time.
+ * Returns null when either flight or its time is missing.
+ */
+export function ittConnectingMinutes(
+  inbound: DxbRawFlight | null | undefined,
+  outbound: DxbRawFlight | null | undefined
+): number | null {
+  if (!inbound || !outbound) return null;
+  const arrival = flightTimeMs(
+    inbound.actualLandingTime || inbound.actualOnBlockTime || inbound.estimatedOnBlockTime || inbound.scheduledOnblockTime
+  );
+  const departure = flightTimeMs(
+    outbound.estimatedOffBlockTime || outbound.scheduledoffblockTime
+  );
+  if (arrival === null || departure === null) return null;
+  return Math.round((departure - arrival) / 60000);
+}
+
 /** Destination text used to pre-fill the dispatch Dest field. */
 export function ittFlightDestination(flight: DxbRawFlight | null): string {
   if (!flight) return '';

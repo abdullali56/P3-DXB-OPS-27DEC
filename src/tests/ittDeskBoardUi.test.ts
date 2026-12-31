@@ -32,6 +32,7 @@ check('transfer dialog keeps T2 flow', transfer.includes('T2 Transfer Verificati
 check('transfer dialog uses release with tripId', transfer.includes('releaseTrip') && transfer.includes('tripId'));
 check('transfer dialog uses createTrip', transfer.includes('createTrip'));
 check('transfer dialog has no dispatch title', !transfer.includes('ITT BUS OPERATIONS — DISPATCH'));
+check('transfer dialog shows connecting time', transfer.includes('Connecting time') && transfer.includes('ittConnectingMinutes') && transfer.includes('formatDuration'));
 
 // Task 12: trip detail dialog, chips, removing the Dispatch page
 const detailPath = path.resolve(process.cwd(), 'src/components/ittbus/IttDeskTripDetailDialog.tsx');

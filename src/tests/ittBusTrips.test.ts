@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { formatTripId, parseTripCounter, tripHaystack, filterTrips, journeyDurationMinutes, formatDuration, gstDateFromIso, gstHmFromIso, tripCabinBreakdown, cabinTotal, cabinLabel, routeLabel, normalizeRouteArea, isSupervisorRole, paxShortLabel } from '../utils/ittBusTrips';
-import { isFlydubaiFlight } from '../utils/ittBusFlightLookup';
+import { isFlydubaiFlight, ittConnectingMinutes } from '../utils/ittBusFlightLookup';
 import type { IttBusTrip } from '../utils/ittBusTrips';
 
 let passed = 0, failed = 0;
@@ -114,6 +114,16 @@ check('Pending trip is a valid IttBusTrip', pendingTrip.status === 'Pending' && 
 check('Assigned trip is a valid IttBusTrip', assignedTrip.status === 'Assigned' && assignedTrip.sourceKey === 'EK1|EK2|2026-12-31');
 check('haystack includes inbound gate', tripHaystack(pendingTrip).includes('a9'));
 check('haystack includes source key', tripHaystack(assignedTrip).includes('ek1|ek2|2026-12-31'));
+
+// Connecting time: inbound arrival to outbound departure
+const inb: any = { flightNumber: 'EK863', arrivalDepartureFlag: 'A', scheduledOnblockTime: '2026-12-31T12:15:00+04:00', estimatedOnBlockTime: '2026-12-31T12:18:00+04:00', actualOnBlockTime: '', actualLandingTime: '' };
+const outb: any = { flightNumber: 'EK181', arrivalDepartureFlag: 'D', scheduledoffblockTime: '2026-12-31T14:05:00+04:00', estimatedOffBlockTime: '2026-12-31T14:05:00+04:00' };
+check('connecting time ETA to ETD', ittConnectingMinutes(inb, outb) === 107);
+check('connecting time uses actual arrival', ittConnectingMinutes({ ...inb, actualLandingTime: '2026-12-31T12:30:00+04:00' }, outb) === 95);
+check('connecting time falls back to scheduled', ittConnectingMinutes({ ...inb, estimatedOnBlockTime: '' }, { ...outb, estimatedOffBlockTime: '' }) === 110);
+check('connecting time null without both flights', ittConnectingMinutes(inb, null) === null && ittConnectingMinutes(null, outb) === null);
+check('connecting time null without times', ittConnectingMinutes({ flightNumber: 'EK863' } as any, outb) === null);
+check('connecting time can be negative', (ittConnectingMinutes({ ...inb, estimatedOnBlockTime: '2026-12-31T14:30:00+04:00' }, outb) ?? 0) < 0);
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);
