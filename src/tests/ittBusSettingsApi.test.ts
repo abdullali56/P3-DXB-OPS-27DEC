@@ -65,6 +65,7 @@ async function main() {
     check('default warning null', gPayload?.settings?.rushWarningMinutes === null, JSON.stringify(gPayload));
     check('default critical null', gPayload?.settings?.rushCriticalMinutes === null);
     check('default congestion 20', gPayload?.settings?.congestionWindowMinutes === 20);
+    check('default grace 0', gPayload?.settings?.overdueGraceMinutes === 0, JSON.stringify(gPayload));
 
     const body = { rushWarningMinutes: 60, rushCriticalMinutes: 30, congestionWindowMinutes: 15 };
     const op = await put(base, body, 'opAlpha');
@@ -76,6 +77,16 @@ async function main() {
     check('warning saved 60', sup.payload?.settings?.rushWarningMinutes === 60);
     check('critical saved 30', sup.payload?.settings?.rushCriticalMinutes === 30);
     check('congestion saved 15', sup.payload?.settings?.congestionWindowMinutes === 15);
+    check('missing grace keeps 0', sup.payload?.settings?.overdueGraceMinutes === 0, JSON.stringify(sup.payload));
+    const graceOk = await put(base, { rushWarningMinutes: 60, rushCriticalMinutes: 30, congestionWindowMinutes: 15, overdueGraceMinutes: 12 }, 'opSup');
+    check('supervisor sets grace 12', graceOk.status === 200 && graceOk.payload?.settings?.overdueGraceMinutes === 12, JSON.stringify(graceOk));
+    const graceHigh = await put(base, { rushWarningMinutes: 60, rushCriticalMinutes: 30, congestionWindowMinutes: 15, overdueGraceMinutes: 241 }, 'opSup');
+    check('grace 241 400', graceHigh.status === 400 && graceHigh.payload?.code === 'INVALID_THRESHOLD', JSON.stringify(graceHigh));
+    const graceBad = await put(base, { rushWarningMinutes: 60, rushCriticalMinutes: 30, congestionWindowMinutes: 15, overdueGraceMinutes: 'x' }, 'opSup');
+    check('grace text 400', graceBad.status === 400);
+    const graceZero = await put(base, { rushWarningMinutes: 60, rushCriticalMinutes: 30, congestionWindowMinutes: 15, overdueGraceMinutes: 0 }, 'opSup');
+    check('grace 0 allowed', graceZero.status === 200 && graceZero.payload?.settings?.overdueGraceMinutes === 0);
+    await put(base, { rushWarningMinutes: 60, rushCriticalMinutes: 30, congestionWindowMinutes: 15, overdueGraceMinutes: 12 }, 'opSup');
 
     const badOrder = await put(base, { rushWarningMinutes: 60, rushCriticalMinutes: 70, congestionWindowMinutes: 15 }, 'opSup');
     check('critical >= warning 400', badOrder.status === 400 && badOrder.payload?.code === 'INVALID_THRESHOLD', JSON.stringify(badOrder));
@@ -101,6 +112,7 @@ async function main() {
     check('persisted warning after restart', persisted?.settings?.rushWarningMinutes === 60, JSON.stringify(persisted));
     check('persisted critical after restart', persisted?.settings?.rushCriticalMinutes === 30);
     check('persisted congestion after restart', persisted?.settings?.congestionWindowMinutes === 15);
+    check('persisted grace after restart', persisted?.settings?.overdueGraceMinutes === 12, JSON.stringify(persisted));
     stopServer(server2);
   } finally {
     try { wsOp.close(); wsSup.close(); } catch {}

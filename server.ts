@@ -2364,11 +2364,13 @@ interface IttBusControlSettings {
   rushWarningMinutes: number | null;
   rushCriticalMinutes: number | null;
   congestionWindowMinutes: number;
+  overdueGraceMinutes: number;
 }
 const DEFAULT_ITT_BUS_CONTROL_SETTINGS: IttBusControlSettings = {
   rushWarningMinutes: null,
   rushCriticalMinutes: null,
   congestionWindowMinutes: 20,
+  overdueGraceMinutes: 0,
 };
 let ittBusControlSettings: IttBusControlSettings = { ...DEFAULT_ITT_BUS_CONTROL_SETTINGS };
 
@@ -2384,7 +2386,11 @@ function normalizeIttBusControlSettings(raw: any): IttBusControlSettings {
   if (warning !== null && critical !== null && critical >= warning) critical = null;
   const cw = Number(n.congestionWindowMinutes);
   const congestion = Number.isInteger(cw) && cw >= 1 && cw <= 240 ? cw : DEFAULT_ITT_BUS_CONTROL_SETTINGS.congestionWindowMinutes;
-  return { rushWarningMinutes: warning, rushCriticalMinutes: critical, congestionWindowMinutes: congestion };
+  const gw = Number(n.overdueGraceMinutes);
+  const grace = n.overdueGraceMinutes !== null && n.overdueGraceMinutes !== undefined && n.overdueGraceMinutes !== '' && Number.isInteger(gw) && gw >= 0 && gw <= 240
+    ? gw
+    : DEFAULT_ITT_BUS_CONTROL_SETTINGS.overdueGraceMinutes;
+  return { rushWarningMinutes: warning, rushCriticalMinutes: critical, congestionWindowMinutes: congestion, overdueGraceMinutes: grace };
 }
 
 // Supervisor = role contains "supervisor" or "manager". "Operations Controller" is a
@@ -3013,9 +3019,17 @@ app.put('/api/itt-bus/settings', (req: Request, res: Response) => {
   if (warning !== null && critical !== null && critical >= warning) {
     return res.status(400).json({ success: false, code: 'INVALID_THRESHOLD', error: 'Critical minutes must be less than warning minutes.' });
   }
+  let grace = ittBusControlSettings.overdueGraceMinutes;
+  if (body.overdueGraceMinutes !== undefined) {
+    const g = Number(body.overdueGraceMinutes);
+    if (body.overdueGraceMinutes === null || body.overdueGraceMinutes === '' || !Number.isInteger(g) || g < 0 || g > 240) {
+      return res.status(400).json({ success: false, code: 'INVALID_THRESHOLD', error: 'Overdue grace must be 0 to 240 minutes.' });
+    }
+    grace = g;
+  }
   void withIttMovementLock(() => {
     const previous = ittBusControlSettings;
-    ittBusControlSettings = { rushWarningMinutes: warning, rushCriticalMinutes: critical, congestionWindowMinutes: congestion };
+    ittBusControlSettings = { rushWarningMinutes: warning, rushCriticalMinutes: critical, congestionWindowMinutes: congestion, overdueGraceMinutes: grace };
     try {
       savePersistentIttBusMovements();
     } catch (err) {
