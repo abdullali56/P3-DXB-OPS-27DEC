@@ -635,7 +635,7 @@ export default function IttDeskTransferDialog({ mode, initial, onClose, onDone }
             {pendingActive && (
               <div className="flex-1 min-w-[240px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1">
                 Bus {pendingActive.busNumber} already has an active movement. Trip {pendingActive.tripId}, route{' '}
-                {pendingActive.route}, released {gstHmFromIso(pendingActive.releaseTimestamp)}.
+                {pendingActive.route}{pendingActive.releaseTimestamp ? `, released ${gstHmFromIso(pendingActive.releaseTimestamp)}` : ''}.
                 <button type="button" onClick={confirmForce} className="ml-2 underline font-semibold">Confirm override release</button>
                 <button type="button" onClick={() => setPendingActive(null)} className="ml-2 underline">Cancel</button>
               </div>

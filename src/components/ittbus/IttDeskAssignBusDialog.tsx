@@ -153,8 +153,8 @@ export default function IttDeskAssignBusDialog({ card, onClose, onDone }: IttDes
         {pendingActive && (
           <div className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1.5">
             <div>
-              Bus {pendingActive.busNumber} already has an active movement. Trip {pendingActive.tripId}, route {pendingActive.route}, released{' '}
-              {gstHmFromIso(pendingActive.releaseTimestamp)}.
+              Bus {pendingActive.busNumber} already has an active movement. Trip {pendingActive.tripId}, route {pendingActive.route}
+              {pendingActive.releaseTimestamp ? `, released ${gstHmFromIso(pendingActive.releaseTimestamp)}` : ''}.
             </div>
             <button
               type="button"
