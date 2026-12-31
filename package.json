@@ -29,7 +29,8 @@
     "test:flight-lookup": "tsx src/tests/flightLookupValidation.test.ts",
     "test:action-plan-area": "tsx src/tests/actionPlanArrivalAreaFilter.test.ts",
     "test:charlie": "tsx src/tests/charlieSubArea.test.ts",
-    "test:arrival-sync-print": "tsx src/tests/arrivalSyncPrint.test.ts"
+    "test:arrival-sync-print": "tsx src/tests/arrivalSyncPrint.test.ts",
+    "test:placard-live-shift": "node scripts/placard-live-shift-smoke.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
